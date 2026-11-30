@@ -63,6 +63,7 @@ bool Document::bakeDown(Mesh&& lowIn, const BakeDownOptions& o, json* report, st
     po.lookups = true;
     po.frames = normals;
     po.bakeData = o.bakeHigh;
+    if (o.skipHighFaces.size() == mesh.faceCount()) po.skipFaces = &o.skipHighFaces;
     if (!projectTexels(pos, nrm, low, mesh, bvh, po, p, err)) return false;
   }
   double tProject = nowSeconds() - t0;

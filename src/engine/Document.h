@@ -398,6 +398,7 @@ class Document {
     bool bakeHigh = true;   // the high's shape into the low's normal map, ambient occlusion and material slots
     std::string lowPath;    // the low-poly's file (the model's file afterward)
     std::string highPath;   // the high-poly's file, kept for the bakes made again later (a resolution change, new UVs)
+    std::vector<uint8_t> skipHighFaces;  // (1.2.21) per high face, nonzero: the rays go through it (Outside only)
   };
   // The document becomes the low-poly model's project: every layer comes along (paint, masks and a baked map's
   // fixes resampled texel by texel, normals turned to the low's surface; fills, adjustments, folders and smart masks

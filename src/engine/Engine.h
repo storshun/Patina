@@ -476,6 +476,10 @@ class Engine {
     // 0.22.3: each flow stroke an edge loop as well (it runs exactly along it); else the strokes only turn the quads
     // (0.22.4: on by default)
     bool flowLoops = true;
+    // 1.2.21 (Outside only): the quads cover only what is seen from outside (a hollow model's inside and the
+    // backs of layers closer than layerGap quads to their fronts left out)
+    bool outsideOnly = false;
+    float layerGap = 1.f;
     std::string meshPath;            // where the patches are kept between sessions (by this mesh)
     uint64_t savedVersion = 0;
     double changedAt = 0;

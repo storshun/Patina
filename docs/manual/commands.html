@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <button class="menu-btn" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
-  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.20 manual</span></a>
+  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.21 manual</span></a>
   <input id="search" type="search" placeholder="Search the manual" autocomplete="off">
   <div id="results" hidden></div>
 </header>
@@ -112,6 +112,7 @@
 <tr><td><code>format</code></td><td>png \</td><td>psd</td><td></td><td>png (default) or layered psd</td></tr>
 <tr><td><code>include_ao</code></td><td>boolean</td><td></td><td>Write the AO map when baked (default true)</td></tr>
 <tr><td><code>include_bent_normal</code></td><td>boolean</td><td></td><td>Write the bent normal map when baked (default true)</td></tr>
+<tr><td><code>include_curvature</code></td><td>boolean</td><td></td><td>(1.2.20) Write the curvature map when baked (default true): $mesh_curvature.png, 8-bit grayscale data (not sRGB; Blender's Non-Color), 0.5 = flat, lighter = convex edges, darker = concave creases</td></tr>
 <tr><td><code>include_thickness</code></td><td>boolean</td><td></td><td>Write the thickness map when baked (default true)</td></tr>
 <tr><td><code>layer</code></td><td>integer</td><td>0 to 100000</td><td>Export only this layer / folder (its index), as if soloed</td></tr>
 <tr><td><code>mask</code></td><td>boolean</td><td></td><td>With layer: export that layer's painted mask as a grayscale PNG</td></tr>
@@ -181,6 +182,8 @@
 <tr><td><code>coat</code></td><td>number</td><td>0 to 1</td><td>Flat clearcoat: a smooth varnish (lacquer, car paint)</td></tr>
 <tr><td><code>color</code></td><td>array</td><td></td><td>Flat sRGB color [r,g,b] 0-1 or '#rrggbb'</td></tr>
 <tr><td><code>emissive</code></td><td>array</td><td></td><td>Flat emissive sRGB color</td></tr>
+<tr><td><code>follow_rope</code></td><td>number</td><td>0 to 200, default 24</td><td>(1.2.16) follow_stroke: how far the stroke trails the cursor, pixels; longer is smoother</td></tr>
+<tr><td><code>follow_stroke</code></td><td>boolean</td><td></td><td>(1.2.16) The material follows the stroke: laid along its path on screen like a ribbon, turning where the stroke turns (rotation turns it on top); the stroke trails the cursor on a rope. Paint tool; every brush projection (screen, surface, uv) and UV-space strokes (1.2.18). Default off</td></tr>
 <tr><td><code>height</code></td><td>number</td><td>0 to 1</td><td>Flat height: 0.5 neutral, above raises (bumps), below lowers (dents)</td></tr>
 <tr><td><code>height_scale</code></td><td>number</td><td>0 to 4</td><td>Scales the height relief: 0 flat, 2 twice as deep</td></tr>
 <tr><td><code>id</code></td><td>string</td><td></td><td>Library material id; empty string = flat values</td></tr>
@@ -886,7 +889,7 @@
 <tr><td><code>source</code></td><td>uv \</td><td>auto</td><td></td><td>uv: the model's own UV islands, repacked (keeps their shapes; best for models with clean UVs; islands that fold are unwrapped again). auto: new charts made for lightmaps by xatlas (for models whose UVs are missing, stretched or a mess, such as scans and generated models; slower on dense models). Default uv</td></tr>
 </tbody></table>
 <h3 id="export-model"><code>export_model</code></h3>
-<p>Exports the model with its textures: .glb (one file, textures inside), .gltf (with a .bin and PNG files) or .obj (with a .mtl and PNG files). A material per texture set / UDIM tile; glTF gets base color (with opacity as alpha: MASK or BLEND), metallic-roughness, normal, emissive, occlusion when baked, and the KHR_materials_sheen / KHR_materials_clearcoat extensions when used. lods adds levels of detail that share the textures: glTF nodes name_LOD0, name_LOD1... (with MSFT_lod on LOD0), or name_LOD1.obj... beside the .obj. .stl: 3D printing (mm, Z up, no textures); .ply: the base color as sRGB vertex colors, with UVs and normals (Z up, meters, faces as they are).</p>
+<p>Exports the model with its textures: .glb (one file, textures inside), .gltf (with a .bin and PNG files) or .obj (with a .mtl and PNG files). A material per texture set / UDIM tile; glTF gets base color (with opacity as alpha: MASK or BLEND), metallic-roughness, normal, emissive, occlusion when baked, and the KHR_materials_sheen / KHR_materials_clearcoat extensions when used. (1.2.20) A baked curvature map is written as &lt;name&gt;_curvature.png beside the file (all three formats; grayscale data, 0.5 = flat), as the AO is (&lt;name&gt;_ao.png beside an .obj). lods adds levels of detail that share the textures: glTF nodes name_LOD0, name_LOD1... (with MSFT_lod on LOD0), or name_LOD1.obj... beside the .obj. .stl: 3D printing (mm, Z up, no textures); .ply: the base color as sRGB vertex colors, with UVs and normals (Z up, meters, faces as they are).</p>
 <table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
 <tr><td><code>collision</code></td><td>none \</td><td>unreal \</td><td>godot \</td><td>plain</td><td></td><td>Collision shapes after the model (glTF, OBJ): the ones made with mesh_collision, else made now; named UCX_ / UBX_ (Unreal), -convcolonly (Godot) or _collision_</td></tr>
 <tr><td><code>lods</code></td><td>array</td><td></td><td>Levels of detail besides the model: the share of its triangles each keeps, e.g. [0.5, 0.25, 0.125]; they share the textures (glTF nodes name_LOD0, name_LOD1... with MSFT_lod; OBJ files name_LOD1.obj...)</td></tr>
@@ -1373,6 +1376,12 @@
 <table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
 <tr><td><code>on</code></td><td>boolean</td><td></td><td>Keep the quads away from changes</td></tr>
 </tbody></table>
+<h3 id="retopo-outside-only"><code>retopo_outside_only</code></h3>
+<p>Retopology (1.2.21): whether the quads cover only what is seen from outside the model (off by default). For generated models (TRELLIS, Pixal3D, Tripo...) that are a thin shell all round, and for layered clothing: the inside of a hollow model (seen from nowhere) and the back of a layer lying on another surface (a tie on a shirt, a collar flap, a skirt over the legs: its back is less seen than its front just in front of it) are left out. Each layer is then one sheet with its own quads, instead of front and back folded into the surface under it (torn colors in the bake), and the quads asked for go only to the outside, so about twice the quads per m2 are needed for the same count. The quads have open edges where they meet the parts left out (under a collar, round the top of the legs under a skirt).</p>
+<table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
+<tr><td><code>layer_gap</code></td><td>number</td><td>0.1 to 4, default 1</td><td>A layer's back is left out when its front is closer than this many quads (of the size asked for) and is seen more. Larger: thicker layers are made one sheet too; smaller: only the thinnest</td></tr>
+<tr><td><code>on</code></td><td>boolean</td><td></td><td>Outside only</td></tr>
+</tbody></table>
 <h3 id="retopo-ring-line"><code>retopo_ring_line</code></h3>
 <p>Retopology: a zone line right round the part of the model at the point (an arm, a leg, the neck, a finger), across the way the part runs there, as Shift+click with the Lines tool makes. A line round the top of an arm or a leg keeps its quads in rings. Where there is no part to go round (a head, a chest), or with mode facing: where a plane through the point facing the camera cuts the model (round a breast, the face, a knee). One undo step.</p>
 <table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
@@ -1421,6 +1430,16 @@
 <tr><td><code>rotation</code></td><td>array</td><td></td><td>[x, y, z] in degrees</td></tr>
 <tr><td><code>scale</code></td><td></td><td></td><td>[x, y, z], or one number for all three</td></tr>
 <tr><td><code>visible</code></td><td>boolean</td><td></td><td>Shown in the 3D view, renders and exports</td></tr>
+</tbody></table>
+<h3 id="solo"><code>solo</code></h3>
+<p>(1.2.19) Solo: shows one piece of the active object alone (and paints only it), as Blender's Shift+H / H / Alt+H. A piece is a UV island (by: island, the default), a connected part of the mesh (connected), a material slot (material) or a face set (face_set; the faces in none are one piece). Give the piece by a face index (face) or a point in the 3D view ([x, y], 0..1 from the top left; it must be on the model). action: only (show the piece alone; toggle: true shows everything again when it is already shown alone), add (show it too), hide (hide it), show_all (every piece and every face set shown again), invert (the hidden pieces shown, the shown hidden). Hidden faces leave the 3D view, the brush, fills, picking and the UV editor; renders and exports keep them, and so does the paint. Faces whose UVs share texels with a shown piece (stacked islands) still get its paint there: the texels are the same. One undo step; kept in the project. Returns the faces of the piece and how many faces are shown and hidden.</p>
+<table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
+<tr><td><code>action</code></td><td>only \</td><td>add \</td><td>hide \</td><td>show_all \</td><td>invert</td><td></td><td>What to do</td></tr>
+<tr><td><code>by</code></td><td>island \</td><td>connected \</td><td>material \</td><td>face_set</td><td></td><td>What a piece is (default: the window's pick, island at first)</td></tr>
+<tr><td><code>face</code></td><td>integer</td><td>0 to 1000000000</td><td>A face of the piece</td></tr>
+<tr><td><code>picking</code></td><td>boolean</td><td></td><td>The window's Solo picker on (clicks pick pieces) or off (no other action needed)</td></tr>
+<tr><td><code>point</code></td><td>array</td><td></td><td>A point on the model in the 3D view, [x, y] 0..1 from the top left</td></tr>
+<tr><td><code>toggle</code></td><td>boolean</td><td></td><td>only: show everything again when the piece is already shown alone</td></tr>
 </tbody></table>
 <h3 id="texture-set-from-faces"><code>texture_set_from_faces</code></h3>
 <p>Gives faces a texture set (their own texture space) of their own, such as one for the head and one for the body. With one texture or texture sets per material slot, the faces go into the material slot called 'name' (a new slot unless one has that name; Blender gets it with the next send). With UDIM tiles, their islands move to the next free UDIM tile. pack (default true) then packs each set the faces left or joined, so every set fills its own space. Paint moves with the faces. Clears the undo history.</p>

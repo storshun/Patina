@@ -99,6 +99,7 @@ Exports the final texture maps as PNG files, or as layered PSD files (format psd
 | `format` | png \| psd |  | png (default) or layered psd |
 | `include_ao` | boolean |  | Write the AO map when baked (default true) |
 | `include_bent_normal` | boolean |  | Write the bent normal map when baked (default true) |
+| `include_curvature` | boolean |  | (1.2.20) Write the curvature map when baked (default true): $mesh_curvature.png, 8-bit grayscale data (not sRGB; Blender's Non-Color), 0.5 = flat, lighter = convex edges, darker = concave creases |
 | `include_thickness` | boolean |  | Write the thickness map when baked (default true) |
 | `layer` | integer | 0 to 100000 | Export only this layer / folder (its index), as if soloed |
 | `mask` | boolean |  | With layer: export that layer's painted mask as a grayscale PNG |
@@ -195,6 +196,8 @@ Sets what the brush paints: a library material (id) and/or flat values, plus pro
 | `coat` | number | 0 to 1 | Flat clearcoat: a smooth varnish (lacquer, car paint) |
 | `color` | array |  | Flat sRGB color [r,g,b] 0-1 or '#rrggbb' |
 | `emissive` | array |  | Flat emissive sRGB color |
+| `follow_rope` | number | 0 to 200, default 24 | (1.2.16) follow_stroke: how far the stroke trails the cursor, pixels; longer is smoother |
+| `follow_stroke` | boolean |  | (1.2.16) The material follows the stroke: laid along its path on screen like a ribbon, turning where the stroke turns (rotation turns it on top); the stroke trails the cursor on a rope. Paint tool; every brush projection (screen, surface, uv) and UV-space strokes (1.2.18). Default off |
 | `height` | number | 0 to 1 | Flat height: 0.5 neutral, above raises (bumps), below lowers (dents) |
 | `height_scale` | number | 0 to 4 | Scales the height relief: 0 flat, 2 twice as deep |
 | `id` | string |  | Library material id; empty string = flat values |
@@ -1159,7 +1162,7 @@ Makes a second UV map for baked lighting (Unity, Unreal and Godot lightmaps): ev
 
 ### `export_model`
 
-Exports the model with its textures: .glb (one file, textures inside), .gltf (with a .bin and PNG files) or .obj (with a .mtl and PNG files). A material per texture set / UDIM tile; glTF gets base color (with opacity as alpha: MASK or BLEND), metallic-roughness, normal, emissive, occlusion when baked, and the KHR_materials_sheen / KHR_materials_clearcoat extensions when used. lods adds levels of detail that share the textures: glTF nodes name_LOD0, name_LOD1... (with MSFT_lod on LOD0), or name_LOD1.obj... beside the .obj. .stl: 3D printing (mm, Z up, no textures); .ply: the base color as sRGB vertex colors, with UVs and normals (Z up, meters, faces as they are).
+Exports the model with its textures: .glb (one file, textures inside), .gltf (with a .bin and PNG files) or .obj (with a .mtl and PNG files). A material per texture set / UDIM tile; glTF gets base color (with opacity as alpha: MASK or BLEND), metallic-roughness, normal, emissive, occlusion when baked, and the KHR_materials_sheen / KHR_materials_clearcoat extensions when used. (1.2.20) A baked curvature map is written as <name>_curvature.png beside the file (all three formats; grayscale data, 0.5 = flat), as the AO is (<name>_ao.png beside an .obj). lods adds levels of detail that share the textures: glTF nodes name_LOD0, name_LOD1... (with MSFT_lod on LOD0), or name_LOD1.obj... beside the .obj. .stl: 3D printing (mm, Z up, no textures); .ply: the base color as sRGB vertex colors, with UVs and normals (Z up, meters, faces as they are).
 
 | argument | type | range, default | description |
 |---|---|---|---|
@@ -1865,6 +1868,15 @@ Retopology: whether a change (a line, a stroke, painted density, a zone's resolu
 |---|---|---|---|
 | `on` | boolean |  | Keep the quads away from changes |
 
+### `retopo_outside_only`
+
+Retopology (1.2.21): whether the quads cover only what is seen from outside the model (off by default). For generated models (TRELLIS, Pixal3D, Tripo...) that are a thin shell all round, and for layered clothing: the inside of a hollow model (seen from nowhere) and the back of a layer lying on another surface (a tie on a shirt, a collar flap, a skirt over the legs: its back is less seen than its front just in front of it) are left out. Each layer is then one sheet with its own quads, instead of front and back folded into the surface under it (torn colors in the bake), and the quads asked for go only to the outside, so about twice the quads per m2 are needed for the same count. The quads have open edges where they meet the parts left out (under a collar, round the top of the legs under a skirt).
+
+| argument | type | range, default | description |
+|---|---|---|---|
+| `layer_gap` | number | 0.1 to 4, default 1 | A layer's back is left out when its front is closer than this many quads (of the size asked for) and is seen more. Larger: thicker layers are made one sheet too; smaller: only the thinnest |
+| `on` | boolean |  | Outside only |
+
 ### `retopo_ring_line`
 
 Retopology: a zone line right round the part of the model at the point (an arm, a leg, the neck, a finger), across the way the part runs there, as Shift+click with the Lines tool makes. A line round the top of an arm or a leg keeps its quads in rings. Where there is no part to go round (a head, a chest), or with mode facing: where a plane through the point facing the camera cuts the model (round a breast, the face, a knee). One undo step.
@@ -1931,6 +1943,19 @@ Changes an object (1.2): its name, whether it is shown, and where it is: locatio
 | `rotation` | array |  | [x, y, z] in degrees |
 | `scale` |  |  | [x, y, z], or one number for all three |
 | `visible` | boolean |  | Shown in the 3D view, renders and exports |
+
+### `solo`
+
+(1.2.19) Solo: shows one piece of the active object alone (and paints only it), as Blender's Shift+H / H / Alt+H. A piece is a UV island (by: island, the default), a connected part of the mesh (connected), a material slot (material) or a face set (face_set; the faces in none are one piece). Give the piece by a face index (face) or a point in the 3D view ([x, y], 0..1 from the top left; it must be on the model). action: only (show the piece alone; toggle: true shows everything again when it is already shown alone), add (show it too), hide (hide it), show_all (every piece and every face set shown again), invert (the hidden pieces shown, the shown hidden). Hidden faces leave the 3D view, the brush, fills, picking and the UV editor; renders and exports keep them, and so does the paint. Faces whose UVs share texels with a shown piece (stacked islands) still get its paint there: the texels are the same. One undo step; kept in the project. Returns the faces of the piece and how many faces are shown and hidden.
+
+| argument | type | range, default | description |
+|---|---|---|---|
+| `action` | only \| add \| hide \| show_all \| invert |  | What to do |
+| `by` | island \| connected \| material \| face_set |  | What a piece is (default: the window's pick, island at first) |
+| `face` | integer | 0 to 1000000000 | A face of the piece |
+| `picking` | boolean |  | The window's Solo picker on (clicks pick pieces) or off (no other action needed) |
+| `point` | array |  | A point on the model in the 3D view, [x, y] 0..1 from the top left |
+| `toggle` | boolean |  | only: show everything again when the piece is already shown alone |
 
 ### `texture_set_from_faces`
 

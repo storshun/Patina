@@ -24,6 +24,7 @@ struct HighPolyBakeOptions {
   bool materialIds = true;
   int aoSamples = 64;
   int samples = 4;         // (1.1) points per texel (1, 4, 9, 16): edges of the detail without stair steps
+  std::vector<uint8_t> skipFaces;  // (1.2.21) per high face, nonzero: the rays go through it (Outside only)
 };
 
 bool bakeFromHighPoly(Document& doc, const Mesh& high, const HighPolyBakeOptions& opt, nlohmann::json* stats,

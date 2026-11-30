@@ -28,6 +28,12 @@ struct FlowOptions {
   int relaxIterations = 4;     // smoothing on the high-poly's surface after QuadriFlow
   int shell = -1;              // work on a voxel shell (RetopoShell): 1 yes, 0 no, -1 when the model needs it
   float shellCubesPerQuad = 3; // its cube size: the quads' size over this
+  // 1.2.21 (Outside only): the quads cover only what is seen from outside the model: the inside of a hollow
+  // model (generated models are often a thin shell all round) and the back of a layer lying on another
+  // surface (closer to its front than layerGap quads: a tie on a shirt, a skirt over the legs) are left out
+  bool outsideOnly = false;
+  float layerGap = 1.f;
+  bool holdLayers = false;     // (made outside only already: smoothing keeps each vertex on its own layer)
   int fieldSmoothing = -1;     // passes of normal averaging the field sees (-1: about a quad's worth)
   int seed = 0;
   int variants = 6;            // fields tried at once (seeds and smoothing); the one with fewest poles wins
@@ -56,6 +62,8 @@ struct FlowInputs {
   float quadsPerM2 = 0;
   bool loopsAtBorders = true, ringZones = true, requantize = false, layout = false, mirrored = false;
   int mirrorAxes = 0, shell = -1;
+  bool outsideOnly = false;
+  float layerGap = 1.f;
   vec3 mirrorCenter{0};
   uint32_t highFaces = 0;
   size_t highVertices = 0;

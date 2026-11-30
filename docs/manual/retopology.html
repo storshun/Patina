@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <button class="menu-btn" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
-  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.20 manual</span></a>
+  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.21 manual</span></a>
   <input id="search" type="search" placeholder="Search the manual" autocomplete="off">
   <div id="results" hidden></div>
 </header>
@@ -115,6 +115,19 @@ joins the new quads to the kept ones; it can leave a few more poles there than m
 it is now, though any part may come out different. Use it when you have finished drawing, or when a part came out badly.
 Untick <b>Keep quads away from changes</b> (under the zone settings) to make all the quads again after every change, as
 Patina did before 0.23. The setting is kept with the model.</p>
+<h3 id="retopo-outside">Outside only: thin layers and hollow models</h3>
+<p>Models made by AI generators (TRELLIS, Pixal3D and the like) are often a thin shell all round: every surface is two
+walls a few millimeters apart, and the inside one is never seen. A layer lying on another surface (a tie over a shirt,
+a collar flap, a skirt over the legs) is a thin sheet too. Where the two sides of a sheet are closer than a quad, the
+quads can't tell them apart: the layer folds flat into the surface under it, and its colors tear when the model is
+baked onto the quads.</p>
+<p>Tick <b>Outside only</b> to cover only what can be seen from outside the model. The inside of a hollow model, and
+the back of each layer where it lies against what is under it, are left out, so each layer becomes one sheet of its
+own and keeps its edge. The quads then have open edges where the left-out parts were (round a collar, at a skirt's
+hem). <b>Use as Model</b> bakes only from the faces that were kept. The quads go to half as much surface, so ask for
+about twice the quads per m² to get the same count. <b>Layer gap</b> (1 quad by default, 0.1 to 4) is how far behind a
+face its other side may be and still count as the same layer: raise it for thick layers, lower it if a part that
+should be kept is left out. MCP: <code>retopo_outside_only</code>. The setting is kept with the model.</p>
 <p>The window says how many of the vertices have four edges (the rest are poles: three, five or more edges). Without
 lines, most models come out between 95 and 99%. Each line, and each change of resolution, adds a few poles, because an
 edge loop has to start or end somewhere.</p>

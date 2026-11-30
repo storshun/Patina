@@ -123,6 +123,7 @@ bool bakeFromHighPoly(Document& d, const Mesh& high, const HighPolyBakeOptions& 
   po.distance = opt.distance;
   po.lookups = false;
   po.bakeData = opt.ao || opt.materialIds;
+  if (opt.skipFaces.size() == high.faceCount()) po.skipFaces = &opt.skipFaces;
   Projection p;
   if (!projectTexels(d.tex.posMap, d.tex.nrmMap, d.mesh, high, bvh, po, p, err)) return false;
   double tRays = nowSeconds() - t0;

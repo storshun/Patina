@@ -108,17 +108,22 @@ vec3 interp(const std::vector<vec3>& a, const glm::uvec3& t, vec2 b) {
   return a[t[0]] * (1.f - b.x - b.y) + a[t[1]] * b.x + a[t[2]] * b.y;
 }
 
-PointHit projectPoint(const Mesh& high, const Bvh& hb, vec3 P, vec3 Nr, float d, float eps) {
+PointHit projectPoint(const Mesh& high, const Bvh& hb, vec3 P, vec3 Nr, float d, float eps,
+                      const std::vector<uint8_t>* skip = nullptr) {
   PointHit best;
   float bestScore = 1e30f;
   // both ways along the normal; each ray starts a hair behind the point, so a surface right on it is found
   for (int dir = 0; dir < 2; ++dir) {
     vec3 D = dir == 0 ? Nr : -Nr;
-    RayHit h = hb.raycast(high, P - D * eps, D, d + eps);
+    RayHit h = hb.raycast(high, P - D * eps, D, d + eps, skip);
     if (!h.hit) continue;
     float dist = std::abs(h.t - eps);
     bool facing = glm::dot(h.normal, Nr) >= 0.f || glm::dot(h.faceNormal, Nr) >= 0.f;
     float score = dist + (facing ? 0.f : d);  // the back of a thin part: only when nothing else is there
+    // (1.2.21) Outside only (skip given): what is seen is the outermost layer, so a hit out along the normal wins
+    // over one behind the point, as a cage bake takes the first surface in. The quads of a tie or a collar flap
+    // can sit nearer the shirt just behind it than the layer's own front; nearest-first took the shirt there.
+    if (skip && dir == 1) score += d;
     if (score < bestScore) {
       bestScore = score;
       best = {ProjectionKind::Ray, h.tri, h.bary, h.position, dist};
@@ -258,7 +263,8 @@ bool projectOntoHigh(const Mesh& low, const Mesh& high, const Bvh& hb, const Pro
         if (!(ln > 1e-12f)) continue;
         Nr /= ln;
         ++nk;
-        PointHit h = projectPoint(high, hb, P, Nr, d, eps);
+        PointHit h = projectPoint(high, hb, P, Nr, d, eps,
+                                  opt.skipFaces && opt.skipFaces->size() == high.faceCount() ? opt.skipFaces : nullptr);
         if (h.kind == ProjectionKind::None) continue;
         ++found;
         if (h.kind == ProjectionKind::Ray) ++nRay;

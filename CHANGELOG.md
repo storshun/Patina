@@ -3,6 +3,20 @@
 What changed in each version, newest first. The manual (Help › Manual, or `docs/manual`) explains how to use each
 feature, and [docs/ROADMAP.md](docs/ROADMAP.md) lists every feature with the version it came in.
 
+## 1.2.21 (2026-11-30)
+
+### Added
+
+- **Retopology: Outside only.** For models made by AI generators (TRELLIS, Pixal3D and the like), which are often a
+  thin shell all round, and for layered clothing. A new **Outside only** check box in the Retopology window makes the
+  quads cover only what is seen from outside: the hidden inside of a hollow model and the back of each layer lying on
+  another surface (a tie over a shirt, a collar flap, a skirt over the legs) are left out. Each layer then gets quads
+  of its own and keeps its edge, instead of folding flat into what it lies on and tearing its colors in the bake.
+  **Use as Model** bakes from the kept faces only, and takes the outermost layer where two lie within the bake's
+  reach. The quads go to half as much surface, so ask for about twice the quads per m² for the same count; they have
+  open edges where the left-out parts were. **Layer gap** (1 quad by default, 0.1 to 4) sets how thick a layer can be.
+  Off by default; kept with the model. MCP: `retopo_outside_only {on, layer_gap}`.
+
 ## 1.2.20 (2026-11-25)
 
 ### Added

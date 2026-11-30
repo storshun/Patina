@@ -7,7 +7,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Patina 1.2.20\n"
+"Project-Id-Version: Patina 1.2.21\n"
 "Report-Msgid-Bugs-To: \n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
@@ -2186,7 +2186,7 @@ msgstr ""
 #: src/ui/App.cpp:947 src/ui/AssistantPanel.cpp:358
 #: src/ui/AssistantPanel.cpp:495 src/ui/Guided.cpp:1175
 #: src/ui/LayersPanel.cpp:997 src/ui/ObjectsUI.cpp:216
-#: src/ui/ObjectsUI.cpp:267 src/ui/RetopoUI.cpp:1080 src/ui/Tools010.cpp:202
+#: src/ui/ObjectsUI.cpp:267 src/ui/RetopoUI.cpp:1097 src/ui/Tools010.cpp:202
 #: src/ui/Tools04.cpp:444
 msgid "Cancel"
 msgstr ""
@@ -3139,7 +3139,7 @@ msgstr ""
 msgid "Note"
 msgstr ""
 
-#: src/ui/ContextMenus.cpp:218 src/ui/RetopoUI.cpp:975 src/ui/Toolbars.cpp:256
+#: src/ui/ContextMenus.cpp:218 src/ui/RetopoUI.cpp:992 src/ui/Toolbars.cpp:256
 #: src/ui/Viewport3D.cpp:22
 msgid "Symmetry"
 msgstr ""
@@ -3541,7 +3541,7 @@ msgid "Show Only These Faces"
 msgstr ""
 
 #: src/ui/FaceSetsUI.cpp:152 src/ui/Guided.cpp:958 src/ui/LayersPanel.cpp:147
-#: src/ui/RetopoUI.cpp:1017 src/ui/StencilUI.cpp:63
+#: src/ui/RetopoUI.cpp:1034 src/ui/StencilUI.cpp:63
 msgid "Show"
 msgstr ""
 
@@ -6700,7 +6700,7 @@ msgstr ""
 msgid "Pen Tablet Test..."
 msgstr ""
 
-#: src/ui/Panels.cpp:363 src/ui/RetopoUI.cpp:1026 src/ui/ViewPie.cpp:94
+#: src/ui/Panels.cpp:363 src/ui/RetopoUI.cpp:1043 src/ui/ViewPie.cpp:94
 msgid "Send to Blender"
 msgstr ""
 
@@ -9270,7 +9270,7 @@ msgid "Round the part (Shift+wheel: facing you)"
 msgstr ""
 
 #: src/ui/RetopoUI.cpp:518 src/ui/RetopoUI.cpp:581 src/ui/RetopoUI.cpp:715
-#: src/ui/RetopoUI.cpp:1089
+#: src/ui/RetopoUI.cpp:1106
 msgid "Making quads..."
 msgstr ""
 
@@ -9361,11 +9361,11 @@ msgstr ""
 msgid "%u quads"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:578 src/ui/RetopoUI.cpp:1014
+#: src/ui/RetopoUI.cpp:578 src/ui/RetopoUI.cpp:1031
 msgid "No quads yet."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:581 src/ui/RetopoUI.cpp:715 src/ui/RetopoUI.cpp:1089
+#: src/ui/RetopoUI.cpp:581 src/ui/RetopoUI.cpp:715 src/ui/RetopoUI.cpp:1106
 msgid "Make quads"
 msgstr ""
 
@@ -9397,7 +9397,7 @@ msgstr ""
 msgid "Send the Quads to Blender"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:618 src/ui/RetopoUI.cpp:1029
+#: src/ui/RetopoUI.cpp:618 src/ui/RetopoUI.cpp:1046
 #, c-format
 msgid "Sent the quads to Blender as %s"
 msgstr ""
@@ -9685,10 +9685,39 @@ msgid ""
 msgstr ""
 
 #: src/ui/RetopoUI.cpp:967
-msgid "Keep quads away from changes"
+msgid "Outside only"
 msgstr ""
 
 #: src/ui/RetopoUI.cpp:969
+msgid ""
+"For generated models (they are often a thin shell all round) and layered clothing: the quads\n"
+"cover only what is seen from outside. The inside of a hollow model and the back of a layer\n"
+"lying on another surface (a tie on a shirt, a collar flap, a skirt over the legs) are left out,\n"
+"so each layer gets quads of its own instead of folding flat into what it lies on. The quads go\n"
+"only to the outside, so a hollow model comes out with about half as many as the count above:\n"
+"ask for about twice the quads per m² to get the same count."
+msgstr ""
+
+#: src/ui/RetopoUI.cpp:978
+msgid "Layer gap"
+msgstr ""
+
+#: src/ui/RetopoUI.cpp:978
+#, c-format
+msgid "%.2g quads"
+msgstr ""
+
+#: src/ui/RetopoUI.cpp:980
+msgid ""
+"A layer's back is left out where its front is closer than this many quads and seen more\n"
+"(default 1). Larger: thicker layers become one sheet too. Smaller: only the thinnest."
+msgstr ""
+
+#: src/ui/RetopoUI.cpp:984
+msgid "Keep quads away from changes"
+msgstr ""
+
+#: src/ui/RetopoUI.cpp:986
 msgid ""
 "On (the default): a change (a line, a stroke, the density, a zone's resolution) makes only the\n"
 "quads within a few quads of it again. The rest stay exactly as they were, joined to the new ones\n"
@@ -9697,12 +9726,12 @@ msgid ""
 "out different anywhere."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:981
+#: src/ui/RetopoUI.cpp:998
 #, c-format
 msgid "Mirror %s"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:985
+#: src/ui/RetopoUI.cpp:1002
 msgid ""
 "Lines, flow strokes, the density brush and zone resolutions are mirrored across the model's\n"
 "middle (the same as the Sym buttons). The quads are made on one side (the one with more lines)\n"
@@ -9710,177 +9739,177 @@ msgid ""
 "within half a quad of the middle gives way to that loop there."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:991
+#: src/ui/RetopoUI.cpp:1008
 msgid "Middle deadzone (cm)"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:994
+#: src/ui/RetopoUI.cpp:1011
 msgid ""
 "A line or stroke that comes this close to the middle is taken to meet it there, and joins its mirror\n"
 "image (like the clipping of Blender's mirror modifier). A stroke drawn across the middle keeps\n"
 "its longer side, mirrored."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:999
+#: src/ui/RetopoUI.cpp:1016
 msgid "Quads"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1003
+#: src/ui/RetopoUI.cpp:1020
 #, c-format
 msgid "%d quads, %zu vertices; %.1f s"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1004
+#: src/ui/RetopoUI.cpp:1021
 #, c-format
 msgid "Poles: %.1f%% with three edges, %.1f%% with five, %.1f%% other; %.0f%% quads"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1007
+#: src/ui/RetopoUI.cpp:1024
 msgid ""
 "Poles go where the shape needs them, where zones of different resolution meet, and at the\n"
 "corners of the loops you draw. On a closed, ball-like piece, the three-edge poles\n"
 "outnumber the five-edge ones by eight."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1020
+#: src/ui/RetopoUI.cpp:1037
 msgid "Use the quads"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1023
+#: src/ui/RetopoUI.cpp:1040
 msgid "Export .obj..."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1033
+#: src/ui/RetopoUI.cpp:1050
 msgid "A new object next to the linked one, in the same place (sending again updates it)"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1034
+#: src/ui/RetopoUI.cpp:1051
 msgid "Link a Blender object first (Send to Patina in Blender)"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1035
+#: src/ui/RetopoUI.cpp:1052
 msgid "Use the quads as the model..."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1037
+#: src/ui/RetopoUI.cpp:1054
 msgid ""
 "Opens the quads as the model you paint, with new UVs, and bakes this high-poly onto them\n"
 "(normals, ambient occlusion); the layers come along (a bake-down). Your zones and strokes\n"
 "stay with the high-poly for next time."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1043
+#: src/ui/RetopoUI.cpp:1060
 msgid "Use the quads as the model?"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1047
+#: src/ui/RetopoUI.cpp:1064
 msgid "Bring the layers along (bake them down)"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1049
+#: src/ui/RetopoUI.cpp:1066
 msgid "Every layer moves onto the quads' UVs, measured where the two surfaces meet (Bake > Bake Down)"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1052
+#: src/ui/RetopoUI.cpp:1069
 msgid "The quads are saved as an .obj next to the high-poly and opened with new UVs; the high-poly is baked onto them and every layer comes along. The result is a new project: this one stays as it was saved."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1056
+#: src/ui/RetopoUI.cpp:1073
 msgid "The quads are saved as an .obj next to the high-poly and opened with new UVs; the high-poly is baked onto them. The layers start afresh - save the project first if you want to keep this one."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1058
+#: src/ui/RetopoUI.cpp:1075
 msgid "The quads are saved as an .obj next to the high-poly and opened with new UVs; the high-poly is baked onto them. The layers start afresh."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1060 src/ui/RetopoUI.cpp:1066
+#: src/ui/RetopoUI.cpp:1077 src/ui/RetopoUI.cpp:1083
 msgid "Use them"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1062 src/ui/Tools04.cpp:715
+#: src/ui/RetopoUI.cpp:1079 src/ui/Tools04.cpp:715
 msgid "bake the layers down"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1071
+#: src/ui/RetopoUI.cpp:1088
 #, c-format
 msgid "The quads are the model now (%s); the bake failed: %s"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1073
+#: src/ui/RetopoUI.cpp:1090
 #, c-format
 msgid "The quads are the model now (%s), with the high-poly baked onto them"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1096
+#: src/ui/RetopoUI.cpp:1113
 msgid ""
 "Keeps the quads (the live preview is made the same way: when it is up to date, this keeps it\n"
 "at once; otherwise the quads are made now)"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1100
+#: src/ui/RetopoUI.cpp:1117
 msgid "Remake all"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1100
+#: src/ui/RetopoUI.cpp:1117
 msgid "Making all the quads again..."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1107
+#: src/ui/RetopoUI.cpp:1124
 msgid ""
 "Makes all the quads again, not only those near what changed (Keep quads away from changes):\n"
 "the cleanest quads for everything as it is now, though any part may come out different"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1110
+#: src/ui/RetopoUI.cpp:1127
 msgid "Live preview"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1113
+#: src/ui/RetopoUI.cpp:1130
 msgid ""
 "The quads are made again by themselves a moment after you change something (a line, a stroke,\n"
 "a zone's resolution, the density), and shown faintly. Make quads keeps them."
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1116
+#: src/ui/RetopoUI.cpp:1133
 #, c-format
 msgid "Updating the preview... %.0f s"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1116
+#: src/ui/RetopoUI.cpp:1133
 #, c-format
 msgid "Making the quads... %.0f s"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1120
+#: src/ui/RetopoUI.cpp:1137
 #, c-format
 msgid "Preview: %d quads, %.1f%% four-edged"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1121
+#: src/ui/RetopoUI.cpp:1138
 #, c-format
 msgid "Preview: %d quads, %.1f%% four-edged (changed since)"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1122
+#: src/ui/RetopoUI.cpp:1139
 #, c-format
 msgid "%d quads, %.1f%% four-edged"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1122
+#: src/ui/RetopoUI.cpp:1139
 #, c-format
 msgid "%d quads, %.1f%% four-edged (changed since)"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1125
+#: src/ui/RetopoUI.cpp:1142
 #, c-format
 msgid "Only the quads near what changed were made again: %d faces kept as they were"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1127
+#: src/ui/RetopoUI.cpp:1144
 msgid "No quads yet"
 msgstr ""
 
-#: src/ui/RetopoUI.cpp:1130
+#: src/ui/RetopoUI.cpp:1147
 #, c-format
 msgid "No live preview for about %.0f quads: Make quads makes them"
 msgstr ""

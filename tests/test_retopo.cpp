@@ -1356,3 +1356,104 @@ TEST(retopo_mem, quadriflow_memory_per_triangle) {
                (rss("VmHWM:") - before) * 1024.0 / hi.faceCount() / o.variants);
   CHECK(r.quads > 0);
 }
+
+namespace {
+// m with o's faces added (o's faces turned the other way when flip)
+void appendMesh(Mesh& m, const Mesh& o, bool flip, const vec3& offset = vec3(0)) {
+  if (m.faceStart.empty()) m.faceStart = {0};
+  uint32_t base = (uint32_t)m.positions.size();
+  for (auto& p : o.positions) m.positions.push_back(p + offset);
+  for (uint32_t f = 0; f < o.faceCount(); ++f) {
+    std::vector<uint32_t> vs;
+    for (uint32_t l = o.faceStart[f]; l < o.faceStart[f + 1]; ++l) vs.push_back(o.loopVert[l] + base);
+    if (flip) std::reverse(vs.begin(), vs.end());
+    for (uint32_t v : vs) m.loopVert.push_back(v), m.loopUV.push_back(vec2(0));
+    m.faceStart.push_back((uint32_t)m.loopVert.size());
+  }
+}
+
+// a closed box from lo to hi, n quads along each side, facing out
+Mesh makeBoxN(const vec3& lo, const vec3& hi, int n) {
+  Mesh m;
+  m.faceStart = {0};
+  for (int axis = 0; axis < 3; ++axis)
+    for (int sgn = 0; sgn < 2; ++sgn) {
+      int u = (axis + 1) % 3, v = (axis + 2) % 3;
+      uint32_t base = (uint32_t)m.positions.size();
+      for (int j = 0; j <= n; ++j)
+        for (int i = 0; i <= n; ++i) {
+          vec3 p;
+          p[axis] = sgn ? hi[axis] : lo[axis];
+          p[u] = lo[u] + (hi[u] - lo[u]) * i / n, p[v] = lo[v] + (hi[v] - lo[v]) * j / n;
+          m.positions.push_back(p);
+        }
+      for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+          uint32_t a = base + j * (n + 1) + i, b = a + 1, c = a + n + 2, d = a + n + 1;
+          std::vector<uint32_t> vs = sgn ? std::vector<uint32_t>{a, b, c, d} : std::vector<uint32_t>{a, d, c, b};
+          for (uint32_t x : vs) m.loopVert.push_back(x), m.loopUV.push_back(vec2(0));
+          m.faceStart.push_back((uint32_t)m.loopVert.size());
+        }
+    }
+  return m;  // (its corners and edges doubled: welded below)
+}
+
+Mesh welded(const Mesh& m) {
+  Mesh w;
+  w.faceStart = {0};
+  std::map<std::tuple<int64_t, int64_t, int64_t>, uint32_t> at;
+  std::vector<uint32_t> to(m.positions.size());
+  for (size_t v = 0; v < m.positions.size(); ++v) {
+    auto k = std::make_tuple(std::llround(m.positions[v].x * 1e5), std::llround(m.positions[v].y * 1e5), std::llround(m.positions[v].z * 1e5));
+    auto [it, fresh] = at.emplace(k, (uint32_t)w.positions.size());
+    if (fresh) w.positions.push_back(m.positions[v]);
+    to[v] = it->second;
+  }
+  for (uint32_t f = 0; f < m.faceCount(); ++f) {
+    for (uint32_t l = m.faceStart[f]; l < m.faceStart[f + 1]; ++l) w.loopVert.push_back(to[m.loopVert[l]]), w.loopUV.push_back(vec2(0));
+    w.faceStart.push_back((uint32_t)w.loopVert.size());
+  }
+  return w;
+}
+}  // namespace
+
+TEST(retopo, outside_only_leaves_out_a_hollow_models_inside_and_keeps_a_thin_layer_apart) {
+  // (1.2.21) a hollow ball (an outer wall and, 5 mm inside it, an inner wall facing in, as generated models
+  // are) with a plate thinner than a quad lying 2 cm over its top (a tie on a shirt): with Outside only, no
+  // quads on the inner wall and the plate's top covered by quads of its own
+  const float Q = 550, L = 1.f / std::sqrt(Q);
+  Mesh hi;
+  appendMesh(hi, makeUVSphere(128, 64, 0.5f), false);
+  appendMesh(hi, makeUVSphere(128, 64, 0.495f), true);
+  appendMesh(hi, welded(makeBoxN(vec3(-0.15f, -0.15f, 0.52f), vec3(0.15f, 0.15f, 0.54f), 24)), false);
+  hi.finalize();
+  Bvh bvh;
+  bvh.build(hi);
+  // the share of points on the plate's top within a quarter of a quad of the quads
+  auto plateTop = [&](const Mesh& low) {
+    Bvh lb;
+    lb.build(low);
+    int n = 0, near = 0;
+    for (float x = -0.13f; x <= 0.13f; x += 0.02f)
+      for (float y = -0.13f; y <= 0.13f; y += 0.02f, ++n)
+        near += lb.closestPoint(low, vec3(x, y, 0.54f), 0.25f * L).hit;
+    return float(near) / n;
+  };
+  auto inside = [&](const Mesh& low) {  // vertices nearer the inner wall than the outer one (and not the plate)
+    int k = 0;
+    for (auto& p : low.positions) k += glm::length(p) < 0.4975f;
+    return k;
+  };
+  retopo::FlowOptions o;
+  o.quadsPerM2 = Q;
+  retopo::Result all = retopo::flowQuads(hi, bvh, {}, {}, {}, o);
+  o.outsideOnly = true;
+  retopo::Result out = retopo::flowQuads(hi, bvh, {}, {}, {}, o);
+  for (auto& p : out.problems) std::fprintf(stderr, "  %s\n", p.c_str());
+  std::fprintf(stderr, "  all: %d quads, plate top %.0f%% covered, %d vertices inside; outside only: %d quads, %.0f%%, %d inside\n",
+               all.quads, 100 * plateTop(all.low), inside(all.low), out.quads, 100 * plateTop(out.low), inside(out.low));
+  const float outerArea = 4 * kPi * 0.25f;
+  CHECK(out.quads > 0.7f * outerArea * Q && out.quads < 1.5f * outerArea * Q);  // the outer wall and the plate's top only
+  CHECK(inside(out.low) == 0);
+  CHECK(plateTop(out.low) > 0.9f);
+}

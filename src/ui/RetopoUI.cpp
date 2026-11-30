@@ -964,6 +964,23 @@ void App::retopoPanel() {
     ImGui::SetTooltip("%s", T_("After the quads are made, the number of quads along each run of edges is worked out again so\n"
                                "that a three-edged and a five-edged pole close together cancel out. The new quads are kept\n"
                                "only when they have fewer poles and no more folded faces. Off: the quads as first made."));
+  if (ImGui::Checkbox(L_("Outside only"), &S.outsideOnly)) engine.retopoChanged();
+  if (ImGui::IsItemHovered())
+    ImGui::SetTooltip("%s", T_("For generated models (they are often a thin shell all round) and layered clothing: the quads\n"
+                               "cover only what is seen from outside. The inside of a hollow model and the back of a layer\n"
+                               "lying on another surface (a tie on a shirt, a collar flap, a skirt over the legs) are left out,\n"
+                               "so each layer gets quads of its own instead of folding flat into what it lies on. The quads go\n"
+                               "only to the outside, so a hollow model comes out with about half as many as the count above:\n"
+                               "ask for about twice the quads per m² to get the same count."));
+  if (S.outsideOnly) {
+    ImGui::Indent();
+    ImGui::SetNextItemWidth(160 * uiScale);
+    if (ImGui::SliderFloat(L_("Layer gap"), &S.layerGap, 0.1f, 4.f, T_("%.2g quads"), ImGuiSliderFlags_Logarithmic)) engine.retopoChanged();
+    if (ImGui::IsItemHovered())
+      ImGui::SetTooltip("%s", T_("A layer's back is left out where its front is closer than this many quads and seen more\n"
+                                 "(default 1). Larger: thicker layers become one sheet too. Smaller: only the thinnest."));
+    ImGui::Unindent();
+  }
   if (ImGui::Checkbox(L_("Keep quads away from changes"), &S.keepAway)) ++S.version, S.changedAt = nowSeconds();
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("%s", T_("On (the default): a change (a line, a stroke, the density, a zone's resolution) makes only the\n"

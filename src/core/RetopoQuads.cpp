@@ -1,6 +1,8 @@
 #include "core/RetopoQuads.h"
+#include "core/RetopoLayers.h"
 
 #include <algorithm>
+#include <type_traits>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -63,6 +65,14 @@ struct FlowCache {
   CleanMesh cm;
   std::vector<float> vLocal;
   int dropped = 0;
+  // (1.2.21) Outside only: the surface seen from outside, by what it was made from
+  struct Outside {
+    uint64_t key = 0;
+    std::vector<uint8_t> leftOut;   // per high-poly face
+    std::vector<uint32_t> faces;    // the high-poly's faces it keeps, in order
+    std::shared_ptr<Mesh> mesh;     // those faces (the high-poly's vertices)
+    std::shared_ptr<Bvh> bvh;
+  } outside;
   // each zone group's QuadriFlow quads, by all that goes into them: a group a change didn't touch (the
   // body while the head's lines are drawn) is not made again (the last few kept)
   struct Group {
@@ -3289,6 +3299,18 @@ static Result flowQuadsOnce(const Mesh& high, const Bvh& bvh, const std::vector<
     vec3 q;
     if (onSurface(low.positions[v], v, q)) low.positions[v] = q;
   });
+  // (1.2.21, Outside only) a vertex smoothed from where it lies stays on that layer: when the nearest surface to its
+  // new place is another one (a skirt's front a centimeter over the hips, both kept), it slides along its own
+  // surface's plane instead
+  auto stayOn = [&](size_t v, const vec3& p, vec3& q) {
+    bool on = onSurface(p, v, q);
+    if (!opt.holdLayers || !on) return on;
+    const vec3& was = low.positions[v];
+    if (glm::length(q - was) <= glm::length(p - was) + 0.25f * Lmin) return true;
+    vec3 n = vn[v];
+    q = glm::length(n) > 0.5f ? p - n * glm::dot(p - was, n) : was;
+    return true;
+  };
   // the vertices of the edge loops along the edge lines stay on them (they slide along them only)
   std::vector<std::array<vec3, 2>> segs;
   for (size_t i = 0; i < lines.size(); ++i)
@@ -3342,7 +3364,7 @@ static Result flowQuadsOnce(const Mesh& high, const Bvh& bvh, const std::vector<
           next[v] = q;
           return;
         }
-        next[v] = onSurface(p, v, q) ? q : p;
+        next[v] = stayOn(v, p, q) ? q : p;
       });
       low.positions = std::move(next);
       normalsOf();
@@ -3438,7 +3460,7 @@ static Result flowQuadsOnce(const Mesh& high, const Bvh& bvh, const std::vector<
             next[v] = q;
             return;
           }
-          next[v] = onSurface(c, v, q) ? q : c;
+          next[v] = stayOn(v, c, q) ? q : c;
         });
         low.positions = std::move(next);
       }
@@ -4224,7 +4246,8 @@ static Result flowQuadsLocal(const Mesh& high, const Bvh& bvh, const std::vector
   const FlowInputs& was = *prev.builtFrom;
   if (was.quadsPerM2 != now.quadsPerM2 || was.loopsAtBorders != now.loopsAtBorders || was.ringZones != now.ringZones ||
       was.requantize != now.requantize || was.layout != now.layout || was.mirrored != now.mirrored || was.mirrorAxes != now.mirrorAxes ||
-      was.mirrorCenter != now.mirrorCenter || was.shell != now.shell || was.highFaces != now.highFaces || was.highVertices != now.highVertices ||
+      was.mirrorCenter != now.mirrorCenter || was.shell != now.shell || was.outsideOnly != now.outsideOnly ||
+      (now.outsideOnly && was.layerGap != now.layerGap) || was.highFaces != now.highFaces || was.highVertices != now.highVertices ||
       prev.low.faceCount() == 0)
     return {};
   auto t0 = std::chrono::steady_clock::now();
@@ -4595,6 +4618,59 @@ static Result flowQuadsLocal(const Mesh& high, const Bvh& bvh, const std::vector
 
 Result flowQuads(const Mesh& high, const Bvh& bvh, const std::vector<Stroke>& strokes, const std::vector<int32_t>& faceLabel,
                  const std::vector<float>& vertexDensity, const FlowOptions& opt, const std::vector<float>& faceResolution) {
+  // (1.2.21) Outside only: the quads made on the surface seen from outside (the high-poly's faces less those left
+  // out: a hollow model's inside, the backs of layers), kept between builds; the bakes look through those left out
+  if (opt.outsideOnly) {
+    const float L0 = 1.f / std::sqrt(std::max(opt.quadsPerM2, 1e-3f)), gap = std::clamp(opt.layerGap, 0.05f, 4.f);
+    uint64_t key = (uint64_t)(uintptr_t)high.positions.data() * 0x9E3779B97F4A7C15ull;
+    for (uint64_t w : {(uint64_t)high.positions.size(), (uint64_t)high.faceCount(), (uint64_t)std::llround(L0 * 1e6), (uint64_t)std::llround(gap * 1e4)})
+      key = (key ^ w) * 0xBF58476D1CE4E5B9ull, key ^= key >> 29;
+    if (!high.positions.empty()) key ^= (uint64_t)std::llround(1e4 * (high.positions[0].x + 3 * high.positions.back().y));
+    key |= 1;
+    FlowCache::Outside local, *os = &local;
+    std::unique_lock<std::mutex> lock;
+    if (opt.cache) lock = std::unique_lock<std::mutex>(opt.cache->mutex), os = &opt.cache->outside;
+    if (os->key != key) {
+      auto ts = std::chrono::steady_clock::now();
+      *os = {};
+      OutsideOnly oo = outsideFaces(high, bvh, L0, gap, os->leftOut);
+      auto m = std::make_shared<Mesh>();
+      m->positions = high.positions;
+      m->faceStart.push_back(0);
+      for (uint32_t f = 0; f < high.faceCount(); ++f)
+        if (!os->leftOut[f]) {
+          os->faces.push_back(f);
+          for (uint32_t l = high.faceStart[f]; l < high.faceStart[f + 1]; ++l) m->loopVert.push_back(high.loopVert[l]);
+          m->faceStart.push_back((uint32_t)m->loopVert.size());
+        }
+      m->finalize();
+      auto b = std::make_shared<Bvh>();
+      if (m->faceCount()) b->build(*m);
+      os->mesh = m, os->bvh = b, os->key = key;
+      PLOG_I("Retopology (flow): outside only: %zu faces kept (%.3f m2); %zu triangles inside a hollow model and %zu backs of "
+             "layers left out (%.3f m2), %.2f s",
+             oo.kept, oo.keptArea, oo.hidden, oo.backs, oo.hiddenArea, std::chrono::duration<double>(std::chrono::steady_clock::now() - ts).count());
+    }
+    auto mesh = os->mesh;
+    auto mbvh = os->bvh;
+    std::vector<uint32_t> faces = os->faces;
+    std::vector<uint8_t> leftOut = os->leftOut;
+    if (lock.owns_lock()) lock.unlock();
+    if (mesh && mesh->faceCount() > 0 && mesh->faceCount() < high.faceCount()) {
+      FlowOptions o = opt;
+      o.outsideOnly = false, o.holdLayers = true;
+      auto pick = [&](const auto& perFace) {
+        std::decay_t<decltype(perFace)> out;
+        if (perFace.size() != high.faceCount()) return out;
+        out.reserve(faces.size());
+        for (uint32_t f : faces) out.push_back(perFace[f]);
+        return out;
+      };
+      Result r = flowQuads(*mesh, *mbvh, strokes, pick(faceLabel), vertexDensity, o, pick(faceResolution));
+      r.leftOut = std::move(leftOut);
+      return r;
+    }
+  }
   if ((opt.mirrorAxes & 7) && !opt.mirrored) {
     Result r = flowQuadsMirrored(high, bvh, strokes, faceLabel, vertexDensity, opt, faceResolution);
     releaseFreedMemory();
@@ -4604,7 +4680,7 @@ Result flowQuads(const Mesh& high, const Bvh& bvh, const std::vector<Stroke>& st
   now->strokes = strokes, now->faceLabel = faceLabel, now->density = vertexDensity, now->faceResolution = faceResolution;
   now->quadsPerM2 = opt.quadsPerM2, now->loopsAtBorders = opt.loopsAtBorders, now->ringZones = opt.ringZones;
   now->requantize = opt.requantize, now->layout = opt.layout, now->mirrored = opt.mirrored, now->mirrorAxes = opt.mirrorAxes;
-  now->mirrorCenter = opt.mirrorCenter, now->shell = opt.shell, now->highFaces = high.faceCount(), now->highVertices = high.positions.size();
+  now->mirrorCenter = opt.mirrorCenter, now->shell = opt.shell, now->outsideOnly = opt.outsideOnly, now->layerGap = opt.layerGap, now->highFaces = high.faceCount(), now->highVertices = high.positions.size();
   Result r;
   bool done = false;
   if (opt.previous && opt.previous->builtFrom && opt.localReach > 0 && !opt.layout)

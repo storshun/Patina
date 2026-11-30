@@ -29,6 +29,9 @@ struct ProjectionOptions {
   // RGBA): a covered texel none of whose points falls inside a triangle (a sliver) is sampled at its center from them.
   const float* coverPos = nullptr;
   const float* coverNrm = nullptr;
+  // (1.2.21) per high face, nonzero for faces the rays go through (the faces a retopology with Outside only left
+  // out: a hollow model's inside, a layer's back); none: every face counts
+  const std::vector<uint8_t>* skipFaces = nullptr;
 };
 
 struct Projection {

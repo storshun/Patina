@@ -60,6 +60,9 @@ struct Result {
   std::shared_ptr<const struct FlowInputs> builtFrom;
   int localKept = -1;                 // (0.23) faces kept from the last quads (-1: all made again)
   bool unchanged = false;             // (0.23) nothing changed since the last quads: they are those (mirrored already)
+  // (1.2.21, flowQuads with Outside only) per high-poly face, 1 where it was left out (a hollow model's inside, a
+  // layer's back): the bakes onto the quads look through those faces (empty: none left out)
+  std::vector<uint8_t> leftOut;
 };
 
 // faceLabel: per high-poly face, 0 = leave it out, > 0 = its patch (faces with the same label that

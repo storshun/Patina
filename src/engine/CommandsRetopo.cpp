@@ -672,6 +672,7 @@ bool Engine::startRetopoBuild(int relax, bool preview) {
     fo.quadsPerM2 = S.quadsPerM2;
     fo.ringZones = S.ringZones;
     fo.requantize = S.fewerPoles;
+    fo.outsideOnly = S.outsideOnly, fo.layerGap = S.layerGap;
     fo.mirrorAxes = retopoSymmetryAxes(), fo.mirrorCenter = S.symCenter;
     fo.cancel = S.cancel.get();
     fo.cache = S.flowCache;
@@ -993,7 +994,7 @@ void Engine::saveRetopo() {
   if (S.meshPath.empty() || S.faceLabel.size() != S.faces || S.faces == 0) return;
   bool any = std::any_of(S.faceLabel.begin(), S.faceLabel.end(), [](int32_t l) { return l != 0; }) ||
              std::any_of(S.density.begin(), S.density.end(), [](float d) { return d != 1.f; }) || !S.strokes.empty() ||
-             !S.lines.empty() || !S.zoneSeeds.empty() || S.symDeadzone >= 0 || !S.ringZones || !S.fewerPoles || !S.flowLoops || !S.keepAway;
+             !S.lines.empty() || !S.zoneSeeds.empty() || S.symDeadzone >= 0 || !S.ringZones || !S.fewerPoles || !S.flowLoops || !S.keepAway || S.outsideOnly;
   fs::path p = retopoFile(S.meshPath, S.faces);
   std::error_code ec;
   if (!any) {
@@ -1003,7 +1004,7 @@ void Engine::saveRetopo() {
   paths::ensureDir(p.parent_path());
   json h = {{"mesh", S.meshPath}, {"faces", S.faces}, {"verts", S.verts}, {"quads_per_m2", S.quadsPerM2}, {"next_label", S.nextLabel},
             {"deadzone", S.symDeadzone}, {"rings", S.ringZones}, {"fewer_poles", S.fewerPoles}, {"flow_loops", S.flowLoops},
-            {"keep_away", S.keepAway}, {"format", 2}};
+            {"keep_away", S.keepAway}, {"outside_only", S.outsideOnly}, {"layer_gap", S.layerGap}, {"format", 2}};
   std::string hs = h.dump(), data;
   uint32_t hl = (uint32_t)hs.size();
   data.append("PTRETOPO", 8);
@@ -1115,6 +1116,8 @@ bool Engine::loadRetopo() {
   S.ringZones = h.value("rings", true);
   S.fewerPoles = h.value("fewer_poles", true);
   S.keepAway = h.value("keep_away", true);
+  S.outsideOnly = h.value("outside_only", false);
+  S.layerGap = std::clamp(h.value("layer_gap", 1.f), 0.1f, 4.f);
   // (format 2, 0.22.4: Strokes make edge loops on by default; kept before as off only because it was the default)
   S.flowLoops = h.value("format", 1) >= 2 ? h.value("flow_loops", true) : true;
   S.nextLabel = h.value("next_label", 1);
@@ -1317,6 +1320,7 @@ void Engine::registerRetopoCommands() {
              fo.quadsPerM2 = S.quadsPerM2;
              fo.ringZones = S.ringZones;
              fo.requantize = S.fewerPoles;
+    fo.outsideOnly = S.outsideOnly, fo.layerGap = S.layerGap;
              fo.mirrorAxes = e.retopoSymmetryAxes(), fo.mirrorCenter = S.symCenter;
              fo.layout = method == "layout";
              fo.cache = S.flowCache;
@@ -1373,6 +1377,7 @@ void Engine::registerRetopoCommands() {
            low.name = fs::path(out).stem().string();
            if (!saveObj(out, low, &err)) throw CommandError(err);
            int quads = S.result->quads;
+           const std::vector<uint8_t> leftOut = S.result->leftOut;
            // (1.1) the layers onto the quads: the file as it was saved (what reopening the project reads)
            if (a.value("keep_layers", true) && e.features.on("bake_down") && !d.layers.empty()) {
              Mesh saved;
@@ -1383,6 +1388,7 @@ void Engine::registerRetopoCommands() {
              o.distance = a.value("distance", -1.f);
              o.bakeHigh = a.value("bake", true);
              o.highPath = high;
+             if (S.result->leftOut.size() == d.mesh.faceCount()) o.skipHighFaces = S.result->leftOut;
              json rep;
              if (!e.bakeDown(std::move(saved), out, o, &rep, &err)) throw CommandError(err);
              return json{{"path", out}, {"high_poly", high}, {"quads", quads}, {"turned_outward", turned}, {"bake_down", rep}};
@@ -1391,6 +1397,7 @@ void Engine::registerRetopoCommands() {
            json r = {{"path", out}, {"high_poly", high}, {"quads", quads}};
            if (a.value("bake", true)) {
              HighPolyBakeOptions o;
+             o.skipFaces = leftOut;  // (used when the high-poly's file has the same faces)
              json stats;
              if (!e.doc.bakeHighPoly(high, o, &stats, &err)) r["bake_error"] = err;
              else r["bake"] = stats;
@@ -1476,6 +1483,7 @@ void Engine::registerRetopoCommands() {
              fo.quadsPerM2 = S.quadsPerM2;
              fo.ringZones = S.ringZones;
              fo.requantize = S.fewerPoles;
+    fo.outsideOnly = S.outsideOnly, fo.layerGap = S.layerGap;
              fo.mirrorAxes = e.retopoSymmetryAxes(), fo.mirrorCenter = S.symCenter;
              fo.seed = a.value("seed", 0);
              fo.shell = a.contains("shell") ? (a["shell"].get<bool>() ? 1 : 0) : -1;
@@ -1754,6 +1762,33 @@ void Engine::registerRetopoCommands() {
            auto& S = e.retopo();
            if (a.contains("on") && a["on"].get<bool>() != S.fewerPoles) S.fewerPoles = a["on"].get<bool>(), e.retopoChanged();
            return json{{"on", S.fewerPoles}};
+         }});
+
+  R.add({"retopo_outside_only",
+         "Retopology (1.2.21): whether the quads cover only what is seen from outside the model (off by default). "
+         "For generated models (TRELLIS, Pixal3D, Tripo...) that are a thin shell all round, and for layered "
+         "clothing: the inside of a hollow model (seen from nowhere) and the back of a layer lying on another "
+         "surface (a tie on a shirt, a collar flap, a skirt over the legs: its back is less seen than its "
+         "front just in front of it) are left out. Each layer is then one sheet with its own quads, instead of "
+         "front and back folded into the surface under it (torn colors in the bake), and the quads asked for go "
+         "only to the outside, so about twice the quads per m2 are needed for the same count. The quads have open "
+         "edges where they meet the parts left out (under a collar, round the top of the legs under a skirt).",
+         schema({{"on", prop("boolean", "Outside only")},
+                 {"layer_gap", num("number", "A layer's back is left out when its front is closer than this many quads "
+                                              "(of the size asked for) and is seen more. Larger: thicker layers are "
+                                              "made one sheet too; smaller: only the thinnest", 0.1, 4, 1.0)}}),
+         [](CommandContext& c, const json& a) {
+           Engine& e = c.engine;
+           if (!e.doc.hasMesh()) throw CommandError("no mesh open");
+           auto& S = e.retopo();
+           bool changed = false;
+           if (a.contains("on") && a["on"].get<bool>() != S.outsideOnly) S.outsideOnly = a["on"].get<bool>(), changed = true;
+           if (a.contains("layer_gap")) {
+             float g = std::clamp(a["layer_gap"].get<float>(), 0.1f, 4.f);
+             if (g != S.layerGap) S.layerGap = g, changed = true;
+           }
+           if (changed) e.retopoChanged();
+           return json{{"on", S.outsideOnly}, {"layer_gap", S.layerGap}};
          }});
 
   R.add({"retopo_zones",

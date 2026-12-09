@@ -44,7 +44,7 @@ json maskSchema() {
               {"level", {{"type", "number"}, {"minimum", 0}, {"maximum", 1}}},
               {"contrast", {{"type", "number"}, {"minimum", 0}, {"maximum", 1}}},
               {"noise", {{"type", "number"}, {"minimum", 0}, {"maximum", 1}}},
-              {"scale", {{"type", "number"}, {"minimum", 0.05}, {"maximum", 20}}},
+              {"scale", {{"type", "number"}, {"minimum", 0.0001}, {"maximum", 1000000}}},
               {"invert", {{"type", "boolean"}}},
               {"direction", propColor("facing, gradient: [x, y, z]")},
               {"kind", {{"type", "string"}, {"enum", {"clouds", "cells", "cracks", "ridges", "streaks"}}}},
@@ -138,7 +138,7 @@ MaskEffect generatorEffect(const json& spec, bool first) {
     fx.level = std::clamp(spec.value("level", 0.5f), 0.f, 1.f);
     fx.contrast = std::clamp(spec.value("contrast", 0.6f), 0.f, 1.f);
     fx.invert = spec.value("invert", false);
-    fx.pattern.scale = std::clamp(spec.value("scale", 1.f), 0.05f, 20.f);
+    fx.pattern.scale = std::max(spec.value("scale", 1.f), 1e-4f);
     return fx;
   } else throw CommandError("unknown mask type '" + t + "'");
   g.level = std::clamp(spec.value("level", g.level), 0.f, 1.f);

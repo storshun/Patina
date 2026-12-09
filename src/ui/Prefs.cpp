@@ -135,9 +135,9 @@ void App::initKeymap(KeymapPreset preset) {
       {"brush.hardness", N_("Brush hardness (move the mouse, click to confirm)"), N_("Painting"), 0, S | ImGuiKey_G, 0, 0},
       {"brush.angle", N_("Brush angle (move the mouse round, click to confirm)"), N_("Painting"), 0, C | ImGuiKey_F, 0, 0},
       {"sym.x", N_("Toggle X mirror"), N_("Painting"), S | ImGuiKey_X, S | ImGuiKey_X, 0, 0},
-      {"brush.lock_topology", N_("Topology lock: stay on the connected part of the mesh"), N_("Painting"), A | ImGuiKey_T, A | ImGuiKey_T, 0, 0},
-      {"brush.lock_island", N_("Island lock: stay inside the UV island"), N_("Painting"), A | ImGuiKey_L, A | ImGuiKey_L, 0, 0},
-      {"brush.lock_set", N_("Set lock: stay inside the texture set / material slot"), N_("Painting"), 0, 0, 0, 0},
+      {"brush.lock_topology", N_("Keep the stroke inside the connected part (or let it go anywhere)"), N_("Painting"), A | ImGuiKey_T, A | ImGuiKey_T, 0, 0},
+      {"brush.lock_island", N_("Keep the stroke inside the UV island (or let it go anywhere)"), N_("Painting"), A | ImGuiKey_L, A | ImGuiKey_L, 0, 0},
+      {"brush.lock_set", N_("Keep the stroke inside the texture set (or let it go anywhere)"), N_("Painting"), 0, 0, 0, 0},
       {"view.isolate_set", N_("Isolate the current texture set in the viewport"), N_("View"), 0, 0, 0, 0},
       {"view.retopo_preview", N_("Retopology preview on / off"), N_("View"), 0, 0, 0, 0},
       {"view.back", N_("Back to the view before the side / top view (again: the side view)"), N_("View"), ImGuiKey_Keypad0, ImGuiKey_Keypad0, 0, 0},
@@ -464,6 +464,7 @@ void App::loadSession() {
     }
     ui::setTheme(ui::themeFromId(j.value("theme", std::string("patina"))));
     guidedStep = (GuidedStep)std::clamp(j.value("guided_step", 0), 0, (int)GuidedStep::Count - 1);
+    uvBesideView = j.value("uv_beside", uvBesideView);
     islandDensityMode = std::clamp(j.value("island_density_mode", islandDensityMode), 0, 4);
     islandCustomDensity = j.value("island_custom_density", islandCustomDensity);
     renderW = j.value("render_width", renderW);
@@ -530,7 +531,9 @@ void App::loadSession() {
       P.material = m;
     }
     P.materialFollow = j.value("material_follow", P.materialFollow);
-    P.followLag = std::clamp(j.value("material_follow_rope", P.followLag), 0.f, 200.f);
+    // (1.2.25) Material rotation's own rope became the brush's Smoothing: a session from before keeps the longer
+    if (!j.contains("keep_inside") && P.materialFollow)
+      P.brush.lazyRadius = std::max(P.brush.lazyRadius, std::clamp(j.value("material_follow_rope", 24.f), 0.f, 200.f));
     tool = (ViewportTool)std::clamp(j.value("tool", 0), 0, (int)ViewportTool::Island);
     if (tool == ViewportTool::SelectFaces || tool == ViewportTool::Seams || tool == ViewportTool::Island) tool = ViewportTool::Paint;
     P.channelMask = j.value("channel_mask", P.channelMask);
@@ -538,7 +541,15 @@ void App::loadSession() {
     if (j.contains("symmetry"))
       for (int i = 0; i < 3; ++i) P.symmetry[i] = j["symmetry"][i];
     P.radialCount = std::clamp(j.value("radial", 1), 1, 32);
-    P.lockTopology = j.value("lock_topology", false);
+    // (1.2.25) Keep the stroke inside, one choice; a session from before had a lock for each (the island wins)
+    if (!j.contains("keep_inside") || !j["keep_inside"].is_string() ||
+        !strokeLimitFromName(j["keep_inside"].get<std::string>(), P.limit)) {
+      P.limit = j.value("lock_island", false)     ? StrokeLimit::Island
+                : j.value("lock_face_set", false) ? StrokeLimit::FaceSet
+                : j.value("lock_topology", false) ? StrokeLimit::Connected
+                : j.value("lock_set", false)      ? StrokeLimit::TextureSet
+                                                  : StrokeLimit::None;
+    }
     if (j.contains("pen") && j["pen"].is_object()) {
       const json& pj = j["pen"];
       pen.softness = std::clamp(pj.value("softness", 0.f), -1.f, 1.f);
@@ -551,7 +562,6 @@ void App::loadSession() {
     httpEnabled = j.value("http_enabled", false);
     httpLan = j.value("http_lan", false);
     httpPortSetting = std::clamp(j.value("http_port", 7870), 1, 65535);
-    P.lockIsland = j.value("lock_island", false);
     P.radialAxis = std::clamp(j.value("radial_axis", 1), 0, 2);
     P.fillMode = (FillMode)std::clamp(j.value("fill_mode", (int)P.fillMode), 0, (int)FillMode::Material);
     P.heightMode = j.value("height_mode", P.heightMode);
@@ -591,6 +601,7 @@ void App::saveSession(bool force) {
             {"blender_layout", blenderSessionSave()},
             {"theme", ui::theme().id},
             {"guided_step", (int)guidedStep},
+            {"uv_beside", uvBesideView},
             {"island_density_mode", islandDensityMode},
             {"island_custom_density", islandCustomDensity},
             {"render_width", renderW},
@@ -627,19 +638,17 @@ void App::saveSession(bool force) {
             {"material_id", engine.selectedMaterialId},
             {"material", P.material.toJson()},
             {"material_follow", P.materialFollow},
-            {"material_follow_rope", P.followLag},
             {"tool", (int)tool},
             {"channel_mask", P.channelMask},
             {"channels_v", 2},
             {"symmetry", {P.symmetry[0], P.symmetry[1], P.symmetry[2]}},
             {"radial", P.radialCount},
-            {"lock_topology", P.lockTopology},
+            {"keep_inside", strokeLimitName(P.limit)},
             {"http_enabled", httpEnabled},
             {"pen", {{"softness", pen.softness}, {"min_pressure", pen.minPressure}, {"full_pressure", pen.fullPressure},
                      {"eraser_tip_erases", pen.eraserTipErases}, {"button1", (int)pen.button[0]}, {"button2", (int)pen.button[1]}}},
             {"http_lan", httpLan},
             {"http_port", httpPortSetting},
-            {"lock_island", P.lockIsland},
             {"radial_axis", P.radialAxis},
             {"fill_mode", (int)P.fillMode},
             {"height_mode", P.heightMode},
@@ -714,14 +723,15 @@ void App::drawPreferences() {
   // (1.2.7) the colors, and where the panels are
   ImGui::AlignTextToFramePadding();
   ImGui::TextUnformatted(T_("Theme"));
-  static const char* kThemeNames[] = {N_("Patina"), N_("Vivid Dark")};  // (ui::ThemeId's order)
+  static const char* kThemeNames[] = {N_("Patina"), N_("Vivid Dark"), N_("Graphite")};  // (ui::ThemeId's order)
   for (int t = 0; t < (int)ui::ThemeId::Count; ++t) {
     ImGui::SameLine();
     if (ImGui::RadioButton((std::string(T_(kThemeNames[t])) + "##theme").c_str(), (int)ui::themeId() == t)) setThemeUI((ui::ThemeId)t);
     if (ImGui::IsItemHovered())
-      ImGui::SetTooltip("%s", t ? T_("KDE Plasma's Vivid Dark: navy panels and a cyan accent. The same colors as the\n"
-                                     "\"Vivid Dark\" Blender theme, so the two programs look alike.")
-                                : T_("Patina's own: gray panels and a copper accent."));
+      ImGui::SetTooltip("%s", t == 1 ? T_("KDE Plasma's Vivid Dark: deep studio navy and electric cyan. Matches the\n"
+                                          "\"Vivid Dark\" Blender theme.")
+                            : t == 2 ? T_("Graphite Studio: neutral cool charcoal panels and a cobalt blue accent.")
+                                     : T_("Patina Studio: warm dark obsidian panels and a burnished copper accent."));
   }
   ImGui::AlignTextToFramePadding();
   ImGui::TextUnformatted(T_("Layout"));

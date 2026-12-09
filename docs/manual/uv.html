@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <button class="menu-btn" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
-  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.21 manual</span></a>
+  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.25 manual</span></a>
   <input id="search" type="search" placeholder="Search the manual" autocomplete="off">
   <div id="results" hidden></div>
 </header>
@@ -27,7 +27,7 @@
 <a href="organizing.html">Folders &amp; smart materials</a>
 <a href="scene.html">Scenes</a>
 <a href="uv.html" class="cur">UV editing</a>
-<div class="toc"><a href="#why-edit-uvs-in-a-painter">Why edit UVs in a painter?</a><a href="#island-brush">The Island brush: paint a part, get an island</a><a href="#pinning">Pinning islands</a><a href="#face-sets">Face sets</a><a href="#texel-density">Texel density</a><a href="#overlaps">Overlapping UVs</a><a href="#orient">Orient, free space, grow and shrink</a><a href="#the-uv-editor">The UV editor</a><a href="#unwrap-and-pack">Unwrap and pack</a><a href="#seams">Seams</a><a href="#painting-in-texture-space">Painting in texture space</a><a href="#gotchas">Gotchas</a></div>
+<div class="toc"><a href="#why-edit-uvs-in-a-painter">Why edit UVs in a painter?</a><a href="#toolkit">The UV Toolkit</a><a href="#island-brush">The Island brush: paint a part, get an island</a><a href="#pinning">Pinning islands</a><a href="#face-sets">Face sets</a><a href="#texel-density">Texel density</a><a href="#overlaps">Overlapping UVs</a><a href="#orient">Orient, free space, grow and shrink</a><a href="#the-uv-editor">The UV editor</a><a href="#unwrap-and-pack">Unwrap and pack</a><a href="#seams">Seams</a><a href="#painting-in-texture-space">Painting in texture space</a><a href="#gotchas">Gotchas</a></div>
 <a href="retopology.html">Retopology</a>
 <a href="mesh.html">Mesh check &amp; export</a>
 <a href="batch.html">Recipes &amp; batches</a>
@@ -59,6 +59,30 @@ as islands, check and set texel density, unwrap, pack and transform islands, mar
 <p>Patina paints in 3D, so a messy layout never spoils your strokes. The layout still decides two things: <b>how many
 texture pixels each part gets</b>, and <b>whether two parts share pixels</b>. If they share, painting one paints the other.
 Fixing those is a matter of a few clicks.</p>
+
+<h2 id="toolkit">The UV Toolkit</h2>
+<p>The <b>UV Toolkit</b> panel has every UV tool in one place. It is the UVs step in the <a href="guided.html#uvs">Guided
+layout</a>, and a panel beside the UV editor in the Full and Blender layouts. At the top it sums up the UVs: the islands
+and the seams, how much of the UV square they cover, how many texture pixels fall on one unit of the model, and whether
+any islands overlap or any faces have no UVs (each with a button that fixes it). The buttons under the summary show a
+checker on the model, color the islands by stretch, and show the seams, a color per island, and the handles.</p>
+<p>The tools are in four sections, in the order the work goes:</p>
+<table>
+  <tr><th>Section</th><th>What it has</th></tr>
+  <tr><td><b>Cut &amp; Seams</b></td><td>The Select tool, the <a href="#seams">Seams</a> brush and the <a
+    href="#island-brush">Island brush</a>; <i>Live Unwrap</i>, which unwraps again each time you mark or clear a seam;
+    making the selected faces an island; seams on edges sharper than an angle, seams along the islands' borders, and
+    clearing every seam.</td></tr>
+  <tr><td><b>Unwrap &amp; Flatten</b></td><td>Unwrap along the seams, unwrap each part on its own, Smart Project (cuts
+    where the surface bends more than the angle), box, cylinder, sphere and from-the-view projections, relaxing stretch,
+    and straightening strips of four-sided faces.</td></tr>
+  <tr><td><b>Orient, Align &amp; Pins</b></td><td>Turning and flipping, standing islands upright or along their longest
+    side, joining across a seam, lining islands up (left, center, right, top, middle, bottom), spacing three or more of
+    them out evenly across or down, pinning, and the mirror tools.</td></tr>
+  <tr><td><b>Pack &amp; Texel Density</b></td><td>The gap between islands, whether packing may turn them, packing, and
+    <a href="#texel-density">texel density</a>.</td></tr>
+</table>
+<p>With one island selected, the line-up buttons move it to that edge or the center of the UV square.</p>
 
 <h2 id="island-brush">The Island brush: paint a part, get an island</h2>
 <p>The quickest way to a good layout doesn't need seams or the UV editor at all. Choose the <b>Island</b> tool
@@ -373,6 +397,10 @@ selects faces and islands directly on the model, which is often easier.</p>
   <li><kbd>G</kbd> / <kbd>R</kbd> / <kbd>S</kbd> start a move, rotate or scale that follows the mouse. Click or press
     <kbd>Enter</kbd> to confirm, and right-click or press <kbd>Esc</kbd> to cancel. Hold <kbd>Ctrl</kbd> to snap
     (1/64 steps, 15°, 0.1×).</li>
+  <li id="handles"><b>Handles</b>: with <i>Show handles round the selection</i> on (in the <svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg> <b>More</b> menu,
+    or <i>Handles</i> in the UV Toolkit), a box with handles goes round the selection. Drag a corner to scale it, a side
+    to stretch it one way, and the handle above it to turn it. A readout shows the change while you drag. Hold
+    <kbd>Ctrl</kbd> to turn in steps of 15°, and right-click or press <kbd>Esc</kbd> to cancel.</li>
   <li><svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg> <b>More</b> menu: rotate by 90°, flip, fit the selection to 0–1, <b>Weld / stitch</b> (moves the selected corners of
     each mesh vertex to their average; select both sides of a seam to stitch it closed) and <b>Align</b> vertically or
     horizontally.</li>

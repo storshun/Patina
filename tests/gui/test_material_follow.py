@@ -15,7 +15,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import manual_shots  # noqa: E402
-from manual_scenes import panel, rect  # noqa: E402
+from manual_scenes import reveal, panel, rect  # noqa: E402
 
 BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build", "patina")
 OUT = os.environ.get("PATINA_TEST_OUT") or os.path.join("/tmp", "patina_material_follow_test")
@@ -59,11 +59,7 @@ def main():
         panel(s, "properties")
         s("set_paint_material", id="patina_breton_stripes", rotation=0, mapping="screen", scale=6)
         s.settle(10, 1.0)
-        hdr = rect(s, "props.brush_header")  # (the Paint material further down the panel: scrolled to)
-        s.x.move(hdr[0] + 60, hdr[1] + 120)
-        for _ in range(12):
-            s.x.button(5, True)
-            s.x.button(5, False)
+        reveal(s, "props.material_ball")  # (the Material section further down the panel: scrolled to)
         s.settle(10, 1.0)
         ball = rect(s, "props.material_ball")
         b0 = s.image().crop(ball)
@@ -112,7 +108,7 @@ def main():
         s("new_project", primitive="cube", resolution=2048)
         s("set_camera", view="front", frame=True)
         s("set_brush", size=110, hardness=1, spacing=0.05, projection="screen", lazy_radius=0)
-        s("set_paint_material", id="patina_breton_stripes", rotation=0, mapping="screen", scale=4,
+        s("set_paint_material", id="patina_breton_stripes", rotation=0, mapping="screen", scale=8,  # (1.2.25: Scale no longer shrinks with resolution)
           follow_stroke=True, follow_rope=24)
         s("paint_stroke", points=[[0.5 + 0.17 * math.cos(math.radians(a)), 0.55 - 0.17 * math.sin(math.radians(a))]
                                   for a in range(200, -21, -1)])
@@ -129,7 +125,7 @@ def main():
         s("new_project", primitive="cube", resolution=2048)
         s("set_camera", view="front", frame=True)
         s("set_brush", size=110, hardness=1, spacing=0.05, projection="surface", lazy_radius=0)
-        s("set_paint_material", id="patina_breton_stripes", rotation=0, mapping="triplanar", scale=4,
+        s("set_paint_material", id="patina_breton_stripes", rotation=0, mapping="triplanar", scale=8,
           follow_stroke=True, follow_rope=24)
         s("paint_stroke", points=[[0.5 + 0.17 * math.cos(math.radians(a)), 0.55 - 0.17 * math.sin(math.radians(a))]
                                   for a in range(200, -21, -1)])

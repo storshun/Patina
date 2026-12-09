@@ -17,6 +17,11 @@ class GpuMesh;
 class Shader;
 
 enum class PaintTool { Paint = 0, Erase, Fill, Picker, Blur, Clone, Smudge };
+// (1.2.25) Keep the stroke inside: the part of the mesh a stroke may paint, found from its first dab
+enum class StrokeLimit { None = 0, Connected, Island, TextureSet, FaceSet };
+const char* strokeLimitName(StrokeLimit l);                 // "none", "connected", "island", "texture_set", "face_set"
+bool strokeLimitFromName(const std::string& s, StrokeLimit& out);
+
 enum class FillMode { Face = 0, UVIsland, Connected, Mesh, Selection, Material };
 
 struct StrokePoint {
@@ -57,24 +62,19 @@ class Painter {
   vec2 cloneOffsetUV() const { return cloneOffsetUV_; }
   bool cloneOffsetValid() const { return cloneOffsetValid_; }
   float maskValue = 1.f;  // value painted into masks with the Paint tool
-  // (1.2.16) the material follows the stroke: its pattern laid along the stroke's path on screen, turning where the
-  // stroke turns (Rotation turns it on top), the stroke trailing the cursor on a rope of followLag pixels (a lazy
-  // mouse) so the turns are smooth. The Paint tool, every projection mode and UV space (1.2.18).
+  // (1.2.16) Material rotation (before 1.2.25 "Follow the stroke"): the material's pattern laid along the stroke's
+  // path, turning where the stroke turns (its Rotation turns it on top). The stroke trails the cursor by the brush's
+  // Smoothing (brush.lazyRadius), so the turns are smooth. The Paint tool, every projection mode and UV space (1.2.18).
   bool materialFollow = false;
-  float followLag = 24.f;
   Stencil stencil;        // screen-fixed picture strokes paint through (mask) or paint (decal)
-  // Stroke locks: a stroke only paints the connected part of the mesh (topology) or the
-  // UV island (island) under its first dab, plus their symmetry counterparts.
-  bool lockTopology = false;
-  bool lockIsland = false;
-  // 0.10: the texture set (or material slot, with one texture) under the first dab
-  bool lockSet = false;
-  bool lockFaceSet = false;  // (1.2) strokes stay inside the face set they start in (Document::faceSets)
+  // (1.2.25) Keep the stroke inside: one choice (before, four locks that could all be on). A stroke only paints the
+  // part of the mesh its first dab lands on, plus the symmetry counterparts, and that part is all the brush sees:
+  // other mesh in front of it neither hides it nor takes paint.
+  StrokeLimit limit = StrokeLimit::None;
   int isolateTile = -1;  // the viewport isolates this texture set: strokes leave the others alone
-  bool lockEnabled() const { return lockTopology || lockIsland || lockSet || lockFaceSet || isolateTile >= 0; }
+  bool lockEnabled() const { return limit != StrokeLimit::None || isolateTile >= 0; }
   // Faces of the lock region for a stroke starting on `face` (and mirrored seeds).
   std::vector<uint8_t> lockRegion(const Document& doc, const std::vector<uint32_t>& seeds) const;
-  std::vector<uint8_t> lockRegionNoSets(const Document& doc, const std::vector<uint32_t>& seeds) const;
 
   struct View {
     Camera camera;  // (1.2) in the painted object's space (Engine::paintView)
@@ -91,12 +91,21 @@ class Painter {
   void endStroke();
   void cancelStroke();
   bool active() const { return doc_ != nullptr; }
+  // (1.2.25) where the stroke paints now: with Smoothing it trails the pointer by up to brush.lazyRadius (the
+  // cursor shows it there, on a line to the pointer). In the stroke's points' space: viewport pixels, or UV
+  // coordinates for a stroke in UV space (strokeInUV)
+  vec2 paintPos() const { return lastPos_; }
+  bool strokeInUV() const { return uvSpace_; }
   // Renders pending dabs and refreshes the target layer. Returns true if anything changed.
   bool update();
   // Paints the whole stencil onto the surface visible from `view` in one step (decal projection).
   bool projectStencil(Document& doc, MaterialLibrary& mats, BrushLibrary& brushes, const View& view);
   // Fills faces with the brush material (polygon fill tool).
   bool fillFaces(Document& doc, MaterialLibrary& mats, const std::vector<uint32_t>& faces);
+  // (1.2.25) the view a fill is made from (the From the view mapping projects from it): Engine::fillFaces sets it.
+  // A fill took the last stroke's view before, so From the view filled from wherever that stroke was painted.
+  void setView(const View& v) { view_ = v; }
+  void rememberSwatch();
   std::vector<uint32_t> facesForFill(Document& doc, uint32_t face, FillMode mode) const;
 
   // Straight line from the last stroke end (shift-click)
@@ -119,7 +128,8 @@ class Painter {
     int chain = 0;     // which symmetry copy (smudge follows each copy's own path)
     bool hit = true;   // smudge: the dab landed on the surface (c3 valid)
     float worldR = 0;  // smudge: radius on the surface (object units), for the texture-space bounds
-    bool onSurface = false;  // (1.2.5) a screen brush's mirror copy the camera can't see: stamped on the surface
+    bool onSurface = false;  // (1.2.5) a screen brush's mirror copy the camera can't see: stamped on the surface;
+                             // (1.2.25) every Surface brush mirror copy: neither takes the camera's tests
     float dirAngle = 0.f;    // (1.2.16) the stroke's direction there (screen, GL y up), radians
     vec3 dir3{0.f};          // (1.2.18) ... on the surface (Surface mode): along the brush's plane
   };
@@ -172,6 +182,8 @@ class Painter {
   std::unique_ptr<TextureSwapEntry> snapshot_;
 
   RenderTarget depth_;
+  float foldWorld_ = 0.f;  // (1.2.25) Behind folds' reach this stroke, object units
+  float viewHeight_ = 2.f;  // (1.2.25) the screen mapping's view height at the stroke's start, object units
   Texture2D strokeMask_;
   // (1.2.16) the material follows the stroke: per texel along / across the stroke (screen pixels; 1e30 none), each
   // symmetry copy's path so far, and the material's units per screen pixel
@@ -194,6 +206,7 @@ class Painter {
   std::vector<Dab> pending_;
   std::vector<Dab> allDabs_;  // for re-rendering on resize (not needed today)
   vec2 lastPos_{0}, lazyPos_{0};
+  uint64_t strokeDabs0_ = 0;  // (1.2.25) totalDabs_ when the stroke began
   float lastPressure_ = 1.f;
   vec2 tilt_{0.f};
   float distToNext_ = 0.f;

@@ -288,6 +288,7 @@ if __name__ == "__main__":
     ap.add_argument("--only1100", action="store_true", help="only the scenes for 1.1 (the bake-down)")
     ap.add_argument("--only1200", action="store_true", help="only the scenes for 1.2 (objects, face sets, brushes)")
     ap.add_argument("--only1213", action="store_true", help="only the scenes for 1.2.13 (tool brushes, the tip cursor)")
+    ap.add_argument("--only1225", action="store_true", help="only the scenes for 1.2.25 (fill drag, Smoothing cursor, This model, Blender layout)")
     ap.add_argument("--only1214", action="store_true", help="only the scenes for 1.2.14 (the tip cursor's opacity, the dials)")
     ap.add_argument("--only0110", action="store_true", help="only the scenes for 0.11 (the Patina Assistant; needs "
                                                            "PATINA_ASSISTANT_MODEL=<the .gguf>)")
@@ -368,6 +369,13 @@ if __name__ == "__main__":
         s = Session(a.bin, a.out)
         try:
             manual_scenes.run_1213(s)
+        finally:
+            s.close()
+        raise SystemExit(0)
+    if a.only1225:
+        s = Session(a.bin, a.out)
+        try:
+            manual_scenes.run_1225(s)
         finally:
             s.close()
         raise SystemExit(0)

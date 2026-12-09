@@ -645,8 +645,45 @@ void Document::setMesh(Mesh&& m, int resolution, bool keepLayers) {
   markComposite();
 }
 
+// ---- (1.2.25) the model's swatches
+
+nlohmann::json Document::ModelSwatch::toJson() const {
+  return {{"material", material.toJson()}, {"follow", follow}, {"name", name}};
+}
+
+Document::ModelSwatch Document::ModelSwatch::fromJson(const nlohmann::json& j) {
+  ModelSwatch s;
+  s.material.fromJson(j.value("material", json::object()));
+  s.follow = j.value("follow", false);
+  s.name = j.value("name", std::string());
+  return s;
+}
+
+// the same look: a flat color by its values alone (a library material's settings don't touch it)
+bool Document::ModelSwatch::same(const ModelSwatch& o) const {
+  if (material.id != o.material.id) return false;
+  if (material.id.empty()) return material.toJson()["flat"] == o.material.toJson()["flat"];
+  json a = material.toJson(), b = o.material.toJson();
+  a.erase("flat"), b.erase("flat");  // (the flat values a library material keeps from before are not used)
+  return follow == o.follow && a == b;
+}
+
+void Document::rememberSwatch(const ModelSwatch& s) {
+  for (size_t i = 0; i < swatches.size(); ++i)
+    if (swatches[i].same(s)) {
+      ModelSwatch keep = swatches[i];
+      swatches.erase(swatches.begin() + long(i));
+      swatches.insert(swatches.begin(), keep);
+      return;
+    }
+  swatches.insert(swatches.begin(), s);
+  if (swatches.size() > kMaxSwatches) swatches.resize(kMaxSwatches);
+  dirty = true;
+}
+
 void Document::newTextureSet(int resolution) {
   layers.clear();
+  swatches.clear();
   notes.clear();
   nextNoteId = 1;
   selected = -1;
@@ -1483,10 +1520,53 @@ int Document::indexOf(uint32_t uid) const {
   return -1;
 }
 
+// (1.2.25) measured against the UV layout's texel density (the texel target) at a fixed kScaleTexels texture, not
+// the current resolution: a pattern keeps its size on the model when the resolution changes, and in the UV mapping
+// Scale 1 is one repeat across the UV square, as it always was
+MatScaleContext Document::matScaleContext(float viewHeight) {
+  MatScaleContext c;
+  c.viewHeight = viewHeight;
+  if (!hasMesh()) return c;
+  c.tileRes = kScaleTexels;
+  uint64_t key = uv::uvHash(mesh);
+  if (key != matScaleKey_) {
+    matScaleKey_ = key;
+    uv::DensityTargets t = uv::densityTargets(mesh, int(kScaleTexels));
+    matScaleTpu_ = t.texelsPerUnit(t.layout);
+    if (!(matScaleTpu_ > 0.f))  // (no UV area: the model's size across the reference texture)
+      matScaleTpu_ = kScaleTexels / std::max(2.f * mesh.boundingRadius, 1e-6f);
+  }
+  c.texelsPerUnit = matScaleTpu_;
+  return c;
+}
+
+bool Document::upgradeLegacyScales(const MaterialLibrary& lib) {
+  if (!hasMesh()) return false;
+  bool legacy = false;
+  for (auto& L : layers) {
+    legacy |= L->material.legacyScale;
+    for (auto& fx : L->maskEffects) legacy |= fx.pattern.legacyScale;
+  }
+  if (!legacy) return false;
+  // the conversion is not an edit: when nothing else is waiting for a checkpoint, the history's last state takes it too,
+  // so it doesn't become an undo step of its own (which an Undo would take away instead of the user's last step)
+  const bool clean = committedValid_ && captureState() == committed_;
+  bool any = false;
+  for (auto& L : layers) {
+    if (L->material.legacyScale) any |= lib.upgradeScale(L->material, matScaleContext());
+    for (auto& fx : L->maskEffects)
+      if (fx.pattern.legacyScale) any |= lib.upgradeScale(fx.pattern, matScaleContext());
+  }
+  if (any && clean) committed_ = captureState();
+  return any;
+}
+
 void Document::updateComposite(MaterialLibrary& lib) {
   if (tex.bakeSerial() != syncedBakeSerial_) syncBakedLayers();
   if (!compositeDirty || !hasMesh()) return;
   if (soloUid && indexOf(soloUid) < 0) soloUid = 0;
+  upgradeLegacyScales(lib);  // (1.2.25: a project, smart material or recipe from before)
+  tex.scaleCtx = matScaleContext();
   tex.composite(layers, lib, mesh.bounds, soloUid, compositeFull ? nullptr : &compositeBox);
   compositeDirty = false;
   compositeFull = true;
@@ -2044,6 +2124,9 @@ void Document::updateSelectionFlags() {
   for (uint32_t f : hoverPiece)  // (1.2.19) the piece under the Solo picker
     if (f < mesh.faceCount())
       for (uint32_t l = mesh.faceStart[f]; l < mesh.faceStart[f + 1]; ++l) flags[l] |= kHoverPieceFlag;
+  for (uint32_t f : fillPreview)  // (1.2.25) the faces of a fill being dragged
+    if (f < mesh.faceCount())
+      for (uint32_t l = mesh.faceStart[f]; l < mesh.faceStart[f + 1]; ++l) flags[l] |= kFillPreviewFlag;
   gpu.updateFlags(flags);
 }
 
@@ -2281,6 +2364,11 @@ json Document::appendToSave(SaveJob& sj, const std::string& prefix) {
                return a;
              }()},
             {"next_note_id", nextNoteId},
+            {"swatches", [&] {
+               json a = json::array();
+               for (auto& s : swatches) a.push_back(s.toJson());
+               return a;
+             }()},
             {"high_poly", {{"path", highPolyPath}, {"baked", highPolyBaked}, {"distance", highPolyOptions.distance},
                            {"normal", highPolyOptions.normal}, {"ao", highPolyOptions.ao},
                            {"material_ids", highPolyOptions.materialIds}, {"ao_samples", highPolyOptions.aoSamples}}},
@@ -2420,6 +2508,8 @@ bool Document::loadFrom(const container::File& f, const json& h, const std::stri
   tex.heightNormalStrength = h.value("height_normal_strength", tex.heightNormalStrength);
   notes.clear();
   nextNoteId = 1;
+  swatches.clear();
+  for (auto& sj : h.value("swatches", json::array())) swatches.push_back(ModelSwatch::fromJson(sj));
   for (auto& nj : h.value("notes", json::array())) {
     notes.push_back(Note::fromJson(nj));
     nextNoteId = std::max(nextNoteId, notes.back().id + 1);
@@ -3009,6 +3099,7 @@ bool Document::exportTiled(const ExportOptions& opt, const std::vector<ExportMap
           dst.mask.reset();
         }
       }
+      tile.scaleCtx = matScaleContext();
       tile.composite(tl, *library, mesh.bounds, solo);
       for (auto& wr : ws) {
         {
@@ -3220,6 +3311,7 @@ bool Document::exportPsd(const ExportOptions& opt, const std::function<fs::path(
   };
   auto compositeNow = [&]() {
     compositeDirty = true;
+    tex.scaleCtx = matScaleContext();
     tex.composite(layers, *library, mesh.bounds, 0);
     compositeDirty = true;
   };

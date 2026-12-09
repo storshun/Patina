@@ -1,20 +1,20 @@
 <!-- title: The Guided layout: your first texture -->
 <!-- nav: Guided layout -->
 <h1>The Guided layout: your first texture</h1>
-<p class="lead">The Guided layout splits the work into five steps along the top: <b>Model</b>, <b>UVs</b>, <b>Bake</b>,
-<b>Paint</b> and <b>Export</b>. Each step is a screen with what that step needs and nothing else. A new Patina starts in
+<p class="lead">The Guided layout splits the work into five steps along the top: <b>Model</b>, <b>UVs</b>, <b>Texture &amp;
+Bake</b>, <b>Paint</b> and <b>Export</b>. Each step is a screen with what that step needs and nothing else. A new Patina starts in
 it. The <a href="interface.html">Full layout</a> shows every panel at once, docked the way you arrange it. Switch between
-them at any time with <b>Guided</b> and <b>Full</b> at the right of the menu bar. Both work on the same project with the
+them at any time with <b>Guided</b>, <b>Full</b> and <b>Blender</b> at the right of the menu bar (the <a
+href="interface.html#blender-layout">Blender layout</a> is arranged like Blender's). Both work on the same project with the
 same tools, so nothing is lost when you switch.</p>
 
 <figure><img src="img/guided_start.png" alt="The Guided layout at the start: the Model step"></figure>
 
 <h2 id="steps">The step bar</h2>
 <figure><img src="img/guided_bar.png" alt="The step bar"></figure>
-<p>The steps are folder tabs, each in a color of its own: <b>Model</b> blue, <b>UVs</b> teal, <b>Bake</b> violet,
-<b>Paint</b> copper and <b>Export</b> green. Click a tab to go to that step. It comes to the front, a little higher than the
-others and joined to the strip under them, and the whole window takes on a tint of its color, so you can tell at a
-glance which step you are in. The steps are in the order the work usually goes, but you can jump between them in any
+<p>The steps are numbered buttons, each in a color of its own: <b>Model</b> blue, <b>UVs</b> teal, <b>Texture &amp;
+Bake</b> violet, <b>Paint</b> copper and <b>Export</b> green. Click one to go to that step. The step you are on is
+outlined in its color, and the window takes on a tint of it, so you can tell at a glance which step you are in. The steps are in the order the work usually goes, but you can jump between them in any
 order. The same colors mark the tools, panels and menus of each step in the <a href="interface.html#step-colors">Full
 layout</a>.</p>
 <p>The mark beside each step's name shows where it stands:</p>
@@ -26,7 +26,7 @@ layout</a>.</p>
     partial bake. Rest the pointer on the step to see why.</td></tr>
   <tr><td>Empty circle</td><td>Not done yet.</td></tr>
 </table>
-<p>The button at the bottom of each step names the next one (<i>Next: bake the mesh maps</i>) and has that step's
+<p>The button at the bottom of each step names the next one (<i>Next: texture space &amp; bake</i>) and has that step's
 color. <b>Search
 everything</b> at the right of the bar finds any action, panel, material, brush, layer or file by name. It also
 finds the things the Full layout has and a step leaves out. Its keys are Ctrl+Shift+P and F3
@@ -36,54 +36,69 @@ finds the things the Full layout has and a step leaves out. Its keys are Ctrl+Sh
 <p>With nothing open, the Model step offers a file to open, the sample (Suzanne), a shape to try things on, and your
 recent files. You can also drop a file anywhere on the window. To texture a Blender object, send it from Blender with the
 Patina Bridge add-on (<i>N panel › Patina › Send to Patina</i>; see <a href="blender.html">Blender</a>).</p>
-<p>With a model open, the step shows what it is made of and what the mesh check found wrong with it (holes, flipped
-faces, open seams...). <i>Show them on the model</i> marks the problems, and <i>Fix everything that can be fixed</i> mends
-them; your paint moves with the faces. <b>Textures</b> sets the texture size and how the model's faces share textures:
-one texture, one per Blender material slot, or UDIM tiles. <b>More mesh tools</b> has the size and origin, polygon
-reduction, lightmap UVs and collision shapes. Retopology has tools and a panel of its own, so it opens in the Full
-layout.</p>
-<p>In the Model, Bake and Export steps the 3D view is for looking at the model. A left drag turns it, Shift moves it and
+<p>With a model open, the step shows what it is made of and, under <b>Mesh Health</b>, what the mesh check found
+wrong with it (holes, flipped faces, open seams...). <i>Highlight issues on 3D model</i> marks the problems, and <i>Fix
+everything automatically</i> mends them; your paint moves with the faces. <i>Details...</i> lists each problem.
+<b>Scale, Orientation &amp; Prep</b> shows the model's size and has the size and origin (<i>Scale &amp; Transform</i>),
+polygon reduction, lightmap UVs and collision shapes. Retopology has tools and a panel of its own, so it opens in the
+Full layout. The texture size is set in step 3, after the UVs.</p>
+<p>In the Model, Texture &amp; Bake and Export steps the 3D view is for looking at the model. A left drag turns it, Shift moves it and
 Ctrl zooms, and no tool acts. Your usual navigation keys work too.</p>
 
 <h2 id="uvs">2. UVs</h2>
 <figure><img src="img/guided_uvs.png" alt="The UVs step"></figure>
 <p>Patina paints across the surface, so most models paint well whatever their UVs. The textures you export do need clean
-UVs, though. The step checks them for you and marks only what needs fixing:</p>
+UVs, though. The top of the step sums them up: the islands, the seams, how much of the UV square they cover, and
+whether anything needs fixing:</p>
 <ul>
-  <li><b>Overlapping islands</b>: paint shows twice there. <i>Fix</i> moves them apart.</li>
-  <li><b>Faces with no UV area</b>: they get no paint. <i>Unwrap them</i> gives them UVs of their own.</li>
+  <li><b>Overlapping islands</b>: paint shows twice there. <i>Fix Overlaps</i> moves them apart.</li>
+  <li><b>Faces with no UV area</b>: they get no paint. One click gives them UVs of their own.</li>
   <li><b>No UVs at all</b>: unwrap the model.</li>
 </ul>
-<p><i>Unwrap automatically</i> cuts the model where it bends sharply, which suits hard-surface models. <i>Unwrap along the
-seams</i> flattens the pieces your seams cut out, which suits characters and cloth. Both work on the selected faces,
-or on the whole model when nothing is selected. <i>Pack the islands</i> arranges them to fill the texture. With <i>Keep the
-paint when the UVs change</i> on, the paint moves to the new UVs.</p>
+<p>Below that are the <a href="uv.html#toolkit">UV Toolkit</a>'s four sections, in the order the work goes: <b>Cut &amp;
+Seams</b>, <b>Unwrap &amp; Flatten</b>, <b>Orient, Align &amp; Pins</b> and <b>Pack &amp; Texel Density</b>. <i>Unwrap
+Along Seams</i> flattens the pieces your seams cut out, which suits characters and cloth. <i>Smart Project</i> cuts the
+model where it bends sharply, which suits hard-surface models. Both work on the selected faces, or on the whole model
+when nothing is selected. Packing arranges the islands to fill the texture. With <i>Keep the paint when the UVs
+change</i> on, the paint moves to the new UVs.</p>
 <p>The tool strip has the UV tools: <b>Select</b> (with <a href="uv.html#select-visible">Visible only</a>), <b>Seams</b> and
 the <a href="uv.html#island-brush">Island brush</a>. The UV editor beside the view works as described in
 <a href="uv.html">UV editing</a>. Its right-click menu and the <i>UV</i> menu have every UV tool. <i>Checker pattern on
 the model</i> shows stretch: squares that stay square mean good UVs.</p>
+<p id="uv-while-painting">Once the UVs step has shown the UV editor, it stays beside the 3D view when you pick a paint
+tool, so you can watch the texture while you paint on the model (in this layout and the Blender layout). The small
+<b>&times;</b> in its top right corner closes it for painting. <i>UV &gt; Keep the UV Editor While Painting</i> brings it
+back, and Patina remembers your choice.</p>
 
-<h2 id="bake">3. Bake</h2>
-<figure><img src="img/guided_bake.png" alt="The Bake step"></figure>
+<h2 id="bake">3. Texture &amp; Bake</h2>
+<figure><img src="img/guided_bake.png" alt="The Texture &amp; Bake step"></figure>
+<p><b>Texture Space</b> sets the texture size and how the model's faces share textures: one texture, one per Blender
+material slot, or UDIM tiles. <i>Split Selection to Set</i> gives the selected faces a texture of their own.</p>
 <p>Baking measures the model's shape once. Ambient occlusion is what is tucked in, curvature is the edges and
 creases, and thickness is the thin parts. Smart materials and smart masks use these maps to put dirt in the creases and
-wear on the edges. Tick the maps you want and press <b>Bake</b>. <i>Quality</i> sets how smooth the ambient occlusion is;
-64 is good. <i>Show</i> puts a map on the model. When the UVs change after a bake, the step says the maps are out
-of date and <b>Bake again</b> brings them up to date. Each baked map is a layer at the bottom of the layer stack, where you
+wear on the edges. Tick the maps you want and press <b>Bake Surface Maps</b>. <i>AO Quality</i> sets how smooth the ambient
+occlusion is; 64 is good. <i>View</i> beside a baked map shows it on the model. When the UVs change after a bake, the
+step says the maps are out of date and <b>Re-Bake Surface Maps</b> brings them up to date. Each baked map is a layer at the bottom of the layer stack, where you
 can <a href="texture-set.html#baked-layers">paint fixes onto it</a>. To bake sculpted detail into the normal map, use
-<i>Bake from a high-poly model</i>. If you painted a high-poly model, <i>Bake down to a low-poly model</i> moves every
-layer onto its low-poly version (see <a href="texture-set.html#bake-down">Baking down</a>).</p>
+<i>High-Poly Normal</i>. If you painted a high-poly model, <i>Bake Down to Low-Poly</i> moves every
+layer onto its low-poly version (see <a href="texture-set.html#bake-down">Baking down</a>). <b>Base Surface &amp;
+Lighting</b> has the base material under every layer and the lighting.</p>
 
 <h2 id="paint">4. Paint</h2>
 <figure><img src="img/guided_paint.png" alt="The Paint step"></figure>
-<p>This is where the texturing happens. The layers are at the right, and the library shelf is under the view: materials,
-smart materials and smart masks, with the brushes beside them. The tool strip has the paint tools and symmetry. While
-nothing is painted, a note at the top says where to start: drag a smart material from the shelf onto the model, or paint
-with the brush (B). On a new Patina the brush paints a red color; pick another in <b>Colors</b>, or a material from the
-shelf.</p>
-<p>Under the layers are four tabs. <b>Brush</b> has the brush and the paint material, <b>Colors</b> the color picker and
-swatches, and <b>History</b> every undo step. <b>Scene</b> has the base material under every layer and the lighting. All
-of it works as the rest of this manual describes: <a href="painting.html">Painting</a>,
+<p>This is where the texturing happens. The step is laid out in three parts:</p>
+<ul>
+  <li><b>Left</b>: the tool strip (the paint tools), the brush presets, and below them four tabs. <b>Brush</b> has every
+    brush setting, <b>Colors</b> the color picker and color swatches, <b>History</b> every undo step, and <b>Scene</b>
+    the base material and the lighting.</li>
+  <li><b>Bottom</b>: the material library: materials, smart materials, smart masks, swatches and <a
+    href="materials.html#this-model">This model</a>, the material setups you have already used on it. Click a
+    material to paint with it, or hover it for <b>+Fill</b> and <b>+Mask</b>.</li>
+  <li><b>Right</b>: the layers, and below them the settings of the selected layer or mask.</li>
+</ul>
+<p>While nothing is painted, a note at the top right says where to start. On a new Patina the brush paints a red
+color; pick another in <b>Colors</b>, or a material from the library. All of it works as the rest of this manual
+describes: <a href="painting.html">Painting</a>,
 <a href="materials.html">Materials</a>, <a href="layers.html">Layers</a>.</p>
 <div class="callout tip"><span class="t">Why isn't it painting?</span>When a stroke would paint nothing you can see, a
 line in the corner of the 3D view says why. The selected layer may be hidden, or inside a hidden folder, or its opacity

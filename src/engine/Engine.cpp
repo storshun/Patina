@@ -121,8 +121,8 @@ void Engine::useToolBrush(PaintTool t) {
     BrushPreset b = p ? *p : BrushPreset{};
     b.size = painter.brush.size;
     b.projection = painter.brush.projection;
-    b.backfaceCulling = painter.brush.backfaceCulling;
-    b.occlusion = painter.brush.occlusion;
+    b.hidden = painter.brush.hidden;
+    b.foldDepth = painter.brush.foldDepth;
     b.lazyRadius = painter.brush.lazyRadius;
     next = {true, b, p ? std::string(id) : std::string()};
   }
@@ -481,6 +481,26 @@ void Engine::collisionViewOptions(ViewportOptions& o) {
   o.collisionKey = collisionLinesKey;
 }
 
+int Engine::materialPreviewMode() const {
+  if (!doc.hasMesh()) return 0;
+  if (matPreview.fill) return 3;  // (a dragged fill always shows what it will lay down: that is how it is aimed)
+  if (!features.on("material_preview")) return 0;
+  if (matPreview.pinned || matPreview.hold) return 2;
+  // (a flat color needs no preview in the circle: the brush's color swatch is it)
+  return matPreview.brushOn && !painter.material.id.empty() ? 1 : 0;
+}
+
+void Engine::materialPreviewOptions(ViewportOptions& o) {
+  int mode = materialPreviewMode();
+  if (!mode) return;
+  o.matPreview = mode;
+  o.matPreviewRef = &painter.material;
+  o.matPreviewLib = &materials;
+  o.matPreviewBrush = matPreview.brush;
+  o.matPreviewOpacity = painter.brush.opacity;  // (what a stroke builds up to: its opacity cap)
+  o.matPreviewChannels = uint32_t(painter.channelMask);
+}
+
 std::vector<uint32_t> Engine::visibleFaces(const std::vector<uint32_t>& faces) const {
   const Camera cam = objectCamera();  // (1.2) in the active object's space
   std::vector<uint32_t> out;
@@ -755,6 +775,7 @@ std::vector<uint8_t> Engine::renderViewportPng(int w, int h, const Camera* cam, 
   if (o.mode == ViewMode::PathTraced && o.pathSamplesNow <= 0) o.pathSamplesNow = 32;  // (an image now, not the view's)
   retopoViewOptions(o);
   collisionViewOptions(o);
+  materialPreviewOptions(o);
   renderer.renderViewport(doc, env, cam ? *cam : camera, offscreen_, w, h, o, maskTex);
   auto px = Renderer::readPixels(offscreen_);
   if (compareReady()) {
@@ -935,14 +956,16 @@ json Engine::state() {
   s["unsaved_changes"] = sceneDirty();
   s["brush"] = painter.brush.toJson();
   s["brush"]["preset"] = selectedBrushId;
-  s["brush"]["lock_topology"] = painter.lockTopology;
-  s["brush"]["lock_island"] = painter.lockIsland;
-  s["brush"]["lock_set"] = painter.lockSet;
+  s["brush"]["keep_inside"] = strokeLimitName(painter.limit);  // (1.2.25: one choice; the old flags read from it)
+  s["brush"]["lock_topology"] = painter.limit == StrokeLimit::Connected;
+  s["brush"]["lock_island"] = painter.limit == StrokeLimit::Island;
+  s["brush"]["lock_set"] = painter.limit == StrokeLimit::TextureSet;
   s["brush"]["tool"] = features.on("tool_brushes") ? json(brushSlotName(brushSlot)) : json("every");  // (1.2.13) whose brush it is (Features: tool_brushes)
   s["tool_brushes"] = features.on("tool_brushes") ? toolBrushesJson() : json::object();
   s["material"] = painter.material.toJson();
   s["material"]["follow_stroke"] = painter.materialFollow;  // (1.2.16)
-  s["material"]["follow_rope"] = painter.followLag;
+  s["material"]["preview_on_model"] = matPreview.pinned;  // (1.2.22)
+  s["material"]["follow_rope"] = painter.brush.lazyRadius;  // (1.2.25: the brush's Smoothing)
   s["solo_pieces"] = soloJson();  // (1.2.19; "solo" is the soloed layer)
   static const char* tools[] = {"paint", "erase", "fill", "picker", "blur", "clone", "smudge"};
   s["tool"] = tools[(int)painter.tool];

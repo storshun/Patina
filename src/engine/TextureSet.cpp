@@ -904,7 +904,7 @@ const Texture2D& TextureSet::evalMaskStack(const Layer& L, const AABB& bounds) {
     s.tex("uBlurSrc", 2, maskFx_[blurSrc >= 0 ? blurSrc : src].id());
     bindMaps(s);
     setGeneratorUniforms(s, e.type == MaskEffect::Generator ? e.gen : MaskGenerator(), bounds);
-    if (e.type == MaskEffect::Pattern && materials) materials->bind(s, e.pattern, 10);
+    if (e.type == MaskEffect::Pattern && materials) materials->bind(s, e.pattern, 10, scaleCtx);
     s.set("uTileUV", tileUV_);
     s.set("uFxType", e.type);
     s.set("uFxNoiseType", e.noiseType);
@@ -1054,7 +1054,7 @@ void TextureSet::composite(const std::vector<std::unique_ptr<Layer>>& layers, Ma
       Shader& s = ShaderCache::get("fullscreen.vs.glsl", "composite.fs.glsl",
                                    {fill ? "LAYER_FILL" : adjust ? "LAYER_ADJUST" : "LAYER_PAINT"});
       if (!s.valid()) return;
-      if (fill) lib.bind(s, C.material, 10);  // first: may bake (uses texture units)
+      if (fill) lib.bind(s, C.material, 10, scaleCtx);  // first: may bake (uses texture units)
       common(s, L);
       if (adjust) {
         const AdjustParams& a = C.adjust;

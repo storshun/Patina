@@ -28,15 +28,14 @@ visible?</i></p>
 Seams don't break it, islands at different scales don't stretch it, and rotated or mirrored islands don't twist it.
 Materials are sampled in 3D as well, using <b>tri-planar</b> projection, so a wood grain or tile pattern lines up across
 seams too.</p>
-<p>The <b>Paint material</b> section of the Brush panel sets the material's projection, scale and <b>Rotation</b>.
+<p>The <b>Material</b> section of the Properties panel sets how the material's pattern is laid on the model (<b>Pattern</b>:
+Tri-planar, UV or From the view) and its <b>Scale</b>; the <b>Rotation</b> section sets its angle.
 The material's ball turns with the Rotation, so you see which way the pattern will lie before you paint (1.2.16).</p>
-<p><b>Follow the stroke</b> (1.2.16) lays the material along the stroke like a ribbon. Where the stroke turns on screen,
-the pattern turns with it, so stripes, planks or stitches follow a curve. The stroke trails the cursor on a rope (a lazy
-mouse), so the turns stay smooth: <b>Rope</b> sets how far it trails, in pixels, and a longer rope is smoother. The
-Rotation turns the pattern on top. It works with the Paint tool in every projection mode (1.2.18): <b>Screen</b> follows
-the stroke as you see it, <b>Surface 3D sphere</b> follows it along the model's surface, which reaches into cracks
-and under other parts, and <b>UV space</b> (and the UV editor) follows it across the texture. The pattern starts the
-size the material's own projection gives it where the stroke starts.</p>
+<p><b>Material rotation</b> (1.2.16, called <i>Follow the stroke</i> before 1.2.25) lays the material along the stroke
+like a ribbon. Where the stroke turns, the pattern turns with it, so stripes, planks or stitches follow a curve. The
+stroke trails the cursor a little, so the turns stay smooth: <b>Smoothing</b> (under <i>Pen and smoothing</i>) sets how
+far, in pixels. The material's angle turns the pattern on top. It works with the Paint tool from the view, on the
+surface, and in the UV editor. The pattern starts the size its Scale gives it where the stroke starts.</p>
 
 <h2>Tools</h2>
 <table>
@@ -46,7 +45,7 @@ size the material's own projection gives it where the stroke starts.</p>
   <tr><td>Blur</td><td><kbd>U</kbd></td><td>Softens paint under the brush. <i>Blur radius</i> in Properties sets the strength. It carries on across UV seams (see <a href="#smudge">Smudge and seams</a>).</td></tr>
   <tr><td>Smudge</td><td><kbd>J</kbd></td><td>Drags the paint under the brush along the stroke, like a finger through wet paint. Flow and pen pressure set how much it carries.</td></tr>
   <tr><td>Clone</td><td><kbd>C</kbd></td><td>Copies paint from a source point. <kbd>Ctrl</kbd>+click sets the source, on the model or in the UV editor's paint mode. With <i>Aligned clone</i> on, the source keeps its offset from one stroke to the next.</td></tr>
-  <tr><td>Fill</td><td><kbd>P</kbd></td><td>Polygon fill. Fills a face, a UV island, the connected part of the mesh, the whole mesh, the face selection, or every face of the clicked <b>material slot</b> (the Blender material). Pick which in the viewport bar. <kbd>Alt</kbd>+click erases the same faces instead.</td></tr>
+  <tr><td>Fill</td><td><kbd>P</kbd></td><td>Polygon fill. Fills a face, a UV island, the connected part of the mesh, the whole mesh, the face selection, or every face of the clicked <b>material slot</b> (the Blender material). Pick which in the bar above the 3D view. Press and drag to <a href="#fill-drag">aim the material</a> before it fills. <kbd>Alt</kbd>+click erases the same faces instead.</td></tr>
   <tr><td>Pick</td><td><kbd>I</kbd></td><td>Picks the color, roughness and metallic under the cursor, and switches the brush to those flat values. <b>Hold</b> <kbd>I</kbd> while painting for a quick pick: click, release <kbd>I</kbd>, and you are back on your previous tool. <kbd>Alt</kbd>+right-click picks with any tool.</td></tr>
   <tr><td>Select</td><td><kbd>S</kbd></td><td>Selects faces or islands on the model, for the UV tools and for <i>Fill › Selection</i>.</td></tr>
   <tr><td>Seams</td><td><kbd>M</kbd></td><td>Click edges to mark or clear UV seams (see <a href="uv.html#seams">UV editing</a>).</td></tr>
@@ -58,6 +57,21 @@ size the material's own projection gives it where the stroke starts.</p>
   <figure><img src="img/clone_tool.png" alt="Clone tool"><figcaption>Clone: the green cross is the source, the green ring is the brush.</figcaption></figure>
   <figure><img src="img/seams_tool.png" alt="Seams tool with wireframe"><figcaption>Seams tool with the wireframe and seam overlays on.</figcaption></figure>
 </div>
+
+<h2 id="fill-drag">Aiming a fill by dragging</h2>
+<figure><img src="img/fill_drag.png" alt="A fill being aimed: the face shows the stripes along the drag, with an arrow and the Rotation" style="max-width:440px"><figcaption>Mid-drag:
+the face shows the stripes running along the drag before anything is painted.</figcaption></figure>
+<p>A click with the Fill tool fills the faces with the paint material at its Rotation. To turn the material as you
+fill, press on the model and drag instead (1.2.25). The material turns so its pattern runs along the drag, from where
+you pressed to the pointer, and the faces show the material exactly as the fill will lay it down. An arrow shows the
+direction and a label the Rotation. Let go to fill. The fill is one undo step, and the paint material keeps the new
+Rotation.</p>
+<ul>
+  <li>Hold <kbd>Ctrl</kbd> while dragging to turn in steps of 15°.</li>
+  <li>Press <kbd>Esc</kbd> or right-click while dragging to stop without filling. The Rotation goes back to what it was.</li>
+  <li>It works with every Pattern. With <i>UV</i> and <i>Tri-planar</i> the drag on the screen is turned into a
+    direction on the surface you pressed on, so the stripes run along the drag as you see it.</li>
+</ul>
 
 <h2 id="tool-brushes">A brush for each tool</h2>
 <p>Paint, Erase, Blur, Clone and Smudge each keep their own brush (1.2.13): its tip, size, hardness, flow, spacing and
@@ -77,20 +91,26 @@ A brush for each tool</b>. Claude sets another tool's brush with <code>set_brush
 <code>get_state</code> lists them in <code>tool_brushes</code>.</p>
 
 <h2>Brush settings</h2>
-<p>The viewport bar holds the settings you change most: size, hardness, flow, opacity, spacing, projection mode and the
-<a href="#stroke-locks">topology and island locks</a>. When the viewport is narrow, the bar continues on a second row. The
-<b>Properties</b> panel has all of them.</p>
+<p>Every setting that changes how the brush paints is in one place, the brush panel (1.2.25; before, some were on
+the bar above the 3D view and some in other sections). The brush panel is <b>Properties</b> in the Full layout,
+<b>Brush Studio</b> on the left in the <a href="interface.html#blender-layout">Blender layout</a>, and the <b>Brush</b> tab on
+the left of the <a href="guided.html#paint">Paint step</a>. The brush presets are at its top, so you pick a brush and set
+it up in the same place. Its sections run in the order you need them: <i>Brush</i> (preset and
+tip), <i>Size and strength</i>, <i>Material</i>, <i>Rotation</i>, <i>Where it paints</i>, <i>Symmetry</i>,
+<i>Channels</i>, <i>Pen and smoothing</i> and <i>Stencil</i>. Hover over a setting to see what it does.</p>
 <figure><img src="img/properties_panel.png" alt="Brush properties" style="max-width:420px"></figure>
 <table>
   <tr><th>Setting</th><th>Meaning</th></tr>
-  <tr><td>Size</td><td>Diameter in screen pixels, which is what you see. In <i>Surface 3D</i> mode it is a size in object units.</td></tr>
+  <tr><td>Size</td><td>Diameter in screen pixels, which is what you see. With the projection <i>On the surface</i> it is a size in object units.</td></tr>
   <tr><td>Hardness</td><td>0 gives a soft, feathered edge. 1 gives a crisp edge.</td></tr>
   <tr><td>Flow</td><td>How much each dab adds. Low flow builds up gradually, like an airbrush.</td></tr>
   <tr><td>Opacity</td><td>The ceiling for a whole stroke. No matter how often you go over an area within one stroke, it never exceeds this.</td></tr>
   <tr><td>Spacing</td><td>The distance between dabs as a fraction of the diameter. Use small values for smooth lines and large values for stamps.</td></tr>
   <tr><td>Tip</td><td>The brush shape. There are 16 procedural tips (round, square, star, splatter, chalk, scratches, grunge, cracks…), or <b>Image tip…</b> loads any grayscale image.</td></tr>
-  <tr><td>Angle / Roundness</td><td>Rotation and squash of the tip. <i>Follow path</i> (under Dynamics) turns the tip along the stroke.</td></tr>
-  <tr><td>Dynamics</td><td>Size, angle and flow jitter, scatter, <b>lazy mouse</b> (the brush trails behind the cursor for smooth lines), and what pen pressure controls.</td></tr>
+  <tr><td>Roundness</td><td>Squashes the tip.</td></tr>
+  <tr><td>Brush angle / Brush rotation</td><td>The tip's angle. With <b>Brush rotation</b> on, the tip turns to follow the stroke, so a flat or textured tip leaves a ribbon. It turns the tip only, not the material.</td></tr>
+  <tr><td>Material angle / Material rotation</td><td>The material pattern's angle. With <b>Material rotation</b> on, the pattern is laid along the stroke and turns where it turns (stripes that follow a curve). It turns the pattern only, not the tip. The two can be on together.</td></tr>
+  <tr><td>Pen and smoothing</td><td><b>Smoothing</b> (the brush trails behind the cursor for smooth lines; Material rotation uses the same trail; see <a href="#smoothing-cursor">the cursor with Smoothing</a>), size, angle and flow jitter, scatter, and what pen pressure and tilt control.</td></tr>
 </table>
 <h3 id="brush-cursor">The brush cursor</h3>
 <p>Over the model and in the UV editor's paint mode, the cursor shows the brush as it will paint (1.2.13). Its line is
@@ -101,12 +121,19 @@ line. A thin dark ring outside the line keeps it readable on light models.</p>
 <figure><img src="img/tip_cursor.png" alt="The brush cursor for a round soft, a round hard, a star and a splatter tip" style="max-width:640px"><figcaption>The
 cursor for a soft round brush, a hard round brush, a star and a splatter tip.</figcaption></figure>
 <p>The dots show the opacity too (1.2.14): a brush at opacity 0.2 shows a fifth of the dots it shows at 1, and with
-<b>Pressure: opacity</b> on (in the brush's Dynamics) they thin out as you press lighter. The line stays at any opacity. The tip stays on
+<b>Pressure: opacity</b> on (under <i>Pen and smoothing</i>) they thin out as you press lighter. The line stays at any opacity. The tip stays on
 screen while you change the brush with the dials of the Blender keymap: <kbd>F</kbd> draws its outline at the size you
 set, <kbd>Ctrl</kbd>+<kbd>F</kbd> turns it as you go round, and <kbd>Shift</kbd>+<kbd>F</kbd> thins its dots as you
 lower the opacity.</p>
 <figure><img src="img/tip_cursor_dials.png" alt="The brush cursor at opacity 1, 0.5 and 0.2, and the F, Ctrl+F and Shift+F dials drawing the tip" style="max-width:640px"><figcaption>Top:
 a hard round brush at opacity 1, 0.5 and 0.2. Bottom: the size, angle and opacity dials draw the brush's own tip.</figcaption></figure>
+<p id="smoothing-cursor"><b>With Smoothing on</b> (1.2.25), the paint does not land under the pointer: it trails behind
+it, as if you pulled the brush on a rope as long as the Smoothing distance. The cursor shows this. Between strokes, a
+dashed ring round the pointer shows how far the rope reaches. During a stroke, the brush circle is drawn where the paint
+actually lands, with a line from it to the pointer and a dot at the pointer. Move the pointer past the ring and the
+brush follows. This works in the 3D view and in the UV editor's paint mode.</p>
+<figure><img src="img/smoothing_cursor.png" alt="Mid-stroke with Smoothing: the brush circle where the paint lands, a line to the pointer" style="max-width:380px"><figcaption>Mid-stroke
+with Smoothing: the paint lands at the circle, which the pointer pulls along on the line.</figcaption></figure>
 <p><b>Edit › Preferences › Features › The brush cursor shows the tip</b> brings back the plain circle (and the dials'
 circles).</p>
 <p>The <b>Brushes</b> tab has 27 presets in six groups: Basic, Artistic, Weathering, Stamps, Projection and Utility. <i>Save preset</i> in Properties stores the current settings as your own preset.</p>
@@ -130,23 +157,33 @@ and Krita tips are made. A light shape on a dark ground paints with the light pa
 with its opaque part. A brush's tip and size can be changed and saved as a preset like any other. Agents use
 <code>import_brushes</code> and <code>reload_brushes</code>.</p>
 
-<h2>Projection modes</h2>
+<h2 id="where-it-paints">Where it paints</h2>
+<p>The <i>Where it paints</i> section of the Properties panel decides which parts of the model a stroke reaches. Each setting
+answers one question, and none of them changes the size or look of the material (that is the Material section's job).</p>
 <table>
-  <tr><th>Mode</th><th>Use it for</th></tr>
-  <tr><td><b>Screen</b> (default)</td><td>Projects the brush from the view, like Substance Painter. You get what you see, which suits most work.</td></tr>
-  <tr><td><b>Surface 3D</b></td><td>A sphere brush that sits on the surface. Its size is set in object space, so it stays the same however you zoom, and it wraps around corners.</td></tr>
-  <tr><td><b>UV</b></td><td>Dabs are placed in texture space. Use this for decals that should follow the UV layout.</td></tr>
+  <tr><th>Setting</th><th>Choices</th></tr>
+  <tr><td><b>Projection</b></td><td><b>From the view</b> (default): the brush is projected from the camera onto what
+    you see, like a projector. <b>On the surface</b>: a ball that sits on the model; its size is in object units, so it
+    stays the same however you zoom, and it wraps around corners. Painting in the UV editor always paints in the
+    texture directly.</td></tr>
+  <tr><td><b>Paint hidden surfaces</b></td><td><b>No</b>: only what the camera sees. <b>Behind folds</b>: also
+    surfaces just behind the one in front, up to <b>Fold depth</b> brush widths deep, such as the inside walls of
+    pleats or the far side of a strap; paint still stops at anything farther back. <b>All the way through</b>: every
+    surface under the brush, front and back.</td></tr>
+  <tr><td><b>Keep the stroke inside</b></td><td><b>Anywhere</b>, or the <a href="#stroke-locks">part, UV island,
+    texture set or face set</a> the stroke starts on.</td></tr>
+  <tr><td><b>Edge fade</b></td><td>Fades the paint out on surfaces that turn away from the camera.</td></tr>
 </table>
-<p>Under <i>Projection</i> you also find <b>Occlusion</b>. With it off (or with the <i>paint_through</i> preset), the brush
-also reaches surfaces hidden behind others. <b>Backface culling</b> and <b>Angle falloff</b> fade the paint out on
-surfaces that turn away from you.</p>
+<p>To paint occluded mesh, such as the inner faces of a pleated skirt, pick <i>Behind folds</i>. To paint only the
+pleat the brush lands on and nothing behind it, also set <i>Keep the stroke inside</i> to <i>the UV island</i>: the
+other islands then do not block or take paint, so the stroke stays on the first island the brush hits.</p>
 
 <h2 id="smudge">Smudge and seams</h2>
 <p><b>Smudge</b> (<kbd>J</kbd>) picks up the paint under the brush and drags it along the stroke. It works in 3D like the
 other tools: the drag follows the surface, so it isn't stretched by the UV layout, and it runs on into the next island
 across a seam. Every channel the brush paints is smudged, so height and roughness move with the color. <b>Flow</b> sets
 how much paint each step carries (about 0.5 smears, 1 pushes the paint along with the brush), and pen pressure can
-control it under <i>Dynamics</i>. Symmetry copies each smudge their own way.</p>
+control it under <i>Pen and smoothing</i>. Symmetry copies each smudge their own way.</p>
 <figure><img src="img/smudge.png" alt="Four stripes before and after four smudge strokes"></figure>
 <p><b>Blur</b> and <b>smudge</b> carry on across UV seams: where an island ends at a seam, they read the matching texels of
 the neighboring island, or of the other edge of the texture when an island wraps around (a cylinder, the sphere's
@@ -177,9 +214,9 @@ you can line it up, and then the brush paints through it. Load one under <i>Prop
     rotate it, the wheel to scale it. <i>Fit</i> centers it.</td></tr>
   <tr><td>Overlay · Show</td><td>How strongly the stencil is drawn over the view. Hiding it doesn't switch it off.</td></tr>
   <tr><td><b>Project onto the model</b></td><td>Paints the whole stencil in one step onto everything the camera sees,
-    with the brush's occlusion, backface and angle settings. <i>Erase through it</i> erases instead. One undo step.</td></tr>
+    with the brush's <i>Paint hidden surfaces</i> and <i>Edge fade</i> settings. <i>Erase through it</i> erases instead. One undo step.</td></tr>
 </table>
-<p>Painting through a stencil works with Paint and Erase, in the 3D view, in all three projection modes.
+<p>Painting through a stencil works with Paint and Erase, in the 3D view, in both projections and in the UV editor.
 <kbd>Shift</kbd>+<kbd>T</kbd> turns the stencil on and off.</p>
 <h3 id="text">Text</h3>
 <p>Under <i>Stencil &amp; text › Text</i>, type one or more lines and press <i>Make text stencil</i>. Patina renders the
@@ -194,28 +231,31 @@ text into a stencil image (decal mode when the color isn't white), which you pla
   <code>outline</code>…) and paints it with <code>project_stencil</code>; <code>list_fonts</code> lists the fonts.</li>
 </ul>
 
-<h2 id="stroke-locks">Topology lock and island lock</h2>
-<p>Two toggles on the viewport bar keep a stroke where it started. They work with the Paint, Erase, Blur, Smudge and Clone
-tools, in every projection mode, and in the UV editor's paint mode.</p>
-<figure><img src="img/lock_bar.png" alt="Topology lock and Island lock on the viewport bar" style="max-width:656px"></figure>
+<h2 id="stroke-locks">Keep the stroke inside</h2>
+<p><i>Keep the stroke inside</i> (Properties panel, <i>Where it paints</i>) keeps a stroke on the piece it started on. It
+works with the Paint, Erase, Blur, Smudge and Clone tools, in both projections, and in the UV editor's paint mode. It
+holds one choice at a time (before 1.2.25 these were separate toggles that could fight).</p>
 <table>
-  <tr><th>Toggle</th><th>Key</th><th>A stroke only paints…</th></tr>
-  <tr><td>[[icon:lock_topology]] <b>Topology lock</b></td><td><kbd>Alt</kbd>+<kbd>T</kbd></td><td>the connected piece of mesh it starts on.
+  <tr><th>Choice</th><th>Key</th><th>A stroke only paints…</th></tr>
+  <tr><td>[[icon:lock_topology]] <b>The part</b></td><td><kbd>Alt</kbd>+<kbd>T</kbd></td><td>the connected piece of mesh it starts on.
     Pieces that are separate in the mesh (eyes, buttons, straps, a separate lid) stay clean, even where they touch or
     overlap on screen.</td></tr>
-  <tr><td>[[icon:lock_island]] <b>Island lock</b></td><td><kbd>Alt</kbd>+<kbd>L</kbd></td><td>the UV island it starts on. The stroke stops at
+  <tr><td>[[icon:lock_island]] <b>The UV island</b></td><td><kbd>Alt</kbd>+<kbd>L</kbd></td><td>the UV island it starts on. The stroke stops at
     the island's seams, so you can paint one panel of a hard-surface model, or one side of a box, right up to the edge.</td></tr>
-  <tr><td><b>Set lock</b></td><td>(none)</td><td>the <a href="tools.html#texture-set-tools">texture set</a> it starts on,
+  <tr><td><b>The texture set</b></td><td>(none)</td><td>the <a href="tools.html#texture-set-tools">texture set</a> it starts on,
     or, with a single texture, its material slot: the skin, not the collar next to it. Shown when the model has
     several sets or slots.</td></tr>
+  <tr><td><b>The face set</b></td><td>(none)</td><td>the face set it starts on (Face Sets panel).</td></tr>
 </table>
-<figure><img src="img/lock_topology.png" alt="A stroke across Suzanne's eye with and without the topology lock"></figure>
-<figure><img src="img/lock_island.png" alt="A stroke across a cube edge with and without the island lock"></figure>
+<figure><img src="img/lock_topology.png" alt="A stroke across Suzanne's eye, anywhere and kept inside the part"></figure>
+<figure><img src="img/lock_island.png" alt="A stroke across a cube edge, anywhere and kept inside the UV island"></figure>
 <p>The region is chosen by the first dab that lands on the model, so you can start a stroke beside the model and drag
-onto it. With symmetry on, the mirrored part is unlocked as well, so both sides get painted. With both toggles on, the
-island lock decides (an island never spans two separate pieces of mesh). The toggles are remembered between sessions,
-and Claude can set them with <code>set_brush</code> (<code>lock_topology</code>, <code>lock_island</code>,
-<code>lock_set</code>).</p>
+onto it. With symmetry on, the mirrored part is included as well, so both sides get painted. While a stroke is kept
+inside a piece, only that piece counts: the rest of the model neither takes paint nor hides it, so the stroke reaches
+the whole piece even where other mesh is in front. <kbd>Alt</kbd>+<kbd>T</kbd> and <kbd>Alt</kbd>+<kbd>L</kbd> switch
+the part and the UV island on and off. The choice is remembered between sessions, and Claude sets it with
+<code>set_brush</code> <code>keep_inside</code> (<code>none</code>, <code>connected</code>, <code>island</code>,
+<code>texture_set</code>, <code>face_set</code>).</p>
 
 <h2 id="solo">Solo: one piece alone</h2>
 <p>To paint one piece of a model by itself (the hair, the eyelashes, a face piece, a sleeve), show it alone. Hidden
@@ -261,15 +301,15 @@ the place to choose it.</p>
 <h2>Lines, symmetry and pressure</h2>
 <ul>
   <li><b>Straight lines:</b> paint once, then <kbd>Shift</kbd>+click somewhere else. Patina draws a line from the end of the last stroke.</li>
-  <li><b>Mirror symmetry:</b> [[icon:mirror_x]] [[icon:mirror_y]] [[icon:mirror_z]] <i>Mirror X / Y / Z</i> in the tool strip mirror every dab across the object's axes. They
+  <li><b>Mirror symmetry:</b> [[icon:mirror_x]] [[icon:mirror_y]] [[icon:mirror_z]] <i>Mirror X / Y / Z</i> in the Properties panel's <i>Symmetry</i> section mirror every dab across the object's axes. They
   combine: X and Z together paint four copies, all three paint eight. <kbd>Shift</kbd>+<kbd>X</kbd> toggles X. The
   copies paint the other side even when the camera can't see it: a copy that is out of view or facing away goes
   straight onto the model's surface.</li>
-  <li><b>Radial symmetry:</b> <i>Radial</i> in the tool strip repeats every dab 2–32 times around the X, Y or Z axis, for
+  <li><b>Radial symmetry:</b> <i>Radial copies</i> in the same section repeats every dab 2–32 times around the X, Y or Z axis, for
   wheels, rosettes, bolts around a flange and so on. It works together with the mirrors. All copies go through the
   object's origin, so the model should be centered on it.</li>
   <li><b>Pen pressure:</b> works with drawing tablets on Wayland, X11 and Windows. By default pressure controls size;
-  flow and opacity are optional under Dynamics. See <a href="#pen-tablets">Pen tablets</a>.</li>
+  flow and opacity are optional under <i>Pen and smoothing</i>. See <a href="#pen-tablets">Pen tablets</a>.</li>
 </ul>
 
 <figure><img src="img/radial_symmetry.png" alt="Radial symmetry" style="max-width:460px"><figcaption>Two strokes with radial symmetry, 8 copies around Y.</figcaption></figure>
@@ -279,7 +319,7 @@ the place to choose it.</p>
 typically 130 to 266 per second, so fast strokes keep their shape and their pressure, independent of the frame rate.</p>
 <table>
   <tr><th>Feature</th><th>What it does</th></tr>
-  <tr><td>Pressure</td><td>Size, flow and/or opacity, chosen per brush under <i>Properties › Dynamics</i>. Mouse strokes always
+  <tr><td>Pressure</td><td>Size, flow and/or opacity, chosen per brush under <i>Properties › Pen and smoothing</i>. Mouse strokes always
     paint at full pressure, even right after using the pen.</td></tr>
   <tr><td>Pressure curve</td><td><b>Feel</b> (softer: light touches already paint strongly; firmer: press harder), <b>Ignore
     below</b> (pressure that counts as none, for pens that register when they only rest on the tablet) and <b>Full pressure
@@ -289,7 +329,7 @@ typically 130 to 266 per second, so fast strokes keep their shape and their pres
   <tr><td>Barrel buttons</td><td>Each button can be a right click, a middle click (which orbits or pans, depending on the
     <a href="interface.html#navigating-the-view">navigation preset</a>), swap colors, undo, or nothing. The defaults are
     right click (lower button) and middle click (upper button).</td></tr>
-  <tr><td>Tilt</td><td><i>Pen tilt turns the tip</i> (under Dynamics) points non-round tips the way the pen leans. Needs a pen
+  <tr><td>Tilt</td><td><i>Pen tilt turns the tip</i> (under <i>Pen and smoothing</i>) points non-round tips the way the pen leans. Needs a pen
     with tilt (Wacom Pro Pen, most Huion and XP-Pen pens; the standard Intuos pen has none).</td></tr>
 </table>
 
@@ -297,7 +337,7 @@ typically 130 to 266 per second, so fast strokes keep their shape and their pres
 <figure><img src="img/pen_test.png" alt="Pen tablet test window" style="max-width:824px"><figcaption><i>Help › Pen Tablet Test</i>
 with four strokes whose pressure rises, falls, swells and pulses.</figcaption></figure>
 <ol class="steps">
-  <li>Open <i>Help › Pen Tablet Test…</i> (also <i>Pen tablet settings…</i> under Dynamics, and <i>Test the pen…</i> in
+  <li>Open <i>Help › Pen Tablet Test…</i> (also <i>Pen tablet settings…</i> under <i>Pen and smoothing</i>, and <i>Test the pen…</i> in
   Preferences).</li>
   <li>Hover over the window: the status line should say <b>Pen: hovering</b>. Draw in the pad, pressing lightly, then
   hard. The bars show the raw pressure and the pressure after the curve, and the graph shows the last four seconds.</li>
@@ -345,9 +385,10 @@ the primary and secondary color. The X mirror moved to <kbd>Shift</kbd>+<kbd>X</
 <div class="callout gotcha"><span class="t">Quick pick stays on the picker</span>A short <i>tap</i> of <kbd>I</kbd> without
 clicking selects the Pick tool and stays there (the old behavior). Only holding <kbd>I</kbd>, or clicking while it is held,
 returns to the previous tool when you let go.</div>
-<div class="callout gotcha"><span class="t">“My stroke stops for no reason”</span>The topology or island lock is on (the
-button is orange on the viewport bar). Check the status bar after <kbd>Alt</kbd>+<kbd>T</kbd> / <kbd>Alt</kbd>+<kbd>L</kbd>,
-or turn the <i>Seams</i> overlay on to see where islands end. If the topology lock stops at a place that looks connected,
+<div class="callout gotcha"><span class="t">“My stroke stops for no reason”</span><i>Keep the stroke inside</i> is set to the part
+or the UV island (<i>Properties › Where it paints</i>). Check the status bar after <kbd>Alt</kbd>+<kbd>T</kbd> /
+<kbd>Alt</kbd>+<kbd>L</kbd>, or turn the <i>Seams</i> overlay on to see where islands end. If a stroke kept inside the
+part stops at a place that looks connected,
 the mesh is split there (for example, vertices that were not merged in Blender).</div>
 <div class="callout gotcha"><span class="t">The pen moves the cursor but there is no pressure</span>The tablet driver
 delivers the pen as a plain mouse. The pen test window then says <i>No pen events yet</i> or shows no pressure range.

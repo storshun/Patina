@@ -64,16 +64,19 @@ ImGuiKeyChord chordFromName(const std::string& s);
 enum class NavPreset { Patina = 0, Blender, Maya, ZBrush, Count };
 const char* navPresetName(NavPreset p);
 
-// Interactive UV transform (G/R/S style)
+// Interactive UV transform (G/R/S modal or 2D bounding-box gizmo handles)
 struct UVTransformState {
   bool active = false;
-  char kind = 'g';                 // g move, r rotate, s scale
+  char kind = 'g';                 // g move, r rotate, s scale, h 2D gizmo handle
+  int gizmoHandle = -1;            // 0..3 corners, 4..7 edge midpoints, 8 top rotation handle
+  Rect2 startBounds;               // UV bounds of selection at start of gizmo drag
   vec2 startMouseUV{0};
   vec2 pivot{0};
+  float liveValueA = 0.f, liveValueB = 0.f;  // live angle deg or (sx, sy) scale factors
   std::vector<uint32_t> loops;
   std::vector<vec2> original;      // full UV array before the transform
   std::vector<vec2> preview;
-  bool dragMove = false;           // started by dragging the selection
+  bool dragMove = false;           // started by dragging (confirms on mouse release)
 };
 
 class App {
@@ -101,6 +104,16 @@ class App {
   uint32_t seamPreviewTo = uv::SeamGraph::kNoVertex;
   PaintTool lastPainterTool = PaintTool::Paint;  // detects tool changes made by commands (MCP / console)
   uint64_t lastToolRequest = 0;                  // (0.36) set_tool requests seen
+  // (1.2.25) the Fill tool's drag: from the press on the model, the way the material's pattern runs on the fill
+  struct FillDrag {
+    bool on = false, previewing = false;
+    RayHit hit;
+    vec2 from{0.f};
+    std::vector<uint32_t> faces;
+    float keepRotation = 0.f;  // the paint material's Rotation before the drag (Esc or right-click puts it back)
+  } fillDrag;
+  void fillDragUI(ImVec2 origin, vec2 local, bool lmbClicked, bool ctrl);
+  void drawSmoothing(ImDrawList* dl, ImVec2 tipAt, ImVec2 mouse, ImU32 color);
   bool cloneMarkerValid = false;  // 3D position of the clone source (for the viewport marker)
   vec3 cloneMarkerPos{0.f};
   vec2 cloneMarkerUV{-1.f};  // the source UV the marker belongs to
@@ -223,6 +236,13 @@ class App {
   } pie;
   // stencil and text tool (StencilUI.cpp)
   void drawStencilSection();
+  // (1.2.25) Keep the stroke inside: its names, keys, the choices this model has, and a key's toggle (BrushPanel.cpp)
+  static const char* strokeLimitLabel(StrokeLimit l);  // N_() names: translate with T_()
+  static const char* strokeLimitKey(StrokeLimit l);    // the keymap action that picks it, or null
+  std::vector<StrokeLimit> strokeLimitsShown(const Mesh& m) const;
+  void toggleStrokeLimit(StrokeLimit l);
+  // (1.2.22) MaterialScaleUI.cpp: under a material's Scale; true when it changed the Scale (Sharpest Scale)
+  bool materialScaleReadout(MaterialRef& m, bool dragging, bool paintMaterial);
   // draws the stencil over the 3D view; true while the stencil key is held (the view's
   // mouse input then moves / rotates / scales the stencil instead)
   bool stencilOverlay(ImVec2 origin, ImVec2 size, bool hovered);
@@ -367,6 +387,22 @@ class App {
   size_t pinnedSelectedFaces() const;  // the selected faces that are pinned
   void uvFrameSelection();
   bool uvRunOnSelection(const char* cmd, json args, const char* status = nullptr);
+  // Cohesive UV Layout Studio & Stage Flow state (UVToolkit.cpp)
+  bool uvLiveUnwrap = false;       // auto-unwrap LSCM when marking/clearing seams in 3D
+  bool uvShowGizmo = true;         // interactive 2D transform bounding-box handles on UV selection
+  float uvSeamAngle = 62.f;        // inline dihedral angle threshold for Mark Seams by Angle
+  float uvSmartAngle = 66.f;       // inline angle limit for Smart UV Project
+  float uvPackMarginPx = 8.f;      // island padding in texels at current texture set resolution
+  bool uvPackRotate = true;        // allow 90/optimal island rotation when packing
+  bool uvPackEqualize = true;      // equalize 3D-to-UV texel density when packing
+  bool uvPackOutline = true;       // tight outline nesting vs fast bounding-box packing
+  bool blenderFilterTools = true;  // focus left tool strip in Blender layout to active workspace stage
+  std::string quickBrushCat;       // quick brush preset category filter inside unified Brush Studio
+  void uvToolkitBody(bool showHeader = true);
+  void drawUVToolkit();
+  void uvAlignIslands(int mode);   // 0 L, 1 CenterU, 2 R, 3 B, 4 CenterV, 5 T, 6 DistH, 7 DistV
+  void uvCutSelectionToIsland();
+  void triggerLiveUnwrap();
   bool envDrag = false;
   bool showWelcomeOnStart = true;
   bool tutorialDismissed = false;   // (1.2.12) the welcome window's Patina in 5 Minutes button hidden for good
@@ -838,6 +874,10 @@ class App {
   LayoutMode layoutMode = LayoutMode::Full;  // session.json "layout": "guided", "full" or "blender" (new installs: guided)
   bool firstStart = false;    // no session.json yet
   GuidedStep guidedStep = GuidedStep::Model;
+  // (1.2.24) the UV editor stays beside the 3D view on the Paint step once the UVs step showed it (Blender and Guided
+  // layouts), so a paint tool doesn't hide it; its close button (or the UV menu) takes it away. session.json "uv_beside"
+  bool uvBesideView = false;
+  bool uvEditorClosable = false;  // drawUVEditor: the close button in its top right corner (set by the layout)
   bool guidedOn() const;      // the Guided layout is what shows (its feature on, the panels not hidden)
   bool blenderOn() const;     // the Blender layout is what shows
   void drawGuided();
@@ -930,6 +970,9 @@ class App {
   void layersButtons();
   void layersTree(float height);    // (height 0: as tall as the stack, up to the space there is)
   void layerProperties();
+  bool modelSwatchesShown = false;  // (1.2.25) the Blender layout's shelf chose "This model" (the model's swatches)
+  std::map<std::string, Texture2D> swatchPics;  // (1.2.25) a swatch's picture, turned by its Rotation (key: id|rotation)
+  void drawModelSwatches();
   int materialsTabShown = -1;       // drawMaterials: the shelf chose this tab and the category (-1: its own tabs)
   std::string brushCategoryShown;   // drawBrushes: only this category ("": every one; the shelf sets it)
   bool brushCategoryOnly = false;

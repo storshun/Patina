@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <button class="menu-btn" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
-  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.21 manual</span></a>
+  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.25 manual</span></a>
   <input id="search" type="search" placeholder="Search the manual" autocomplete="off">
   <div id="results" hidden></div>
 </header>
@@ -182,8 +182,8 @@
 <tr><td><code>coat</code></td><td>number</td><td>0 to 1</td><td>Flat clearcoat: a smooth varnish (lacquer, car paint)</td></tr>
 <tr><td><code>color</code></td><td>array</td><td></td><td>Flat sRGB color [r,g,b] 0-1 or '#rrggbb'</td></tr>
 <tr><td><code>emissive</code></td><td>array</td><td></td><td>Flat emissive sRGB color</td></tr>
-<tr><td><code>follow_rope</code></td><td>number</td><td>0 to 200, default 24</td><td>(1.2.16) follow_stroke: how far the stroke trails the cursor, pixels; longer is smoother</td></tr>
-<tr><td><code>follow_stroke</code></td><td>boolean</td><td></td><td>(1.2.16) The material follows the stroke: laid along its path on screen like a ribbon, turning where the stroke turns (rotation turns it on top); the stroke trails the cursor on a rope. Paint tool; every brush projection (screen, surface, uv) and UV-space strokes (1.2.18). Default off</td></tr>
+<tr><td><code>follow_rope</code></td><td>number</td><td>0 to 200</td><td>(1.2.16) Since 1.2.25 the same as set_brush lazy_radius (Smoothing): how far the stroke trails the cursor, pixels; longer is smoother</td></tr>
+<tr><td><code>follow_stroke</code></td><td>boolean</td><td></td><td>(1.2.16) Material rotation (the panel's name since 1.2.25): the material's pattern is laid along the stroke and turns where the stroke turns (rotation turns it on top). Paint tool; both brush projections and UV-space strokes (1.2.18). Default off</td></tr>
 <tr><td><code>height</code></td><td>number</td><td>0 to 1</td><td>Flat height: 0.5 neutral, above raises (bumps), below lowers (dents)</td></tr>
 <tr><td><code>height_scale</code></td><td>number</td><td>0 to 4</td><td>Scales the height relief: 0 flat, 2 twice as deep</td></tr>
 <tr><td><code>id</code></td><td>string</td><td></td><td>Library material id; empty string = flat values</td></tr>
@@ -192,16 +192,24 @@
 <tr><td><code>metallic_override</code></td><td>number</td><td>-1 to 1</td><td>Forces the metallic value everywhere; -1 keeps the material's own</td></tr>
 <tr><td><code>normal_strength</code></td><td>number</td><td>0 to 4</td><td>Scales the normal detail: 0 none, 2 twice as strong</td></tr>
 <tr><td><code>opacity</code></td><td>number</td><td>0 to 1</td><td>Flat opacity: 1 opaque, 0 invisible (lace, cut-outs)</td></tr>
+<tr><td><code>preview_on_model</code></td><td>boolean</td><td></td><td>(1.2.22) Show the material on the whole model, as a stroke would lay it down, until turned off (the pin under Scale). Without it the Paint tool's circle shows it; see paint_material_scale for the numbers</td></tr>
 <tr><td><code>rotation</code></td><td>number</td><td>-180 to 180</td><td>Turns the projected pattern, degrees</td></tr>
 <tr><td><code>roughness</code></td><td>number</td><td>0 to 1</td><td>Flat roughness: 0 mirror-smooth, 1 fully matte</td></tr>
 <tr><td><code>roughness_offset</code></td><td>number</td><td>-1 to 1</td><td>Added to the material's roughness</td></tr>
 <tr><td><code>roughness_scale</code></td><td>number</td><td>0 to 4</td><td>Multiplies the material's roughness: below 1 shinier, above 1 more matte</td></tr>
-<tr><td><code>scale</code></td><td>number</td><td>0.05 to 20</td><td>Multiplies the material's pattern repeats per unit: 2 = pattern half the size, 0.5 = twice the size</td></tr>
+<tr><td><code>scale</code></td><td>number</td><td>0.0001 to 1000000</td><td>Pattern size, the same in Tri-planar, UV and From the view and at any resolution: 1 = one repeat as wide as the whole UV square at the UV layout's average texel density (times the material's own default scale); 2 = half the size, 0.5 = twice the size. Any number above 0</td></tr>
 <tr><td><code>sheen</code></td><td>number</td><td>0 to 1</td><td>Flat sheen: a soft bright rim at grazing angles (velvet)</td></tr>
 <tr><td><code>subsurface</code></td><td>number</td><td>0 to 1</td><td>Flat subsurface: light going in and out softened (skin, wax)</td></tr>
 <tr><td><code>tint</code></td><td>array</td><td></td><td>Color multiplier [r,g,b]</td></tr>
 <tr><td><code>triplanar_blend</code></td><td>height \</td><td>smooth</td><td></td><td>Tri-planar seams: by height (crisp, default) or a smooth cross-fade</td></tr>
 <tr><td><code>triplanar_sharpness</code></td><td>number</td><td>1 to 16, default 4</td><td>Tri-planar: how quickly the three projections hand over at corners: 1 wide soft blends, 16 crisp seams</td></tr>
+</tbody></table>
+<h3 id="paint-material-scale"><code>paint_material_scale</code></h3>
+<p>(1.2.22) How the paint material's Scale plays out on this model and texture, before painting: the size of one repeat of its pattern on the model (meters), the paint texels across it, the share of the material's detail those keep (below about 0.8 the pattern paints as a blur), and fit_scale, the finest Scale the texture keeps sharp. Measured on <code>faces</code> (or the selection with selection: true), else over the whole UV layout. fit: true sets Scale to fit_scale. render_view shows the material on the model with set_paint_material preview_on_model.</p>
+<table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
+<tr><td><code>faces</code></td><td>array</td><td></td><td>Faces to measure the texel density on (default: the whole layout)</td></tr>
+<tr><td><code>fit</code></td><td>boolean</td><td></td><td>Set the paint material's Scale to fit_scale (the finest pattern kept sharp)</td></tr>
+<tr><td><code>selection</code></td><td>boolean</td><td></td><td>Measure on the selected faces</td></tr>
 </tbody></table>
 <h3 id="export-material-maps"><code>export_material_maps</code></h3>
 <p>Bakes library materials and writes their tiling maps (&lt;id&gt;_color, _rmh [r rough, g metal, b height], _normal [OpenGL], _emissive, _opacity [see-through materials], _thumb) plus manifest.json (with each material's average values, sheen, clearcoat and subsurface among them). Used to build the web painter library and Blender's Patina asset library; handy for using Patina materials in other tools.</p>
@@ -223,23 +231,20 @@
 <table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
 <tr><td><code>alpha</code></td><td>string</td><td></td><td>Tip shape: round square star splatter noise scratches grunge dots hatch cracks bristle spray leaf ring cloud rust</td></tr>
 <tr><td><code>angle</code></td><td>number</td><td>-180 to 180</td><td>Tip angle in degrees</td></tr>
-<tr><td><code>angle_falloff</code></td><td>number</td><td>0 to 0.8</td><td>Fades the paint on surfaces seen at a grazing angle: 0 off, 0.1 to 0.6 typical</td></tr>
+<tr><td><code>angle_falloff</code></td><td>number</td><td>0 to 0.8</td><td>Edge fade: fades the paint on surfaces seen at a grazing angle: 0 off, 0.1 to 0.6 typical</td></tr>
 <tr><td><code>angle_jitter</code></td><td>number</td><td>0 to 1</td><td>Random tip rotation per dab: 1 = any angle</td></tr>
-<tr><td><code>backface_culling</code></td><td>boolean</td><td></td><td>Do not paint faces pointing away</td></tr>
 <tr><td><code>flow</code></td><td>number</td><td>0.01 to 1</td><td>How much each dab adds: low flow builds up gradually within a stroke</td></tr>
 <tr><td><code>flow_jitter</code></td><td>number</td><td>0 to 1</td><td>Random flow per dab</td></tr>
+<tr><td><code>fold_depth</code></td><td>number</td><td>0.05 to 20, default 2</td><td>(1.2.25) behind_folds: how far behind the surface in front it paints, in brush widths</td></tr>
 <tr><td><code>follow_path</code></td><td>boolean</td><td></td><td>Rotate dabs along the stroke</td></tr>
 <tr><td><code>hardness</code></td><td>number</td><td>0 to 1</td><td>Edge: 0 soft falloff, 1 hard edge</td></tr>
-<tr><td><code>lazy_radius</code></td><td>number</td><td>0 to 100</td><td>Lazy mouse: the stroke trails the cursor by this many pixels, for smooth lines</td></tr>
-<tr><td><code>lock_face_set</code></td><td>boolean</td><td></td><td>(1.2) Lock Face Sets: a stroke only paints the face set it starts on</td></tr>
-<tr><td><code>lock_island</code></td><td>boolean</td><td></td><td>Island lock: a stroke only paints the UV island it starts on</td></tr>
-<tr><td><code>lock_set</code></td><td>boolean</td><td></td><td>Set lock: a stroke only paints the texture set (or material slot) it starts on</td></tr>
-<tr><td><code>lock_topology</code></td><td>boolean</td><td></td><td>Topology lock: a stroke only paints the connected part of the mesh it starts on</td></tr>
+<tr><td><code>hidden_surfaces</code></td><td>no \</td><td>behind_folds \</td><td>through</td><td></td><td>(1.2.25) Paint hidden surfaces: no paints only what the camera sees; behind_folds also paints surfaces hidden up to fold_depth brush widths behind the surface in front (the inside of pleats and folds); through paints everything under the brush, both sides. Replaces occlusion and backface_culling (occlusion false is still taken, as through)</td></tr>
+<tr><td><code>keep_inside</code></td><td>none \</td><td>connected \</td><td>island \</td><td>texture_set \</td><td>face_set</td><td></td><td>(1.2.25) Keep the stroke inside: a stroke only paints the connected part, UV island, texture set or face set its first dab lands on, and that part is all the brush sees (other mesh in front neither hides it nor takes paint). Replaces lock_topology, lock_island, lock_set and lock_face_set, which are still taken: true picks that one, false turns it off if it is the one</td></tr>
+<tr><td><code>lazy_radius</code></td><td>number</td><td>0 to 200</td><td>Smoothing: the stroke trails the cursor by this many pixels, for smooth lines and for smooth turns of the material with follow_stroke (Material rotation)</td></tr>
 <tr><td><code>mask_value</code></td><td>number</td><td>0 to 1</td><td>The value the brush paints into a mask, or into a baked map layer (its map's value: ambient occlusion 1 = no shadow, curvature 0.5 = flat, thickness 1 = thick)</td></tr>
-<tr><td><code>occlusion</code></td><td>boolean</td><td></td><td>Only paint visible surfaces (false = paint through)</td></tr>
 <tr><td><code>opacity</code></td><td>number</td><td>0 to 1</td><td>The most one stroke can add (a stroke does not build past it)</td></tr>
 <tr><td><code>preset</code></td><td>string</td><td></td><td>Preset id from list_brushes</td></tr>
-<tr><td><code>projection</code></td><td>screen \</td><td>surface \</td><td>uv</td><td></td><td>Dab projection</td></tr>
+<tr><td><code>projection</code></td><td>screen \</td><td>surface</td><td></td><td>How the brush is placed on the model in the 3D view: screen paints what the camera sees, as seen; surface places a round brush on the surface in 3D. Strokes in the UV editor are always in UV space. (Before 1.2.25 also uv, which painted as screen in the 3D view: still taken, as screen)</td></tr>
 <tr><td><code>roundness</code></td><td>number</td><td>0.05 to 1</td><td>Tip roundness: 1 round, lower squashes it to an ellipse</td></tr>
 <tr><td><code>scatter</code></td><td>number</td><td>0 to 3</td><td>Random sideways offset of dabs, as a share of the diameter</td></tr>
 <tr><td><code>size</code></td><td>number</td><td>1 to 1000</td><td>Diameter in screen pixels</td></tr>
@@ -306,6 +311,7 @@
 <h3 id="fill"><code>fill</code></h3>
 <p>Polygon fill with the current material: mode face | uv_island | connected | mesh | selection. Target faces via 'faces', or 'point' [x,y] (normalized viewport) to pick a face.</p>
 <table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
+<tr><td><code>drag_to</code></td><td>array</td><td></td><td>[x,y] normalized viewport: with 'point', a drag from 'point' to here, as with the Fill tool: the paint material's rotation is set so its pattern runs along the drag on the surface</td></tr>
 <tr><td><code>erase</code></td><td>boolean</td><td></td><td>Erase the faces instead (like Alt+click with the Fill tool)</td></tr>
 <tr><td><code>faces</code></td><td>array</td><td></td><td>Face indices</td></tr>
 <tr><td><code>material</code></td><td>object</td><td></td><td>set_paint_material arguments</td></tr>
@@ -1107,7 +1113,7 @@
 <tr><td><code>material</code> <i>(required)</i></td><td>string</td><td></td><td>Library material id</td></tr>
 <tr><td><code>name</code></td><td>string</td><td></td><td>Layer name (default: the material's name)</td></tr>
 <tr><td><code>region</code></td><td>object</td><td></td><td>Where the layer shows: a part id from mesh_parts (slot:&lt;name&gt;, piece:&lt;n&gt;, group:&lt;name&gt;, region:head, region:body, selection), several parts, and parts to leave out&lt;br&gt;<code>except</code>: &lt;br&gt;<code>part</code>: &lt;br&gt;<code>parts</code>:</td></tr>
-<tr><td><code>scale</code></td><td>number</td><td>0.05 to 20</td><td>Material scale multiplier (default 1)</td></tr>
+<tr><td><code>scale</code></td><td>number</td><td>0.0001 to 1000000</td><td>Material Scale: 1 = one repeat as wide as the whole UV square at the UV layout's average texel density, the same in every mapping and at any resolution; 2 = half the size. Any number above 0</td></tr>
 <tr><td><code>strength</code></td><td>number</td><td>0 to 1</td><td>Layer opacity (default 1)</td></tr>
 <tr><td><code>tint</code></td><td>array</td><td></td><td>Color multiplier [r, g, b] (default white)</td></tr>
 </tbody></table>
@@ -1274,7 +1280,7 @@
 <tr><td><code>pin_properties</code></td><td>boolean</td><td></td><td>(1.2.10) Pin the Properties tab (the pin above its tabs): true keeps the tab when a tool or a workspace is chosen; false (default) shows the tool's tab (Select: Step, Paint: Layer, a retopology tool: Retopology)</td></tr>
 <tr><td><code>properties_tab</code></td><td>step \</td><td>object \</td><td>layer \</td><td>texture_set \</td><td>face_sets \</td><td>retopology \</td><td>history \</td><td>notes \</td><td>console</td><td></td><td>(1.2.10) The Blender layout's Properties tab to show</td></tr>
 <tr><td><code>step</code></td><td>model \</td><td>uvs \</td><td>bake \</td><td>paint \</td><td>export</td><td></td><td>Go to this step (switches to the Guided layout; in the Blender layout, its workspace tab)</td></tr>
-<tr><td><code>theme</code></td><td>patina \</td><td>vivid_dark</td><td></td><td>Switch to this theme (Edit &gt; Preferences &gt; Display)</td></tr>
+<tr><td><code>theme</code></td><td>patina \</td><td>vivid_dark \</td><td>graphite</td><td></td><td>Switch to this theme (Edit &gt; Preferences &gt; Display)</td></tr>
 </tbody></table>
 <h3 id="list-face-sets"><code>list_face_sets</code></h3>
 <p>The active object's face sets (1.2): named, colored groups of faces kept in the project (a face is in one at most), each with its id, color, face count and whether it is hidden. Blender's sculpt face sets come in with the model from the add-on 0.14.</p>
@@ -1322,8 +1328,14 @@
 <tr><td><code>show</code></td><td>boolean</td><td></td><td>Switch the viewport to the Symmetry view</td></tr>
 <tr><td><code>vertices</code></td><td>boolean</td><td></td><td>Also list the vertex indices beyond tolerance and without a match (Blender's vertex order for meshes sent from Blender)</td></tr>
 </tbody></table>
+<h3 id="model-swatches"><code>model_swatches</code></h3>
+<p>(1.2.25) The model's swatches: every paint material setup a stroke or a fill laid on this model (the material or flat color with all its settings, and follow_stroke), most recently used first, saved in the project. 'use' sets the paint material to one exactly as it was; 'forget' removes one. Returns the list.</p>
+<table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
+<tr><td><code>forget</code></td><td>integer</td><td>0 to 100000, default 0</td><td>Index of the swatch to remove</td></tr>
+<tr><td><code>use</code></td><td>integer</td><td>0 to 100000, default 0</td><td>Index of the swatch to paint with</td></tr>
+</tbody></table>
 <h3 id="open-window"><code>open_window</code></h3>
-<p>Opens one of Patina's windows, set up for what was asked: export (textures, with a preset), render, texel_density, symmetry (the mesh symmetry check), high_poly (bake from a high-poly mesh), bake_down (1.1: the layers onto a low-poly model), new_texture_set (a texture set from the selection), texture_set (the Texture Set panel), blender (the Blender link), preferences, shortcuts, macros, material_editor (a library material to edit or copy, or a new one with a generator), mesh_check (what is wrong with the model, and fixes), export_model (the model with its textures), reduce (fewer polygons), batch (recipes on many files), transform (units, size, turn, origin); and (0.36) a panel brought to the front: layers, properties, materials, brushes, console, history, notes, colors; about, help (shortcuts), welcome, pen_test; and (1.2.12) tutorial: Patina in 5 Minutes, the guided tutorial, in the browser (the result says which page). Only with the window open (not headless).</p>
+<p>Opens one of Patina's windows, set up for what was asked: export (textures, with a preset), render, texel_density, symmetry (the mesh symmetry check), high_poly (bake from a high-poly mesh), bake_down (1.1: the layers onto a low-poly model), new_texture_set (a texture set from the selection), texture_set (the Texture Set panel), blender (the Blender link), preferences, shortcuts, macros, material_editor (a library material to edit or copy, or a new one with a generator), mesh_check (what is wrong with the model, and fixes), export_model (the model with its textures), reduce (fewer polygons), batch (recipes on many files), transform (units, size, turn, origin); and (0.36) a panel brought to the front: layers, properties, materials, brushes, console, history, notes, colors; about, help (shortcuts), welcome, pen_test; and (1.2.12) tutorial: Patina in 5 Minutes, the guided tutorial, in the browser (the result says which page); and (1.2.24) uv_editor: the UV editor beside the 3D view, kept there on the Paint step of the Guided and Blender layouts until it is closed. Only with the window open (not headless).</p>
 <table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
 <tr><td><code>generator</code></td><td>string</td><td></td><td>material_editor: a new procedural material with this generator</td></tr>
 <tr><td><code>keymap</code></td><td>patina \</td><td>blender</td><td></td><td>preferences: switch to this keymap (and its mouse navigation)</td></tr>
@@ -1332,7 +1344,7 @@
 <tr><td><code>preset</code></td><td>blender \</td><td>gltf \</td><td>unreal \</td><td>unity</td><td></td><td>export: the map layout to start with</td></tr>
 <tr><td><code>section</code></td><td>language \</td><td>http \</td><td>features \</td><td>pies \</td><td>undo</td><td></td><td>preferences: scrolled to this section</td></tr>
 <tr><td><code>what</code></td><td>all \</td><td>layer \</td><td>mask</td><td></td><td>export: all layers, only the selected layer, or its mask</td></tr>
-<tr><td><code>window</code> <i>(required)</i></td><td>export \</td><td>render \</td><td>texel_density \</td><td>symmetry \</td><td>high_poly \</td><td>bake_down \</td><td>new_texture_set \</td><td>texture_set \</td><td>blender \</td><td>preferences \</td><td>shortcuts \</td><td>macros \</td><td>retopology \</td><td>mesh_check \</td><td>export_model \</td><td>reduce \</td><td>batch \</td><td>transform \</td><td>collision \</td><td>lightmap \</td><td>material_editor \</td><td>layers \</td><td>properties \</td><td>materials \</td><td>brushes \</td><td>console \</td><td>history \</td><td>notes \</td><td>colors \</td><td>about \</td><td>help \</td><td>welcome \</td><td>pen_test \</td><td>face_sets \</td><td>tutorial</td><td></td><td>The window</td></tr>
+<tr><td><code>window</code> <i>(required)</i></td><td>export \</td><td>render \</td><td>texel_density \</td><td>symmetry \</td><td>high_poly \</td><td>bake_down \</td><td>new_texture_set \</td><td>texture_set \</td><td>blender \</td><td>preferences \</td><td>shortcuts \</td><td>macros \</td><td>retopology \</td><td>mesh_check \</td><td>export_model \</td><td>reduce \</td><td>batch \</td><td>transform \</td><td>collision \</td><td>lightmap \</td><td>material_editor \</td><td>layers \</td><td>properties \</td><td>materials \</td><td>brushes \</td><td>console \</td><td>history \</td><td>notes \</td><td>colors \</td><td>about \</td><td>help \</td><td>welcome \</td><td>pen_test \</td><td>face_sets \</td><td>tutorial \</td><td>uv_editor</td><td></td><td>The window</td></tr>
 </tbody></table>
 <h3 id="path-trace"><code>path_trace</code></h3>
 <p>(0.39) The Path traced view mode's settings, and how far its samples have got (set_view {mode: path_traced} shows it in the app's 3D view; render_view and render_image {path_traced} use the same settings).</p>

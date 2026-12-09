@@ -88,6 +88,20 @@ def layout(s):
     CROP_RIGHT_LOWER = rect(s, "window.Properties")
 
 
+def reveal(s, name, window="window.Properties", tries=60):
+    """(1.2.25) scroll a panel until the widget `name` is inside it (the Brush panel is long); its rect"""
+    for _ in range(tries):
+        w, r = rect(s, window), rect(s, name)
+        if r[1] >= w[1] + 24 and r[3] <= w[3] - 4:
+            return r
+        s.x.move((w[0] + w[2]) // 2, (w[1] + w[3]) // 2)
+        b = 5 if r[3] > w[3] - 4 else 4
+        s.x.button(b, True)
+        s.x.button(b, False)
+        time.sleep(0.12)
+    return rect(s, name)
+
+
 def uvxy(u, v):
     """a point of the 0..1 square in the default UV view"""
     side = 0.9 * min(UV[2] - UV[0], UV[3] - UV[1])
@@ -758,7 +772,7 @@ def run_0430(s):
     x = xs[0] + (xs[-1] - xs[0]) * 0.95  # (just inside the right-hand outline)
     view = tuple(int(v) for v in vp(0.22, 0.14) + vp(0.84, 0.86))
     for reach in ("screen", "surface"):
-        click(s, "btn.island.reach_" + reach)
+        click(s, "props.island_reach_" + reach)
         s("select_faces", mode="clear")
         s.x.move(*vp(x, row))
         time.sleep(0.3)
@@ -1186,7 +1200,7 @@ def run_041(s):
     s("set_tool", tool="paint")
     s("set_paint_material", id="", color=[0.85, 0.12, 0.08], roughness=0.4)
     s("set_brush", preset="basic_hard", size=46, hardness=0.85, flow=1, opacity=1, spacing=0.08,
-      projection="screen", lock_topology=False, lock_island=False)
+      projection="screen", keep_inside="none")
     s("set_camera", view="front", frame=True)
     s("set_camera", yaw=0.25, pitch=0.05)
     stroke = [[0.22, 0.40], [0.30, 0.41], [0.38, 0.42], [0.46, 0.43], [0.52, 0.44]]
@@ -1194,15 +1208,15 @@ def run_041(s):
     s.x.move(900, 900)
     s.shot("lock_topology_off", crop=CROP_VIEWPORT, scale=0.6, settle=1.0)
     s("undo")
-    s("set_brush", lock_topology=True)
+    s("set_brush", keep_inside="connected")
     s("paint_stroke", points=stroke)
     s.shot("lock_topology_on", crop=CROP_VIEWPORT, scale=0.6, settle=1.0)
     s("undo")
-    s("set_brush", lock_topology=False)
-    compose([(os.path.join(out, "lock_topology_off.png"), "No lock: the stroke runs over the eye"),
-             (os.path.join(out, "lock_topology_on.png"), "Topology lock: the eye is a separate piece and stays clean")],
+    s("set_brush", keep_inside="none")
+    compose([(os.path.join(out, "lock_topology_off.png"), "Anywhere: the stroke runs over the eye"),
+             (os.path.join(out, "lock_topology_on.png"), "Kept inside the part: the eye is a separate piece and stays clean")],
             os.path.join(out, "lock_topology.png"))
-    # island lock on a cube: every side is its own UV island
+    # kept inside the UV island on a cube: every side is its own UV island
     s("new_project", primitive="cube", resolution=2048)
     s("add_layer", type="paint", name="Paint")
     s("set_view", seams=True)
@@ -1213,18 +1227,14 @@ def run_041(s):
     s("paint_stroke", points=across)
     s.shot("lock_island_off", crop=CROP_VIEWPORT, scale=0.6, settle=1.0)
     s("undo")
-    s("set_brush", lock_island=True)
+    s("set_brush", keep_inside="island")
     s("paint_stroke", points=across)
     s.shot("lock_island_on", crop=CROP_VIEWPORT, scale=0.6, settle=1.0)
     s("undo")
-    compose([(os.path.join(out, "lock_island_off.png"), "No lock: the stroke crosses the seam"),
-             (os.path.join(out, "lock_island_on.png"), "Island lock: it stops at the edge of the island it started on")],
+    compose([(os.path.join(out, "lock_island_off.png"), "Anywhere: the stroke crosses the seam"),
+             (os.path.join(out, "lock_island_on.png"), "Kept inside the UV island: it stops at the edge of the island it started on")],
             os.path.join(out, "lock_island.png"))
-    s("set_brush", lock_island=True, lock_topology=True)
-    s.x.move(*center(s, "btn.lock_island"))
-    b = rect(s, "btn.lock_island")
-    s.shot("lock_bar", crop=(CROP_VIEWPORT[0], CROP_VIEWPORT[1], CROP_VIEWPORT[2], max(VIEW[1], b[3] + 40)), settle=1.0)
-    s("set_brush", lock_island=False, lock_topology=False)
+    s("set_brush", keep_inside="none")
     for n in ("lock_topology_off", "lock_topology_on", "lock_island_off", "lock_island_on"):
         os.remove(os.path.join(out, n + ".png"))
 
@@ -2219,3 +2229,75 @@ def run_1214(s):
             os.remove(os.path.join(s.out, n + ".png"))
         except OSError:
             pass
+
+
+def run_1225(s):
+    """Patina 1.2.25: aiming a fill by dragging (the faces preview the material mid-drag), the brush cursor with
+    Smoothing (the landing circle on a rope to the pointer), the material library's This model tab, and the Blender
+    layout's Paint workspace."""
+    print("1.2.25: fill drag, the Smoothing cursor, This model, the Blender layout")
+    s("new_project", primitive="cube", resolution=1024)
+    s("set_camera", view="front", frame=True)
+    s("set_view", mode="material", seams=False, wireframe=False)
+    layout(s)
+    s("add_layer", type="paint")
+    c = vp(0.5, 0.5)
+
+    # a fill being aimed: pressed in the middle of the face, dragged up and to the right, held
+    s("set_paint_material", id="patina_breton_stripes", mapping="uv", rotation=0, scale=4)
+    s("set_tool", tool="fill", fill_mode="face")
+    s.x.move(*c)
+    s.settle(4)
+    s.x.button(1, True)
+    s.x.pause(0.15)
+    for i in range(1, 11):
+        s.x.move(c[0] + 11 * i, c[1] - 6 * i)
+        s.x.pause(0.05, 1)
+    s.shot("fill_drag", crop=(c[0] - 150, c[1] - 150, c[0] + 290, c[1] + 150), settle=0.8)
+    s.x.button(1, False)
+    s.settle(4)
+
+    # the Smoothing cursor mid-stroke: the paint lands 90 px behind the pointer
+    s("set_paint_material", id="", color=[0.85, 0.3, 0.1])
+    s("set_tool", tool="paint")
+    s("set_brush", size=36, lazy_radius=90)
+    a = (c[0] - 150, c[1] + 60)
+    s.x.move(*a)
+    s.settle(4)
+    s.x.button(1, True)
+    s.x.pause(0.15)
+    for i in range(1, 25):
+        s.x.move(a[0] + 12 * i, a[1] - 2 * i)
+        s.x.pause(0.04, 1)
+    s.shot("smoothing_cursor", crop=(a[0] - 40, a[1] - 140, a[0] + 340, a[1] + 80), settle=0.5)
+    s.x.button(1, False)
+    s.settle(4)
+    s("set_brush", lazy_radius=0)
+
+    # a few setups painted, then the This model tab
+    stroke = [[0.3 + i / 40.0, 0.3] for i in range(13)]
+    for i, m in enumerate(({"id": "patina_iron_raw", "mapping": "triplanar", "scale": 1, "rotation": 0},
+                           {"id": "patina_gingham_red", "mapping": "uv", "scale": 6, "rotation": 45},
+                           {"id": "patina_wood_oak", "mapping": "triplanar", "scale": 2, "rotation": 90},
+                           {"id": "patina_breton_stripes", "mapping": "uv", "scale": 8, "rotation": 30})):
+        s("set_paint_material", **m)
+        s("paint_stroke", points=[[x, y + 0.08 * i] for x, y in stroke], brush={"size": 40})
+    reveal(s, "materials.tab:model", window="window.Materials")
+    click(s, "materials.tab:model")
+    s.x.move(*vp(0.9, 0.9))
+    s.shot("this_model_tab", crop=CROP_BOTTOM, settle=1.0)
+    click(s, "materials.tab:materials")
+
+    # the Blender layout on Suzanne, Paint workspace
+    build_suzanne(s)
+    s("layout", mode="blender", step="paint")
+    s.settle(10)
+    s.x.move(*vp(0.62, 0.55))
+    s.shot("blender_layout", scale=0.6, settle=1.0)
+    s("layout", mode="full")
+    s.settle(6)
+    # the brush panel as it is now (Properties in the Full layout: the presets at the top)
+    layout(s)
+    panel(s, "properties")
+    s.x.move(*vp(0.5, 0.9))
+    s.shot("properties_panel", crop=CROP_RIGHT_LOWER, settle=1.0)

@@ -10,6 +10,7 @@
 #include "core/UVOps.h"
 #include "ui/App.h"
 #include "ui/Theme.h"
+#include "ui/Theme.h"
 
 namespace patina {
 
@@ -152,7 +153,8 @@ std::vector<uint32_t> App::uvSelectedLoops() {
       if (uvLoopSel[l]) out.push_back(l);
     return out;
   }
-  return uv::loopsOfFaces(d.mesh, d.selectedFaces());
+  auto faces = d.selectedFaces();
+  return faces.empty() ? std::vector<uint32_t>{} : uv::loopsOfFaces(d.mesh, faces);
 }
 
 // selects the loops forming one UV vertex (same mesh vertex, same UV position)
@@ -177,7 +179,9 @@ void App::commitUVTransform() {
   Document& d = engine.doc;
   std::vector<vec2> result = uvXform.preview;
   d.gpu.updateUVs(d.mesh);  // GPU must hold the old layout for reprojection
-  const char* label = uvXform.kind == 'r' ? "Rotate UVs" : uvXform.kind == 's' ? "Scale UVs" : "Move UVs";
+  const char* label = (uvXform.kind == 'r' || (uvXform.kind == 'h' && uvXform.gizmoHandle == 8)) ? "Rotate UVs"
+                    : (uvXform.kind == 's' || uvXform.kind == 'h')                                ? "Scale UVs"
+                                                                                                  : "Move UVs";
   d.applyUVs(result, reprojectOnUVEdit, label);
   uvXform = UVTransformState();
 }
@@ -394,6 +398,15 @@ void App::uvOpsMenu(UVMenuFrom from) {
     if (ImGui::MenuItem(L_("Move"), "G", false, any)) startTransform(*this, 'g', uvMenuUV, false);
     if (ImGui::MenuItem(L_("Rotate"), "R", false, any)) startTransform(*this, 'r', uvMenuUV, false);
     if (ImGui::MenuItem(L_("Scale"), "S", false, any)) startTransform(*this, 's', uvMenuUV, false);
+    ImGui::Separator();
+  }
+
+  if (!context) {
+    if (ImGui::MenuItem(L_("Open UV Layout Toolkit"))) {
+      if (guidedOn()) setGuidedStep(GuidedStep::UVs);
+      else if (blenderOn()) setBlenderStep(GuidedStep::UVs), blui.props = PropsTab::Step;
+      else focusWindowNext = "UV Toolkit";
+    }
     ImGui::Separator();
   }
 
@@ -715,6 +728,42 @@ void App::selectOtherHalf() {
             : std::string(T_("No other half: the selection's mirror image across X is already selected, or the model has none there")));
 }
 
+static void startGizmoHandleTransform(App& app, int handle, const Rect2& bounds, vec2 mouseUV) {
+  Document& d = app.engine.doc;
+  auto sel = app.uvSelectedLoops();
+  if (sel.empty()) return;
+  bool pinned = false;
+  auto loops = transformLoops(app, sel, &pinned);
+  if (loops.empty()) {
+    app.uvToast(T_("This island is pinned. Press Alt+P, or Unpin in the UV Toolkit, to move it."));
+    return;
+  }
+  if (pinned) app.uvToast(T_("Pinned islands in the selection stay where they are"));
+  UVTransformState& x = app.uvXform;
+  x = UVTransformState();
+  x.active = true;
+  x.kind = 'h';
+  x.gizmoHandle = handle;
+  x.startBounds = bounds;
+  x.dragMove = true;
+  x.startMouseUV = mouseUV;
+  x.loops = std::move(loops);
+  x.original = d.mesh.loopUV;
+  x.preview = x.original;
+  const vec2 lo = bounds.lo, hi = bounds.hi, mid = bounds.center();
+  switch (handle) {
+    case 0: x.pivot = vec2(hi.x, hi.y); break;  // bottom-left -> anchor top-right
+    case 1: x.pivot = vec2(lo.x, hi.y); break;  // bottom-right -> anchor top-left
+    case 2: x.pivot = vec2(lo.x, lo.y); break;  // top-right -> anchor bottom-left
+    case 3: x.pivot = vec2(hi.x, lo.y); break;  // top-left -> anchor bottom-right
+    case 4: x.pivot = vec2(mid.x, hi.y); break; // bottom-mid -> anchor top-mid
+    case 5: x.pivot = vec2(lo.x, mid.y); break; // right-mid -> anchor left-mid
+    case 6: x.pivot = vec2(mid.x, lo.y); break; // top-mid -> anchor bottom-mid
+    case 7: x.pivot = vec2(hi.x, mid.y); break; // left-mid -> anchor right-mid
+    default: x.pivot = mid; break;              // rotation -> center
+  }
+}
+
 static void updateTransformPreview(App& app, vec2 mouseUV, bool snap) {
   UVTransformState& x = app.uvXform;
   Document& d = app.engine.doc;
@@ -724,15 +773,58 @@ static void updateTransformPreview(App& app, vec2 mouseUV, bool snap) {
     vec2 delta = mouseUV - x.startMouseUV;
     if (snap) delta = glm::round(delta * 64.f) / 64.f;
     uv::translate(tmp, x.loops, delta);
-  } else if (x.kind == 'r') {
+    x.liveValueA = delta.x, x.liveValueB = delta.y;
+  } else if (x.kind == 'r' || (x.kind == 'h' && x.gizmoHandle == 8)) {
     vec2 a = x.startMouseUV - x.pivot, b = mouseUV - x.pivot;
     float ang = std::atan2(b.y, b.x) - std::atan2(a.y, a.x);
     if (snap) ang = glm::radians(std::round(glm::degrees(ang) / 15.f) * 15.f);
     uv::rotate(tmp, x.loops, ang, x.pivot);
+    x.liveValueA = glm::degrees(ang);
+  } else if (x.kind == 'h') {
+    const vec2 lo = x.startBounds.lo, hi = x.startBounds.hi;
+    float sx = 1.f, sy = 1.f;
+    const bool freeAspect = ImGui::GetIO().KeyShift;
+    auto safeRatio = [](float num, float den) {
+      if (std::abs(den) < 1e-5f) return 1.f;
+      float r = num / den;
+      if (std::abs(r) < 0.02f) r = (r < 0.f ? -0.02f : 0.02f);
+      return std::clamp(r, -20.f, 20.f);
+    };
+    if (x.gizmoHandle >= 0 && x.gizmoHandle <= 3) {
+      const vec2 corner = x.gizmoHandle == 0 ? vec2(lo.x, lo.y)
+                        : x.gizmoHandle == 1 ? vec2(hi.x, lo.y)
+                        : x.gizmoHandle == 2 ? vec2(hi.x, hi.y)
+                                             : vec2(lo.x, hi.y);
+      const vec2 d0 = corner - x.pivot, d1 = mouseUV - x.pivot;
+      if (freeAspect) {
+        sx = safeRatio(d1.x, d0.x);
+        sy = safeRatio(d1.y, d0.y);
+      } else {
+        float denom = std::max(glm::dot(d0, d0), 1e-8f);
+        float s = glm::dot(d1, d0) / denom;
+        if (std::abs(s) < 0.02f) s = (s < 0.f ? -0.02f : 0.02f);
+        sx = sy = std::clamp(s, -20.f, 20.f);
+      }
+    } else if (x.gizmoHandle == 4 || x.gizmoHandle == 6) {
+      float y0 = (x.gizmoHandle == 4 ? lo.y : hi.y) - x.pivot.y;
+      sy = safeRatio(mouseUV.y - x.pivot.y, y0);
+    } else if (x.gizmoHandle == 5 || x.gizmoHandle == 7) {
+      float x0 = (x.gizmoHandle == 5 ? hi.x : lo.x) - x.pivot.x;
+      sx = safeRatio(mouseUV.x - x.pivot.x, x0);
+    }
+    if (snap) {
+      sx = std::round(sx * 20.f) / 20.f;
+      sy = std::round(sy * 20.f) / 20.f;
+      if (std::abs(sx) < 0.05f) sx = 0.05f;
+      if (std::abs(sy) < 0.05f) sy = 0.05f;
+    }
+    uv::scale(tmp, x.loops, vec2(sx, sy), x.pivot);
+    x.liveValueA = sx, x.liveValueB = sy;
   } else {
     float s = glm::length(mouseUV - x.pivot) / std::max(glm::length(x.startMouseUV - x.pivot), 1e-5f);
     if (snap) s = std::round(s * 10.f) / 10.f;
     uv::scale(tmp, x.loops, vec2(s), x.pivot);
+    x.liveValueA = x.liveValueB = s;
   }
   x.preview = tmp.loopUV;
   // show it live (texture tiles: the texture coordinates follow too)
@@ -757,12 +849,25 @@ void App::drawUVEditor() {
   if (uvLoopSel.size() != d.mesh.loopUV.size()) uvLoopSel.assign(d.mesh.loopUV.size(), 0);
   bool vertMode = uvSelectMode == UVSelectMode::Vertex;
 
-  // ---- toolbar
-  ImGui::SetCursorPos(ImGui::GetCursorPos() + ImVec2(6, 4));
+  // ---- toolbar (compact studio header bar with bottom hairline border and guaranteed in-bounds close button)
+  const ui::Theme& th = ui::theme();
+  const float fh = ImGui::GetFrameHeight();
+  const float barPadY = std::round(4.f * uiScale);
+  const float barH = fh + barPadY * 2.f;
+  const ImVec2 barScreenPos = ImGui::GetCursorScreenPos();
+  const float winW = ImGui::GetWindowWidth();
+  {
+    ImDrawList* hdl = ImGui::GetWindowDrawList();
+    hdl->AddRectFilled(barScreenPos, ImVec2(barScreenPos.x + winW, barScreenPos.y + barH), ui::themeColor(th.menuBar));
+    hdl->AddLine(ImVec2(barScreenPos.x, barScreenPos.y + barH - 1.f),
+                 ImVec2(barScreenPos.x + winW, barScreenPos.y + barH - 1.f), ui::themeColor(th.border, 0.85f));
+  }
+  const float barCursorY = ImGui::GetCursorPosY();
+  ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPosX() + std::round(6.f * uiScale), barCursorY + barPadY));
   const TileLayout& tl = d.mesh.tiles;
   if (tl.active()) {
     engine.uvOptions.tile = std::clamp(engine.uvOptions.tile, 0, tl.count() - 1);
-    ImGui::SetNextItemWidth(110 * uiScale);
+    ImGui::SetNextItemWidth(std::clamp(winW * 0.18f, 74.f * uiScale, 110.f * uiScale));
     if (ImGui::BeginCombo("##tile", tl.tiles[engine.uvOptions.tile].name.c_str())) {
       for (int t = 0; t < tl.count(); ++t)
         if (ImGui::Selectable(tl.tiles[t].name.c_str(), t == engine.uvOptions.tile)) {
@@ -776,10 +881,9 @@ void App::drawUVEditor() {
     if (ImGui::IsItemHovered())
       ImGui::SetTooltip("%s", (tl.mode & TileByUdim) ? T_("UDIM tile shown (each tile is its own texture)")
                                                      : T_("Texture set shown: one per material slot, each with its own 0-1 space"));
-    ImGui::SameLine();
+    ImGui::SameLine(0, std::round(4.f * uiScale));
   }
   g_uvTile = tl.active() ? engine.uvOptions.tile : -1;
-  const float fh = ImGui::GetFrameHeight();
   // (0.36) icons: Edit UVs / Paint, the selection mode, then the UV tools
   int mode = (int)uvMode;
   if (iconButton("uv.mode_edit", "uv_edit", T_("Edit UVs"), mode == 0 ? ui::IconState::Chosen : ui::IconState::Normal, fh,
@@ -791,15 +895,18 @@ void App::drawUVEditor() {
     cancelUVTransform();
     uvMode = (UVMode)mode;
   }
-  ImGui::SameLine();
-  ImGui::SetNextItemWidth(130 * uiScale);
+  ImGui::SameLine(0, std::round(4.f * uiScale));
+  const float closeReserve = uvEditorClosable ? (fh + 10.f * uiScale) : 6.f * uiScale;
+  const float editIconsW = (uvMode == UVMode::Edit) ? (7.f * (fh + 2.f) + 10.f * uiScale) : 0.f;
+  const float srcAvail = winW - ImGui::GetCursorPosX() - editIconsW - closeReserve;
+  ImGui::SetNextItemWidth(std::clamp(srcAvail, 68.f * uiScale, 128.f * uiScale));
   const char* uvSources[IM_ARRAYSIZE(kUVSources)];
   for (int i = 0; i < IM_ARRAYSIZE(kUVSources); ++i) uvSources[i] = T_(kUVSources[i]);
   ImGui::Combo("##src", &uvTextureSource, uvSources,
                IM_ARRAYSIZE(kUVSources) - (engine.features.on("more_channels") ? 0 : 4));
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T_("What the UV editor shows under the UVs"));
   if (uvMode == UVMode::Edit) {
-    ImGui::SameLine();
+    ImGui::SameLine(0, std::round(4.f * uiScale));
     // (the order of the select modes as in Blender: vertices, faces, islands)
     static const struct { UVSelectMode m; const char *id, *icon, *name, *tip; } kSel[] = {
         {UVSelectMode::Vertex, "uv.sel_vertex", "sel_vertex", N_("Vertices"), N_("Select single UV vertices")},
@@ -875,9 +982,34 @@ void App::drawUVEditor() {
       ImGui::Checkbox(L_("Show tiling"), &engine.uvOptions.tiling);
       ImGui::SliderFloat(L_("Texture dim"), &engine.uvOptions.dim, 0.2f, 1.f);
       ImGui::Checkbox(L_("Show pins and mirrored halves"), &uvShowIslandMarks);
+      ImGui::Checkbox(L_("Show handles round the selection"), &uvShowGizmo);
       ImGui::EndPopup();
     }
   }
+
+  // (1.2.24) kept beside the 3D view on the Paint step: a small close button pinned inside the top right corner
+  if (uvEditorClosable) {
+    const float bs = std::round(fh * 0.84f);
+    ImGui::SetCursorPos(ImVec2(std::max(4.f, winW - bs - std::round(5.f * uiScale)),
+                               barCursorY + std::round((barH - bs) * 0.5f)));
+    if (ImGui::InvisibleButton("##uv_close", ImVec2(bs, bs))) {
+      cancelUVTransform();
+      uvBesideView = false;
+    }
+    const bool hot = ImGui::IsItemHovered();
+    ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax(), c = (a + b) * 0.5f;
+    ImDrawList* bl = ImGui::GetWindowDrawList();
+    bl->AddRectFilled(a, b, hot ? ImGui::GetColorU32(ImGuiCol_ButtonHovered) : ui::themeColor(th.menuBar, 0.92f), 3.f);
+    const float r = bs * 0.22f;
+    const ImU32 col = ImGui::GetColorU32(hot ? ImGuiCol_Text : ImGuiCol_TextDisabled);
+    bl->AddLine(c - ImVec2(r, r), c + ImVec2(r, r), col, 1.5f * uiScale);
+    bl->AddLine(c + ImVec2(-r, r), c + ImVec2(r, -r), col, 1.5f * uiScale);
+    engine.uiRects["uv.close"] = {a.x, a.y, b.x - a.x, b.y - a.y};
+    if (hot) ImGui::SetTooltip("%s", T_("Close the UV editor while painting (the UVs step, or UV > Keep the UV Editor While Painting, brings it back)"));
+  } else {
+    engine.uiRects.erase("uv.close");
+  }
+  ImGui::SetCursorPos(ImVec2(0.f, barCursorY + barH));
 
   // ---- frame & render
   ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -977,12 +1109,62 @@ void App::drawUVEditor() {
   }
   if (hovered && ImGui::IsKeyPressed(ImGuiKey_Home)) uvViewCenter = vec2(0.5f), uvViewZoom = 0.9f;
 
-  // ---- edit mode
+  // ---- edit mode + interactive 2D bounding-box transform gizmo
   static bool boxSelecting = false;
   static ImVec2 boxStart;
   bool snap = io.KeyCtrl;
   bool wasTransforming = uvXform.active;
   const float dragPx = 4.f * uiScale;
+
+  // Compute current selection UV bounds and 9 screen-space gizmo handles (4 corners, 4 edge midpoints, 1 top rotation)
+  Rect2 selBounds;
+  int hoveredGizmoHandle = -1;
+  ImVec2 gizmoScreenPts[9]{};
+  bool gizmoVisible = false;
+  if (uvMode == UVMode::Edit && uvShowGizmo && d.hasMesh()) {
+    auto curSel = uvSelectedLoops();
+    if (!curSel.empty()) {
+      Mesh tmpB;
+      tmpB.loopUV = uvXform.active ? uvXform.preview : d.mesh.loopUV;
+      selBounds = uv::boundsOfLoops(tmpB, curSel);
+      if (selBounds.valid() && (selBounds.size().x > 1e-5f || selBounds.size().y > 1e-5f)) {
+        const ImVec2 sLo = fr.toScreen(selBounds.lo);  // bottom-left in UV -> (left, bottom) on screen
+        const ImVec2 sHi = fr.toScreen(selBounds.hi);  // top-right in UV -> (right, top) on screen
+        const float bwPx = std::abs(sHi.x - sLo.x), bhPx = std::abs(sLo.y - sHi.y);
+        if (bwPx >= 10.f * uiScale || bhPx >= 10.f * uiScale) {
+          gizmoVisible = true;
+          const ImVec2 sMid((sLo.x + sHi.x) * 0.5f, (sLo.y + sHi.y) * 0.5f);
+          gizmoScreenPts[0] = ImVec2(sLo.x, sLo.y);  // bottom-left
+          gizmoScreenPts[1] = ImVec2(sHi.x, sLo.y);  // bottom-right
+          gizmoScreenPts[2] = ImVec2(sHi.x, sHi.y);  // top-right
+          gizmoScreenPts[3] = ImVec2(sLo.x, sHi.y);  // top-left
+          gizmoScreenPts[4] = ImVec2(sMid.x, sLo.y); // bottom-mid
+          gizmoScreenPts[5] = ImVec2(sHi.x, sMid.y); // right-mid
+          gizmoScreenPts[6] = ImVec2(sMid.x, sHi.y); // top-mid
+          gizmoScreenPts[7] = ImVec2(sLo.x, sMid.y); // left-mid
+          gizmoScreenPts[8] = ImVec2(sMid.x, sHi.y - 24.f * uiScale);  // top rotation lollipop
+          if (hovered && !uvXform.active && !boxSelecting && !io.KeyShift && !io.KeyCtrl && !io.KeyAlt) {
+            float bestD2 = (8.5f * uiScale) * (8.5f * uiScale);
+            for (int h = 8; h >= 0; --h) {
+              if ((h >= 4 && h <= 7) && (bwPx < 30.f * uiScale || bhPx < 30.f * uiScale)) continue;
+              float dx = io.MousePos.x - gizmoScreenPts[h].x, dy = io.MousePos.y - gizmoScreenPts[h].y;
+              float d2 = dx * dx + dy * dy;
+              if (d2 <= bestD2) bestD2 = d2, hoveredGizmoHandle = h;
+            }
+          }
+        }
+      }
+    }
+  }
+  if (hoveredGizmoHandle >= 0 || (uvXform.active && uvXform.kind == 'h')) {
+    int h = uvXform.active ? uvXform.gizmoHandle : hoveredGizmoHandle;
+    if (h == 0 || h == 2) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNESW);
+    else if (h == 1 || h == 3) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNWSE);
+    else if (h == 4 || h == 6) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+    else if (h == 5 || h == 7) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+    else if (h == 8) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+  }
+
   if (uvMode == UVMode::Edit && d.hasMesh()) {
     if (uvXform.active) {
       updateTransformPreview(*this, mouseUV, snap);
@@ -991,11 +1173,22 @@ void App::drawUVEditor() {
       if (confirm) commitUVTransform();
       else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsKeyPressed(ImGuiKey_Escape)) cancelUVTransform();
       if (uvXform.active) {
-        const char* names = uvXform.kind == 'g' ? T_("Move") : uvXform.kind == 'r' ? T_("Rotate") : T_("Scale");
-        std::string buf = F_("%s  (click/Enter confirm, RMB/Esc cancel, Ctrl snap)", names);
-        dl->AddText(ImVec2(fr.origin.x + 10, fr.origin.y + 10), IM_COL32(255, 210, 140, 255), buf.c_str());
+        std::string buf;
+        if (uvXform.kind == 'r' || (uvXform.kind == 'h' && uvXform.gizmoHandle == 8))
+          buf = F_("Turn  %+.1f°   (Ctrl: steps of 15°  ·  right-click or Esc: cancel)", uvXform.liveValueA);
+        else if (uvXform.kind == 's' || uvXform.kind == 'h')
+          buf = F_("Scale  %.0f%% × %.0f%%   (Shift: free aspect · Ctrl: 5%% snap)", uvXform.liveValueA * 100.f, uvXform.liveValueB * 100.f);
+        else
+          buf = F_("Move  %+.3f, %+.3f   (Ctrl: snap to the grid  ·  right-click or Esc: cancel)", uvXform.liveValueA, uvXform.liveValueB);
+        ImVec2 bts = ImGui::CalcTextSize(buf.c_str());
+        ImVec2 hp(fr.origin.x + 10.f * uiScale, fr.origin.y + 8.f * uiScale);
+        dl->AddRectFilled(hp - ImVec2(7.f * uiScale, 3.5f * uiScale), hp + bts + ImVec2(7.f * uiScale, 3.5f * uiScale),
+                          ui::themeColor(th.plate, 0.90f), 4.f * uiScale);
+        dl->AddRect(hp - ImVec2(7.f * uiScale, 3.5f * uiScale), hp + bts + ImVec2(7.f * uiScale, 3.5f * uiScale),
+                    ui::themeColor(th.accent, 0.85f), 4.f * uiScale);
+        dl->AddText(hp, ui::themeColor(th.accentLight), buf.c_str());
         ImVec2 pv = fr.toScreen(uvXform.pivot);
-        dl->AddCircle(pv, 5, IM_COL32(255, 210, 140, 255));
+        dl->AddCircle(pv, 5.f * uiScale, ui::themeColor(th.accent), 16, 1.8f);
       }
     } else if (hovered) {
       // letters typed into a text field (the command palette, a layer name) are not UV shortcuts
@@ -1022,44 +1215,48 @@ void App::drawUVEditor() {
         std::fill(d.faceSelection.begin(), d.faceSelection.end(), 0);
         d.updateSelectionFlags();
       }
-      // left button: select at once, or wait to see whether it becomes a drag (a click on a
-      // selected island only moves it once the mouse travels a few pixels)
+      // left button: grab a 2D gizmo handle directly, or select/move islands
       if (!io.KeyAlt && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-        uvPress = UVPress();
-        uvPress.pos = io.MousePos;
-        uvPress.uv = mouseUV;
-        uvPress.shift = io.KeyShift;
-        uvPress.ctrl = io.KeyCtrl;
-        bool plain = !io.KeyShift && !io.KeyCtrl;
-        if (vertMode) {
-          int l = loopNear(d.mesh, fr, io.MousePos, 8.f * uiScale);
-          uvPress.loop = l;
-          if (l >= 0 && uvLoopSel[l] && plain) {
-            uvPress.down = true;  // drag moves the selection, a click selects only this vertex
-          } else if (l >= 0) {
-            if (plain) std::fill(uvLoopSel.begin(), uvLoopSel.end(), 0);
-            // Shift+click on a selected vertex deselects it (as in Blender); Ctrl+click always does
-            bool off = io.KeyCtrl || (io.KeyShift && uvLoopSel[l]);
-            selectUVVertex(*this, (uint32_t)l, !off);
-            uvPress.down = plain;  // and a drag right away moves it
-          } else {
-            boxSelecting = true;
-            boxStart = io.MousePos;
-          }
+        if (hoveredGizmoHandle >= 0) {
+          uvPress = UVPress();
+          startGizmoHandleTransform(*this, hoveredGizmoHandle, selBounds, mouseUV);
         } else {
-          int f = faceAtUV(d.mesh, mouseUV);
-          uvPress.face = f;
-          bool onSelected = f >= 0 && f < (int)d.faceSelection.size() && d.faceSelection[f];
-          if (onSelected && plain) {
-            uvPress.down = true;
-          } else if (f >= 0) {
-            // Shift+click on a selected face (island) deselects it, as in Blender
-            applyFaceSelectionClick((uint32_t)f, io.KeyShift, io.KeyCtrl || (io.KeyShift && onSelected));
-            uvPress.down = plain;
-            uvPress.face = -1;  // already selected: a release without a drag does nothing more
+          uvPress = UVPress();
+          uvPress.pos = io.MousePos;
+          uvPress.uv = mouseUV;
+          uvPress.shift = io.KeyShift;
+          uvPress.ctrl = io.KeyCtrl;
+          bool plain = !io.KeyShift && !io.KeyCtrl;
+          if (vertMode) {
+            int l = loopNear(d.mesh, fr, io.MousePos, 8.f * uiScale);
+            uvPress.loop = l;
+            if (l >= 0 && uvLoopSel[l] && plain) {
+              uvPress.down = true;  // drag moves the selection, a click selects only this vertex
+            } else if (l >= 0) {
+              if (plain) std::fill(uvLoopSel.begin(), uvLoopSel.end(), 0);
+              // Shift+click on a selected vertex deselects it (as in Blender); Ctrl+click always does
+              bool off = io.KeyCtrl || (io.KeyShift && uvLoopSel[l]);
+              selectUVVertex(*this, (uint32_t)l, !off);
+              uvPress.down = plain;  // and a drag right away moves it
+            } else {
+              boxSelecting = true;
+              boxStart = io.MousePos;
+            }
           } else {
-            boxSelecting = true;
-            boxStart = io.MousePos;
+            int f = faceAtUV(d.mesh, mouseUV);
+            uvPress.face = f;
+            bool onSelected = f >= 0 && f < (int)d.faceSelection.size() && d.faceSelection[f];
+            if (onSelected && plain) {
+              uvPress.down = true;
+            } else if (f >= 0) {
+              // Shift+click on a selected face (island) deselects it, as in Blender
+              applyFaceSelectionClick((uint32_t)f, io.KeyShift, io.KeyCtrl || (io.KeyShift && onSelected));
+              uvPress.down = plain;
+              uvPress.face = -1;  // already selected: a release without a drag does nothing more
+            } else {
+              boxSelecting = true;
+              boxStart = io.MousePos;
+            }
           }
         }
       }
@@ -1185,6 +1382,47 @@ void App::drawUVEditor() {
       }
     }
   }
+  // ---- Draw 2D Bounding-Box Transform Gizmo over the UV selection
+  if (gizmoVisible && !boxSelecting) {
+    dl->PushClipRect(fr.origin, fr.origin + avail, true);
+    const ImVec2 bMin(std::min(gizmoScreenPts[0].x, gizmoScreenPts[2].x),
+                      std::min(gizmoScreenPts[0].y, gizmoScreenPts[2].y));
+    const ImVec2 bMax(std::max(gizmoScreenPts[0].x, gizmoScreenPts[2].x),
+                      std::max(gizmoScreenPts[0].y, gizmoScreenPts[2].y));
+    const ImU32 accentCol = ui::themeColor(th.accent, 0.92f);
+    const ImU32 shadowCol = IM_COL32(10, 12, 16, 210);
+    // Selection bounding frame + subtle pivot cross
+    dl->AddRect(bMin - ImVec2(0.5f, 0.5f), bMax + ImVec2(0.5f, 0.5f), shadowCol, 0.f, 0, 2.6f);
+    dl->AddRect(bMin, bMax, accentCol, 0.f, 0, 1.4f);
+    const ImVec2 bCenter((bMin.x + bMax.x) * 0.5f, (bMin.y + bMax.y) * 0.5f);
+    const float cr = 4.5f * uiScale;
+    dl->AddLine(ImVec2(bCenter.x - cr, bCenter.y), ImVec2(bCenter.x + cr, bCenter.y), accentCol, 1.2f);
+    dl->AddLine(ImVec2(bCenter.x, bCenter.y - cr), ImVec2(bCenter.x, bCenter.y + cr), accentCol, 1.2f);
+
+    // Rotation stem + top lollipop handle
+    dl->AddLine(gizmoScreenPts[6], gizmoScreenPts[8], shadowCol, 2.8f);
+    dl->AddLine(gizmoScreenPts[6], gizmoScreenPts[8], accentCol, 1.5f);
+    const bool rotHot = hoveredGizmoHandle == 8 || (uvXform.active && uvXform.kind == 'h' && uvXform.gizmoHandle == 8);
+    const float rotR = (rotHot ? 6.2f : 5.0f) * uiScale;
+    dl->AddCircleFilled(gizmoScreenPts[8], rotR + 1.2f, shadowCol, 18);
+    dl->AddCircleFilled(gizmoScreenPts[8], rotR, rotHot ? IM_COL32(255, 255, 255, 255) : accentCol, 18);
+    dl->AddCircle(gizmoScreenPts[8], rotR, IM_COL32(255, 255, 255, 235), 18, 1.3f);
+
+    // 4 Corner scale handles + 4 Edge midpoint stretch handles
+    const float bwPx = bMax.x - bMin.x, bhPx = bMax.y - bMin.y;
+    for (int h = 0; h < 8; ++h) {
+      if (h >= 4 && (bwPx < 30.f * uiScale || bhPx < 30.f * uiScale)) continue;
+      const bool hot = hoveredGizmoHandle == h || (uvXform.active && uvXform.kind == 'h' && uvXform.gizmoHandle == h);
+      const float hs = ((h < 4 ? 4.4f : 3.5f) + (hot ? 1.3f : 0.f)) * uiScale;
+      const ImVec2 p = gizmoScreenPts[h];
+      dl->AddRectFilled(p - ImVec2(hs + 1.f, hs + 1.f), p + ImVec2(hs + 1.f, hs + 1.f), shadowCol, 1.5f);
+      dl->AddRectFilled(p - ImVec2(hs, hs), p + ImVec2(hs, hs),
+                        hot ? ui::themeColor(th.accentLight) : IM_COL32(244, 247, 252, 245), 1.5f);
+      dl->AddRect(p - ImVec2(hs, hs), p + ImVec2(hs, hs), accentCol, 1.5f, 0, 1.4f);
+    }
+    dl->PopClipRect();
+  }
+
   // ---- UV vertex overlay
   if (uvMode == UVMode::Edit && vertMode && d.hasMesh()) {
     const std::vector<vec2>& uvs = uvXform.active ? uvXform.preview : d.mesh.loopUV;
@@ -1249,11 +1487,15 @@ void App::drawUVEditor() {
     if (hovered) {
       float r = P.brush.size * 0.5f;
       ImU32 col = clone ? IM_COL32(120, 255, 160, 220) : IM_COL32(255, 255, 255, 220);
+      // (1.2.25) with Smoothing, where the paint lands (a stroke here is in UV space: its points are texture UVs)
+      ImVec2 tipAt = io.MousePos;
+      if (P.active() && P.strokeInUV()) tipAt = fr.toScreen(g_uvTile >= 0 ? tl.fromAtlas(P.paintPos()) : P.paintPos());
+      drawSmoothing(dl, tipAt, io.MousePos, col);
       if (engine.features.on("tip_cursor")) {
-        drawTipCursor(dl, io.MousePos, r, col, P.brush.opacity);  // (1.2.13) the tip's outline and its falloff (Viewport3D.cpp)
+        drawTipCursor(dl, tipAt, r, col, P.brush.opacity);  // (1.2.13) the tip's outline and its falloff (Viewport3D.cpp)
       } else {
-        dl->AddCircle(io.MousePos, r, IM_COL32(0, 0, 0, 160), 48, 3.f);
-        dl->AddCircle(io.MousePos, r, col, 48, 1.5f);
+        dl->AddCircle(tipAt, r, IM_COL32(0, 0, 0, 160), 48, 3.f);
+        dl->AddCircle(tipAt, r, col, 48, 1.5f);
       }
       if (ImGui::IsKeyPressed(ImGuiKey_LeftBracket)) P.brush.size = std::max(1.f, P.brush.size / 1.15f);
       if (ImGui::IsKeyPressed(ImGuiKey_RightBracket)) P.brush.size = std::min(2000.f, P.brush.size * 1.15f);
@@ -1283,14 +1525,23 @@ void App::drawUVEditor() {
       islText = F_("island %d: %d faces%s%s%s", hoverIsland, in.faces, in.pinned ? T_(", pinned") : "",
                    in.copies ? T_(", other half stacked on it") : "", in.isCopy ? T_(", mirrored half (follows the other)") : "");
     }
-    std::string buf = hovered ? F_("%u islands  |  %s  |  u %.3f  v %.3f", d.mesh.islandCount, selText.c_str(), mouseUV.x, mouseUV.y)
-                              : F_("%u islands  |  %s", d.mesh.islandCount, selText.c_str());
-    ImVec2 p(fr.origin.x + 8, fr.origin.y + avail.y - ImGui::GetTextLineHeight() - 6);
-    dl->AddText(p, IM_COL32(200, 200, 200, 220), buf.c_str());
-    float wy = p.y;
+    std::string buf = hovered ? F_("%u islands  ·  %s  ·  u %.3f  v %.3f", d.mesh.islandCount, selText.c_str(), mouseUV.x, mouseUV.y)
+                              : F_("%u islands  ·  %s", d.mesh.islandCount, selText.c_str());
+    ImVec2 bts = ImGui::CalcTextSize(buf.c_str());
+    ImVec2 p(fr.origin.x + 10.f * uiScale, fr.origin.y + avail.y - bts.y - 8.f * uiScale);
+    dl->AddRectFilled(p - ImVec2(6.f * uiScale, 3.f * uiScale), p + bts + ImVec2(6.f * uiScale, 3.f * uiScale),
+                      ui::themeColor(th.plate, 0.84f), 4.f * uiScale);
+    dl->AddRect(p - ImVec2(6.f * uiScale, 3.f * uiScale), p + bts + ImVec2(6.f * uiScale, 3.f * uiScale),
+                ui::themeColor(th.border, 0.7f), 4.f * uiScale);
+    dl->AddText(p, ui::themeColor(th.text, 0.9f), buf.c_str());
+    float wy = p.y - 4.f * uiScale;
     if (!islText.empty()) {  // the island under the cursor
-      wy -= ImGui::GetTextLineHeight() + 4;
-      dl->AddText(ImVec2(p.x, wy), IM_COL32(170, 210, 255, 230), islText.c_str());
+      ImVec2 its = ImGui::CalcTextSize(islText.c_str());
+      wy -= its.y + 6.f * uiScale;
+      ImVec2 ip(p.x, wy);
+      dl->AddRectFilled(ip - ImVec2(6.f * uiScale, 2.f * uiScale), ip + its + ImVec2(6.f * uiScale, 2.f * uiScale),
+                        ui::themeColor(th.plate, 0.84f), 4.f * uiScale);
+      dl->AddText(ip, ui::themeColor(th.accentLight), islText.c_str());
     }
     if (!uvToastText.empty() && nowSeconds() - uvToastTime < 3.0) {
       ImVec2 ts = ImGui::CalcTextSize(uvToastText.c_str());
@@ -1345,16 +1596,23 @@ void App::drawUVEditor() {
       });
     }
     if (uvMode == UVMode::Edit && !uvXform.active && hovered) {
-      const char* hint = T_("Click select | Shift add / remove | Ctrl remove | drag: box / move\n"
-                            "Right-click: menu | G R S move rotate scale | P pin | F frame");
-      // (one line when it fits)
-      const char* wide = T_("Click select | Shift add / remove | Ctrl remove | drag: box / move | Right-click: menu | G R S move rotate scale | "
-                            "P pin | F frame");
-      if (ImGui::CalcTextSize(wide).x < avail.x - 20) hint = wide;
-      ImVec2 hs = ImGui::CalcTextSize(hint);
-      ImVec2 hp(fr.origin.x + 8, fr.origin.y + 8);
-      dl->AddRectFilled(hp - ImVec2(4, 2), hp + hs + ImVec2(4, 2), IM_COL32(0, 0, 0, 140), 3.f);
-      dl->AddText(hp, IM_COL32(200, 200, 200, 230), hint);
+      const char* wide = T_("Click select  ·  Shift add  ·  Ctrl remove  ·  Drag move/box  ·  G R S transform  ·  P pin  ·  F frame");
+      const float maxHintW = std::max(80.f, avail.x - 28.f * uiScale);
+      std::string hint = wide;
+      if (ImGui::CalcTextSize(hint.c_str()).x > maxHintW) {
+        while (!hint.empty() && ImGui::CalcTextSize((hint + "...").c_str()).x > maxHintW) {
+          do hint.pop_back();
+          while (!hint.empty() && ((unsigned char)hint.back() & 0xC0) == 0x80);
+        }
+        hint += "...";
+      }
+      ImVec2 hs = ImGui::CalcTextSize(hint.c_str());
+      ImVec2 hp(fr.origin.x + 10.f * uiScale, fr.origin.y + 8.f * uiScale);
+      dl->AddRectFilled(hp - ImVec2(6.f * uiScale, 3.f * uiScale), hp + hs + ImVec2(6.f * uiScale, 3.f * uiScale),
+                        ui::themeColor(th.plate, 0.80f), 4.f * uiScale);
+      dl->AddRect(hp - ImVec2(6.f * uiScale, 3.f * uiScale), hp + hs + ImVec2(6.f * uiScale, 3.f * uiScale),
+                  ui::themeColor(th.border, 0.55f), 4.f * uiScale);
+      dl->AddText(hp, ui::themeColor(th.textDisabled, 0.95f), hint.c_str());
     }
   }
   endPanel();

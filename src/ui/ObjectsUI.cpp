@@ -7,6 +7,7 @@
 #include <filesystem>
 
 #include "ui/App.h"
+#include "ui/Widgets.h"
 
 namespace fs = std::filesystem;
 
@@ -145,7 +146,7 @@ void App::drawObjectsSection() {
     const bool active = i == engine.activeObject();
     ImGui::PushID(i);
     bool vis = !o.objectHidden;
-    if (ImGui::Checkbox("##vis", &vis)) runCommand("set_object", {{"object", i}, {"visible", vis}});
+    if (ui::eyeToggle("##vis", &vis, false, fh)) runCommand("set_object", {{"object", i}, {"visible", vis}});
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
       ImGui::SetTooltip("%s", T_("Shown in the 3D view, renders and exports, or hidden"));
     ImGui::SameLine();

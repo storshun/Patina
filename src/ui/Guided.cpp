@@ -17,6 +17,8 @@
 #include "core/Paths.h"
 #include "core/UVIsland.h"
 #include "ui/App.h"
+#include "ui/Theme.h"
+#include "ui/Widgets.h"
 
 namespace fs = std::filesystem;
 
@@ -40,16 +42,15 @@ struct StepInfo {
 };
 const StepInfo kSteps[] = {
     {App::GuidedStep::Model, "model", N_("Model"), N_("Next: the model"),
-     N_("Bring in the model: open a file or the sample, or send it from Blender. Then choose how many textures it gets "
-        "and how big.")},
-    {App::GuidedStep::UVs, "uvs", N_("UVs"), N_("Next: check the UVs"),
-     N_("Check the UVs and fix what is wrong: overlaps, squashed faces. Unwrap the model if it has none.")},
-    {App::GuidedStep::Bake, "bake", N_("Bake"), N_("Next: bake the mesh maps"),
-     N_("Bake the mesh maps once: the creases, edges and thin parts that smart materials and masks follow.")},
-    {App::GuidedStep::Paint, "paint", N_("Paint"), N_("Next: paint"),
-     N_("Layers, materials, smart materials and brushes: texture the model.")},
+     N_("Bring in your model from Blender or a file, check it for problems, and check its size and which way is up.")},
+    {App::GuidedStep::UVs, "uvs", N_("UVs"), N_("Next: lay out UVs"),
+     N_("Cut seams or unwrap the whole model in one go, flatten the islands without stretch, line them up with the handles in the UV editor, and pack them.")},
+    {App::GuidedStep::Bake, "bake", N_("Texture & Bake"), N_("Next: texture space & bake"),
+     N_("Choose the texture size and whether each material slot or UDIM tile gets its own texture, then bake the occlusion, curvature and thickness maps.")},
+    {App::GuidedStep::Paint, "paint", N_("Paint"), N_("Next: paint materials"),
+     N_("Brushes and their settings on the left, materials along the bottom, layers on the right.")},
     {App::GuidedStep::Export, "export", N_("Export"), N_("Next: export"),
-     N_("Send the textures back to Blender, or write them for Unreal, Unity or glTF. Save the project too.")},
+     N_("Send the textures back to Blender, or write them for Unreal, Unity, Godot or glTF. Save the project too.")},
 };
 
 const StepInfo& info(App::GuidedStep s) { return kSteps[std::clamp((int)s, 0, (int)App::GuidedStep::Count - 1)]; }
@@ -177,9 +178,10 @@ App::GuidedStep App::panelStep(const char* name) {
   static const struct {
     const char* name;
     GuidedStep step;
-  } kPanels[] = {{"UV Editor", GuidedStep::UVs},      {"Layers", GuidedStep::Paint},       {"Properties", GuidedStep::Paint},
-                 {"Materials", GuidedStep::Paint},    {"Brushes", GuidedStep::Paint},      {"Colors", GuidedStep::Paint},
-                 {"Texture Set", GuidedStep::Model},  {"Retopology", GuidedStep::Model},   {"Blender Link", GuidedStep::Export}};
+  } kPanels[] = {{"UV Editor", GuidedStep::UVs},      {"UV Toolkit", GuidedStep::UVs},     {"Layers", GuidedStep::Paint},
+                 {"Properties", GuidedStep::Paint},   {"Materials", GuidedStep::Paint},    {"Brushes", GuidedStep::Paint},
+                 {"Colors", GuidedStep::Paint},       {"Texture Set", GuidedStep::Bake},   {"Retopology", GuidedStep::Model},
+                 {"Blender Link", GuidedStep::Export}};
   for (auto& p : kPanels)
     if (std::strcmp(p.name, name) == 0) return p.step;
   return GuidedStep::Count;
@@ -190,45 +192,30 @@ ImU32 App::mixColor(ImVec4 a, ImVec4 b, float t, float alpha) {
 }
 
 void App::applyStepTint() {
-  // the screen leans to the step's color in the Guided layout, eased so a change of step is seen to happen
+  // Keep panel surfaces neutral and color-accurate for texture painting; only subtle tab overlines reflect step color.
   ImVec4 want = guidedOn() ? stepColor(guidedStep) : ImVec4(tintNow.x, tintNow.y, tintNow.z, 0.f);
   want.w = guidedOn() ? 1.f : 0.f;
   float k = 1.f - std::exp(-ImGui::GetIO().DeltaTime * 12.f);
-  if (tintNow.w <= 0.001f && want.w > 0.f) tintNow = ImVec4(want.x, want.y, want.z, tintNow.w);  // (from none: its hue at once)
+  if (tintNow.w <= 0.001f && want.w > 0.f) tintNow = ImVec4(want.x, want.y, want.z, tintNow.w);
   tintNow = ImVec4(tintNow.x + (want.x - tintNow.x) * k, tintNow.y + (want.y - tintNow.y) * k, tintNow.z + (want.z - tintNow.z) * k,
                    std::fabs(want.w - tintNow.w) < 0.002f ? want.w : tintNow.w + (want.w - tintNow.w) * k);
-  static const struct {
-    ImGuiCol col;
-    float amount;
-  } kTint[] = {{ImGuiCol_WindowBg, 0.075f},     {ImGuiCol_ChildBg, 0.06f},          {ImGuiCol_MenuBarBg, 0.10f},
-               {ImGuiCol_TitleBg, 0.10f},      {ImGuiCol_TitleBgActive, 0.12f},    {ImGuiCol_Border, 0.40f},
-               {ImGuiCol_Separator, 0.50f},    {ImGuiCol_ScrollbarBg, 0.06f},      {ImGuiCol_PopupBg, 0.05f},
-               {ImGuiCol_Header, 0.20f},       {ImGuiCol_HeaderHovered, 0.24f},    {ImGuiCol_FrameBg, 0.05f},
-               {ImGuiCol_Tab, 0.14f},          {ImGuiCol_TabSelected, 0.24f},      {ImGuiCol_TabHovered, 0.30f},
-               {ImGuiCol_TabSelectedOverline, 1.f}, {ImGuiCol_TabDimmedSelectedOverline, 1.f}};
   ImGuiStyle& st = ImGui::GetStyle();
-  for (auto& t : kTint) {
-    const ImVec4& b = baseColors[t.col];
-    float a = t.amount * tintNow.w;
-    st.Colors[t.col] = ImVec4(b.x + (tintNow.x - b.x) * a, b.y + (tintNow.y - b.y) * a, b.z + (tintNow.z - b.z) * a, b.w);
+  std::copy(std::begin(baseColors), std::end(baseColors), std::begin(st.Colors));
+  if (tintNow.w > 0.001f) {
+    const ImVec4& b = baseColors[ImGuiCol_TabSelectedOverline];
+    st.Colors[ImGuiCol_TabSelectedOverline] =
+        ImVec4(b.x + (tintNow.x - b.x) * tintNow.w, b.y + (tintNow.y - b.y) * tintNow.w, b.z + (tintNow.z - b.z) * tintNow.w, 1.f);
   }
 }
 
 int App::pushPanelColors(const char* label) {
-  // (the Full layout) a docked panel's tab in its step's color: a hint of it on the tab, the line over the chosen one
+  // Keep docked panel tabs sleek and unified; only tint the active tab's 2px overline with its step accent
   const char* id = std::strstr(label, "###");
   GuidedStep s = panelStep(id ? id + 3 : label);
-  if (s == GuidedStep::Count || guidedOn() || blenderOn() || !engine.features.on("guided_layout")) return 0;  // (Blender's tabs: all alike)
+  if (s == GuidedStep::Count || guidedOn() || blenderOn() || !engine.features.on("guided_layout")) return 0;
   ImVec4 c = stepColor(s);
-  const ImVec4* b = baseColors;
-  ImGui::PushStyleColor(ImGuiCol_Tab, mixColor(b[ImGuiCol_Tab], c, 0.16f));
-  ImGui::PushStyleColor(ImGuiCol_TabHovered, mixColor(b[ImGuiCol_TabHovered], c, 0.32f));
-  ImGui::PushStyleColor(ImGuiCol_TabSelected, mixColor(b[ImGuiCol_TabSelected], c, 0.24f));
   ImGui::PushStyleColor(ImGuiCol_TabSelectedOverline, ImGui::ColorConvertFloat4ToU32(c));
-  ImGui::PushStyleColor(ImGuiCol_TabDimmed, mixColor(b[ImGuiCol_TabDimmed], c, 0.12f));
-  ImGui::PushStyleColor(ImGuiCol_TabDimmedSelected, mixColor(b[ImGuiCol_TabDimmedSelected], c, 0.20f));
-  ImGui::PushStyleColor(ImGuiCol_TabDimmedSelectedOverline, mixColor(b[ImGuiCol_TabDimmed], c, 0.7f));
-  return 7;
+  return 1;
 }
 
 // ------------------------------------------------------------------ the layout
@@ -279,6 +266,7 @@ void App::setGuidedStep(GuidedStep s) {
     stepChangedView = false;
   }
   guidedStep = s;
+  if (s == GuidedStep::UVs) uvBesideView = true;  // (1.2.24: and it stays on the Paint step until closed)
   if (s == GuidedStep::UVs && !uvTool(tool)) selectTool(ViewportTool::SelectFaces);
   if (s == GuidedStep::Paint && !paintTool(tool)) selectTool(ViewportTool::Paint);
   guidedLastTool = tool;
@@ -390,34 +378,58 @@ json App::layoutCommand(const json& a) {
 }
 
 void App::layoutSwitch() {
-  // small buttons at the right end of the menu bar, the one in use lit: Guided (with its feature), Full, Blender
+  // Cohesive segmented pill switcher at the right end of the menu bar: [ Guided | Full | Blender ]
   const bool withGuided = engine.features.on("guided_layout");
   const char* g = L_("Guided");
   const char* f = L_("Full");
-  const char* bl = L_("Blender##layout");  // (not the Blender menu's ID)
-  float pad = ImGui::GetStyle().FramePadding.x * 2.f;
-  float w = (withGuided ? ImGui::CalcTextSize(g, nullptr, true).x + pad + 6.f * uiScale : 0.f) + ImGui::CalcTextSize(f, nullptr, true).x +
-            ImGui::CalcTextSize(bl, nullptr, true).x + pad * 2.f + 12.f * uiScale;
-  ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX() + 8.f, ImGui::GetWindowWidth() - w - 8.f * uiScale));
-  const ImVec4 black(0.f, 0.f, 0.f, 1.f), deep = ui::theme().accentDeep;
-  auto seg = [&](const char* label, bool on, const char* key, const char* tipText) {
-    ImGui::PushStyleColor(ImGuiCol_Button, on ? mixColor(black, deep, 0.75f) : IM_COL32(0, 0, 0, 0));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, on ? mixColor(black, deep, 0.95f) : ImGui::GetColorU32(ImGuiCol_ButtonHovered));
-    bool r = ImGui::SmallButton(label);
-    ImGui::PopStyleColor(2);
-    ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+  const char* bl = L_("Blender##layout");
+  const float padX = std::round(9.f * uiScale), fh = ImGui::GetFrameHeight();
+  const float pillH = std::max(18.f, fh - std::round(4.f * uiScale));
+  const float gw = withGuided ? ImGui::CalcTextSize(g, nullptr, true).x + padX * 2.f : 0.f;
+  const float fw = ImGui::CalcTextSize(f, nullptr, true).x + padX * 2.f;
+  const float bw = ImGui::CalcTextSize(bl, nullptr, true).x + padX * 2.f;
+  const float totalW = gw + fw + bw + (withGuided ? 4.f : 2.f) * uiScale;
+
+  const float startX = std::max(ImGui::GetCursorPosX() + 10.f, ImGui::GetWindowWidth() - totalW - 8.f * uiScale);
+  ImGui::SetCursorPosX(startX);
+  const ImVec2 groupOrigin = ImGui::GetCursorScreenPos() + ImVec2(0.f, (fh - pillH) * 0.5f);
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ui::Theme& th = ui::theme();
+  const float r = ImGui::GetStyle().FrameRounding;
+  dl->AddRectFilled(groupOrigin - ImVec2(2.f, 1.f), groupOrigin + ImVec2(totalW + 2.f, pillH + 1.f),
+                    ui::themeColor(th.bar, 0.92f), r + 1.f);
+  dl->AddRect(groupOrigin - ImVec2(2.f, 1.f), groupOrigin + ImVec2(totalW + 2.f, pillH + 1.f),
+              ui::themeColor(th.border, 0.7f), r + 1.f);
+
+  float curX = groupOrigin.x;
+  auto seg = [&](const char* label, float sw, bool on, const char* key, const char* tipText) {
+    ImGui::SetCursorScreenPos(ImVec2(curX, groupOrigin.y));
+    bool clicked = ImGui::InvisibleButton(label, ImVec2(sw, pillH));
+    const bool hov = ImGui::IsItemHovered();
+    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+    if (on) {
+      dl->AddRectFilled(a, b, ui::themeColor(th.accentDeep), r);
+    } else if (hov) {
+      dl->AddRectFilled(a, b, ui::themeColor(th.frameHovered, 0.7f), r);
+    }
+    const char* end = ImGui::FindRenderedTextEnd(label);
+    const ImVec2 ts = ImGui::CalcTextSize(label, end);
+    dl->AddText(ImVec2(std::round(a.x + (sw - ts.x) * 0.5f), std::round(a.y + (pillH - ts.y) * 0.5f)),
+                on ? ui::themeColor(th.onAccent) : ImGui::GetColorU32(hov ? ImGuiCol_Text : ImGuiCol_TextDisabled),
+                label, end);
     engine.uiRects[key] = {a.x, a.y, b.x - a.x, b.y - a.y};
     tip(tipText);
-    return r;
+    curX += sw + 2.f * uiScale;
+    return clicked;
   };
   const bool guided = layoutMode == LayoutMode::Guided && withGuided;
-  if (withGuided && seg(g, guided, "layout.guided",
+  if (withGuided && seg(g, gw, guided, "layout.guided",
                         T_("Guided layout: the work in five steps (Model, UVs, Bake, Paint, Export), each with what it needs in front")))
     setLayoutMode(LayoutMode::Guided);
-  if (seg(f, !guided && layoutMode != LayoutMode::Blender, "layout.full",
+  if (seg(f, fw, !guided && layoutMode != LayoutMode::Blender, "layout.full",
           T_("Full layout: every panel docked, arranged as you like (View > Reset layout)")))
     setLayoutMode(LayoutMode::Full);
-  if (seg(bl, layoutMode == LayoutMode::Blender, "layout.blender",
+  if (seg(bl, bw, layoutMode == LayoutMode::Blender, "layout.blender",
           T_("Blender layout: arranged as Blender is. The steps are workspace tabs, the tools stand beside the 3D view "
              "with its sidebar, the Outliner (objects, texture sets, layers) and the Properties editor are at the right, "
              "and the asset shelf is under the 3D view")))
@@ -425,121 +437,114 @@ void App::layoutSwitch() {
 }
 
 void App::guidedStepBar(float h) {
-  // folder tabs: each step a tab in its color, a little over the one before; the chosen one in front, raised, and
-  // one piece with the strip under the tabs (the page), which is in its color too
+  // Modern Studio Pipeline Bar: sleek rounded step pills connected by subtle chevrons, with clear status badges and a
+  // search command pill on the right.
   ImDrawList* dl = ImGui::GetWindowDrawList();
-  ImVec2 p0 = ImGui::GetCursorScreenPos();
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
   const float W = ImGui::GetContentRegionAvail().x;
-  const ImVec4 barBg = ui::theme().bar;
-  dl->AddRectFilled(p0, ImVec2(p0.x + W, p0.y + h), ImGui::ColorConvertFloat4ToU32(barBg));
-  const float band = std::round(4.f * uiScale), slant = std::round(10.f * uiScale), r = std::round(6.f * uiScale);
-  const float yb = p0.y + h - band, tabH = h - band - std::round(8.f * uiScale), lift = std::round(4.f * uiScale);
-  const ImVec4 cur = stepColor(guidedStep);
-  const ImU32 page = mixColor(baseColors[ImGuiCol_WindowBg], cur, 0.42f);
-  dl->AddRectFilled(ImVec2(p0.x, yb), ImVec2(p0.x + W, p0.y + h), page);
-  const float dt = ImGui::GetIO().DeltaTime, ease = 1.f - std::exp(-dt * 16.f);
-  struct Tab {
-    float x0, x1;
-    StepState st;
-    std::string label;
-    bool hov;
-  } tabs[(int)GuidedStep::Count];
-  // ---- place them and take the clicks
-  float x = p0.x + std::round(8.f * uiScale);
-  const float badgeR = std::round(8.5f * uiScale), markW = std::round(14.f * uiScale), padX = std::round(10.f * uiScale);
+  const ui::Theme& th = ui::theme();
+  dl->AddRectFilled(p0, ImVec2(p0.x + W, p0.y + h), ui::themeColor(th.menuBar));
+  dl->AddLine(ImVec2(p0.x, p0.y + h - 1.f), ImVec2(p0.x + W, p0.y + h - 1.f), ui::themeColor(th.border, 0.85f), 1.f);
+
+  const float pillH = std::round(h - 12.f * uiScale);
+  const float pillY = std::round(p0.y + (h - pillH) * 0.5f);
+  const float r = ImGui::GetStyle().FrameRounding + 1.f;
+  const float badgeR = std::round(8.5f * uiScale), markW = std::round(14.f * uiScale), padX = std::round(11.f * uiScale);
+  const float connW = std::round(16.f * uiScale);
+  float x = p0.x + std::round(10.f * uiScale);
+
   for (int k = 0; k < (int)GuidedStep::Count; ++k) {
     const StepInfo& si = kSteps[k];
-    Tab& t = tabs[k];
-    t.st = guidedStatus(si.step);
-    t.label = T_(si.name);
-    ImVec2 ts = ImGui::CalcTextSize(t.label.c_str());
-    float w = slant + padX + badgeR * 2.f + std::round(7.f * uiScale) + ts.x + std::round(9.f * uiScale) + markW + padX + slant;
-    t.x0 = x, t.x1 = x + w;
-    ImGui::SetCursorScreenPos(ImVec2(x + slant * 0.5f, yb - tabH - lift));
+    const StepState st = guidedStatus(si.step);
+    const std::string label = T_(si.name);
+    const ImVec2 ts = ImGui::CalcTextSize(label.c_str());
+    const float w = padX + badgeR * 2.f + std::round(7.f * uiScale) + ts.x + std::round(8.f * uiScale) + markW + padX;
+    const bool chosen = guidedStep == si.step;
+
+    ImGui::SetCursorScreenPos(ImVec2(x, pillY));
     ImGui::PushID(si.id);
-    if (ImGui::InvisibleButton("##step", ImVec2(w - slant, tabH + lift))) setGuidedStep(si.step);
-    t.hov = ImGui::IsItemHovered();
+    if (ImGui::InvisibleButton("##step", ImVec2(w, pillH))) setGuidedStep(si.step);
+    const bool hov = ImGui::IsItemHovered();
     ImGui::PopID();
-    if (t.hov) ImGui::SetTooltip("%s\n%s\n\n%s", T_(si.name), T_(si.tip), t.st.text.c_str());
-    engine.uiRects[std::string("guided.step.") + si.id] = {x + slant * 0.5f, yb - tabH - lift, w - slant, tabH + lift};
-    float want = guidedStep == si.step ? 1.f : t.hov ? 0.4f : 0.f;
-    tabLift[k] += (want - tabLift[k]) * ease;
-    if (std::fabs(want - tabLift[k]) < 0.002f) tabLift[k] = want;
-    x += w - slant * 0.9f;  // (each tab a little over the one before)
-  }
-  // ---- draw them: the others first, then the chosen one over them
-  auto drawTab = [&](int k) {
-    const Tab& t = tabs[k];
-    const bool chosen = guidedStep == kSteps[k].step;
-    const ImVec4 c = stepColor(kSteps[k].step);
-    const float yt = yb - tabH - lift * tabLift[k];
-    const float x0 = t.x0, x1 = t.x1, yBottom = chosen ? yb + band : yb;
-    auto path = [&] {
-      dl->PathClear();
-      dl->PathLineTo(ImVec2(x0, yBottom));
-      dl->PathLineTo(ImVec2(x0 + slant, yt + r));
-      dl->PathArcTo(ImVec2(x0 + slant + r, yt + r), r, IM_PI, IM_PI * 1.5f, 8);
-      dl->PathArcTo(ImVec2(x1 - slant - r, yt + r), r, IM_PI * 1.5f, IM_PI * 2.f, 8);
-      dl->PathLineTo(ImVec2(x1, yBottom));
-    };
-    ImU32 fill = chosen ? page : mixColor(barBg, c, t.hov ? 0.40f : 0.27f);
-    // a shadow to its right (it stands over the next one), then the tab
-    dl->PathClear();
-    dl->PathLineTo(ImVec2(x1 - slant * 0.4f, yt + r * 0.6f));
-    dl->PathLineTo(ImVec2(x1 + std::round(3.f * uiScale), yBottom));
-    dl->PathLineTo(ImVec2(x1 - slant * 0.4f, yBottom));
-    dl->PathFillConvex(IM_COL32(0, 0, 0, chosen ? 110 : 60));
-    path();
-    dl->PathFillConvex(fill);
-    // light along its top edge
-    dl->AddLine(ImVec2(x0 + slant + r, yt + 1.5f * uiScale), ImVec2(x1 - slant - r, yt + 1.5f * uiScale),
-                mixColor(c, ImVec4(1, 1, 1, 1), 0.35f, chosen ? 0.55f : 0.25f), 1.f * uiScale);
-    // its edge: the chosen tab's in its full color, the others' a thin line of theirs
-    path();
-    dl->PathStroke(chosen ? ImGui::ColorConvertFloat4ToU32(c) : mixColor(barBg, c, 0.75f, 0.9f), 0, chosen ? 1.8f * uiScale : 1.f * uiScale);
-    // the number in a badge, the name, the state's mark
-    float cx = x0 + slant + padX + badgeR, cy = (yt + yb) * 0.5f + (chosen ? 0.f : 1.f);
-    dl->AddCircleFilled(ImVec2(cx, cy), badgeR, chosen ? ImGui::ColorConvertFloat4ToU32(c) : mixColor(barBg, c, 0.7f), 20);
-    char num[4];
-    snprintf(num, sizeof num, "%d", k + 1);
-    ImVec2 ns = ImGui::CalcTextSize(num);
-    dl->AddText(ImVec2(std::round(cx - ns.x * 0.5f), std::round(cy - ns.y * 0.5f)), IM_COL32(18, 18, 20, 255), num);
-    ImVec2 ts = ImGui::CalcTextSize(t.label.c_str());
-    float tx = cx + badgeR + std::round(7.f * uiScale);
-    dl->AddText(ImVec2(tx, std::round(cy - ts.y * 0.5f)), chosen ? IM_COL32(255, 255, 255, 255) : IM_COL32(205, 207, 212, 255),
-                t.label.c_str());
-    ImVec2 m(tx + ts.x + std::round(9.f * uiScale) + markW * 0.5f, cy);
-    const float mr = markW * 0.38f;
-    if (t.st.state == 1) {
-      // done: a check mark
-      ImU32 cc = IM_COL32(236, 244, 236, 255);
-      dl->AddLine(ImVec2(m.x - mr, m.y), ImVec2(m.x - mr * 0.25f, m.y + mr * 0.75f), cc, 2.f * uiScale);
-      dl->AddLine(ImVec2(m.x - mr * 0.25f, m.y + mr * 0.75f), ImVec2(m.x + mr, m.y - mr * 0.8f), cc, 2.f * uiScale);
-    } else if (t.st.state == 2) {
-      // needs a look: an amber warning sign
-      ImVec2 a(m.x, m.y - mr * 1.15f), b(m.x + mr * 1.15f, m.y + mr * 0.9f), cpt(m.x - mr * 1.15f, m.y + mr * 0.9f);
-      dl->AddTriangleFilled(a, b, cpt, IM_COL32(246, 182, 60, 255));
-      dl->AddTriangle(a, b, cpt, IM_COL32(40, 26, 6, 255), 1.f);
-      dl->AddLine(ImVec2(m.x, m.y - mr * 0.45f), ImVec2(m.x, m.y + mr * 0.25f), IM_COL32(40, 26, 6, 255), 1.6f * uiScale);
-      dl->AddCircleFilled(ImVec2(m.x, m.y + mr * 0.58f), 1.1f * uiScale, IM_COL32(40, 26, 6, 255), 6);
+    if (hov) ImGui::SetTooltip("%s\n%s\n\n%s", T_(si.name), T_(si.tip), st.text.c_str());
+    engine.uiRects[std::string("guided.step.") + si.id] = {x, pillY, w, pillH};
+
+    const ImVec2 a(x, pillY), b(x + w, pillY + pillH);
+    const ImVec4 sc = stepColor(si.step);
+    if (chosen) {
+      dl->AddRectFilled(a, b, mixColor(th.frame, sc, 0.24f), r);
+      dl->AddRect(a, b, ui::themeColor(sc, 0.95f), r, 0, std::max(1.2f, 1.5f * uiScale));
+      dl->AddRectFilled(ImVec2(a.x + r, b.y - 2.f * uiScale), ImVec2(b.x - r, b.y), ui::themeColor(sc), 1.f);
     } else {
-      dl->AddCircle(m, mr * 0.8f, IM_COL32(190, 192, 198, 170), 14, 1.4f * uiScale);
+      dl->AddRectFilled(a, b, hov ? ui::themeColor(th.frameHovered, 0.85f) : ui::themeColor(th.window, 0.9f), r);
+      dl->AddRect(a, b, ui::themeColor(th.border, hov ? 0.9f : 0.55f), r);
     }
-  };
-  int chosenK = (int)guidedStep;
-  for (int k = (int)GuidedStep::Count - 1; k >= 0; --k)
-    if (k != chosenK) drawTab(k);  // (right to left: each tab's left edge over the one before it, like folders)
-  if (chosenK >= 0 && chosenK < (int)GuidedStep::Count) drawTab(chosenK);
-  // the way to everything else: search, at the right
+
+    const float cy = std::round((a.y + b.y) * 0.5f);
+    const float cx = a.x + padX + badgeR;
+    dl->AddCircleFilled(ImVec2(cx, cy), badgeR, chosen ? ui::themeColor(sc) : mixColor(th.frame, sc, 0.45f), 20);
+    char num[4];
+    std::snprintf(num, sizeof num, "%d", k + 1);
+    const ImVec2 ns = ImGui::CalcTextSize(num);
+    dl->AddText(ImVec2(std::round(cx - ns.x * 0.5f), std::round(cy - ns.y * 0.5f)),
+                chosen ? IM_COL32(16, 18, 22, 255) : IM_COL32(236, 239, 244, 240), num);
+
+    const float tx = cx + badgeR + std::round(7.f * uiScale);
+    dl->AddText(ImVec2(tx, std::round(cy - ts.y * 0.5f)),
+                chosen ? ui::themeColor(th.text) : ImGui::GetColorU32(hov ? ImGuiCol_Text : ImGuiCol_TextDisabled),
+                label.c_str());
+
+    const ImVec2 m(tx + ts.x + std::round(8.f * uiScale) + markW * 0.5f, cy);
+    const float mr = markW * 0.36f;
+    if (st.state == 1) {
+      dl->AddCircleFilled(m, mr * 1.25f, IM_COL32(58, 168, 92, 55), 16);
+      const ImU32 cc = IM_COL32(106, 218, 128, 255);
+      dl->AddLine(ImVec2(m.x - mr, m.y), ImVec2(m.x - mr * 0.22f, m.y + mr * 0.72f), cc, 1.8f * uiScale);
+      dl->AddLine(ImVec2(m.x - mr * 0.22f, m.y + mr * 0.72f), ImVec2(m.x + mr, m.y - mr * 0.78f), cc, 1.8f * uiScale);
+    } else if (st.state == 2) {
+      ImVec2 ta(m.x, m.y - mr * 1.1f), tb(m.x + mr * 1.1f, m.y + mr * 0.9f), tc(m.x - mr * 1.1f, m.y + mr * 0.9f);
+      dl->AddTriangleFilled(ta, tb, tc, IM_COL32(246, 178, 56, 255));
+      dl->AddLine(ImVec2(m.x, m.y - mr * 0.4f), ImVec2(m.x, m.y + mr * 0.22f), IM_COL32(32, 22, 6, 255), 1.5f * uiScale);
+      dl->AddCircleFilled(ImVec2(m.x, m.y + mr * 0.55f), 1.0f * uiScale, IM_COL32(32, 22, 6, 255), 6);
+    } else {
+      dl->AddCircle(m, mr * 0.78f, ui::themeColor(th.textDisabled, 0.55f), 14, 1.3f * uiScale);
+    }
+
+    if (k + 1 < (int)GuidedStep::Count) {
+      const float ax = b.x + connW * 0.5f, as = 3.2f * uiScale;
+      const ImU32 ac = ui::themeColor(th.textDisabled, 0.45f);
+      dl->AddLine(ImVec2(ax - as * 0.5f, cy - as), ImVec2(ax + as * 0.5f, cy), ac, 1.4f * uiScale);
+      dl->AddLine(ImVec2(ax + as * 0.5f, cy), ImVec2(ax - as * 0.5f, cy + as), ac, 1.4f * uiScale);
+    }
+    x += w + connW;
+  }
+
+  // Command search pill on the right
   if (engine.features.on("command_palette")) {
     const char* key = keyLabel("app.palette");
-    std::string sl = key ? F_("Search everything  (%s)", key) : std::string(T_("Search everything"));
-    float sw = ImGui::CalcTextSize(sl.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.f;
-    float sx = std::max(x + slant + 16.f * uiScale, p0.x + W - sw - 10.f * uiScale);
-    ImGui::SetCursorScreenPos(ImVec2(sx, yb - tabH * 0.5f - ImGui::GetFrameHeight() * 0.5f));
-    if (ImGui::Button((sl + "###guided_search").c_str())) openCommandPalette();
+    std::string sl = T_("Search everything");
+    const ImVec2 slSz = ImGui::CalcTextSize(sl.c_str());
+    const ImVec2 kSz = key ? ImGui::CalcTextSize(key) : ImVec2(0, 0);
+    const float sw = slSz.x + (key ? kSz.x + 22.f * uiScale : 0.f) + 24.f * uiScale;
+    const float sx = std::max(x + 8.f * uiScale, p0.x + W - sw - 10.f * uiScale);
+    const float sh = ImGui::GetFrameHeight();
+    const float sy = std::round(p0.y + (h - sh) * 0.5f);
+    ImGui::SetCursorScreenPos(ImVec2(sx, sy));
+    if (ImGui::InvisibleButton("###guided_search", ImVec2(sw, sh))) openCommandPalette();
+    const bool hov = ImGui::IsItemHovered();
+    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+    dl->AddRectFilled(a, b, ui::themeColor(hov ? th.frameHovered : th.child), ImGui::GetStyle().FrameRounding);
+    dl->AddRect(a, b, ui::themeColor(hov ? th.accent : th.border, hov ? 0.75f : 0.7f), ImGui::GetStyle().FrameRounding);
+    dl->AddText(ImVec2(a.x + 10.f * uiScale, std::round(a.y + (sh - slSz.y) * 0.5f)),
+                ui::themeColor(hov ? th.text : th.textDisabled), sl.c_str());
+    if (key) {
+      const ImVec2 ka(b.x - kSz.x - 14.f * uiScale, a.y + 3.f * uiScale);
+      const ImVec2 kb(b.x - 5.f * uiScale, b.y - 3.f * uiScale);
+      dl->AddRectFilled(ka, kb, ui::themeColor(th.frame, 0.9f), 3.f * uiScale);
+      dl->AddText(ImVec2(std::round((ka.x + kb.x - kSz.x) * 0.5f), std::round((a.y + b.y - kSz.y) * 0.5f)),
+                  ui::themeColor(th.textDisabled, 0.9f), key);
+    }
     tip(T_("Every action, panel, material, brush and file: type a few letters. Everything in the Full layout is here too."));
-    ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     engine.uiRects["guided.search"] = {a.x, a.y, b.x - a.x, b.y - a.y};
   }
   ImGui::SetCursorScreenPos(ImVec2(p0.x, p0.y + h));
@@ -564,25 +569,28 @@ void App::guidedNextButton() {
 // view, with its Next button
 void App::stepGuidePanel() {
   g_primary = stepColor(guidedStep);
+  const bool hasNext = ((int)guidedStep + 1) < (int)GuidedStep::Count;
+  const float footerH = hasNext ? std::round(ImGui::GetFrameHeight() * 2.15f) : 0.f;
+  ImGui::BeginChild("##step_guide_body", ImVec2(0, footerH > 0.f ? -footerH : 0.f), ImGuiChildFlags_None);
   switch (guidedStep) {
     case GuidedStep::Model: guidedModelPanel(); break;
     case GuidedStep::UVs: guidedUVPanel(); break;
     case GuidedStep::Bake: guidedBakePanel(); break;
     case GuidedStep::Export: guidedExportPanel(); break;
     default: {
-      header(T_("4  Paint"), T_(info(GuidedStep::Paint).tip), stepColor(GuidedStep::Paint));
+      header(T_("4  Paint Studio"), T_(info(GuidedStep::Paint).tip), stepColor(GuidedStep::Paint));
       StepState st = guidedStatus(GuidedStep::Paint);
       checkLine(st.state, st.text);
       ImGui::Spacing();
       ImGui::PushTextWrapPos(0.f);
-      ImGui::BulletText("%s", T_("The layers are in the Outliner above; the selected layer's settings in the Layer tab."));
-      ImGui::BulletText("%s", T_("The brush, the colors and the lighting are in the 3D view's sidebar, at its right."));
-      ImGui::BulletText("%s", T_("Materials, smart materials, smart masks and brushes are in the shelf under the 3D view: "
-                                 "click one, or drag it onto the model or the layers."));
+      ImGui::BulletText("%s", T_("Left: the tools, the brushes and every brush setting, and the colors."));
+      ImGui::BulletText("%s", T_("Bottom: the materials. Click one to paint with it, or hover it for +Fill and +Mask. Smart materials and masks are here too."));
+      ImGui::BulletText("%s", T_("Right: the layers, and below them the settings of the selected layer or mask."));
       ImGui::PopTextWrapPos();
       break;
     }
   }
+  ImGui::EndChild();
   guidedNextButton();
 }
 
@@ -661,7 +669,11 @@ void App::drawGuided() {
     ImGui::BeginChild("##guided_step", rightSize, ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_Borders);
     ImVec2 p = ImGui::GetWindowPos(), s = ImGui::GetWindowSize();
     embeddedRects.push_back({"window.Step", ImVec4(p.x, p.y, s.x, s.y)});
+    const bool hasNext = ((int)guidedStep + 1) < (int)GuidedStep::Count;
+    const float footerH = hasNext ? std::round(ImGui::GetFrameHeight() * 2.15f) : 0.f;
+    ImGui::BeginChild("##guided_step_body", ImVec2(0, footerH > 0.f ? -footerH : 0.f), ImGuiChildFlags_None);
     (this->*fn)();
+    ImGui::EndChild();
     guidedNextButton();
     ImGui::EndChild();
   };
@@ -674,12 +686,62 @@ void App::drawGuided() {
       break;
     }
     case GuidedStep::Paint: {
-      float shelfH = std::round(std::clamp(H * 0.3f, 180.f * uiScale, 330.f * uiScale));
-      float w = cx1 - cx0, vh = H - shelfH - gap;
-      viewport(ImVec2(cx0, top), ImVec2(w, vh));
-      float mw = std::round(w * 0.68f);
-      embedPanel(&App::drawMaterials, ImVec2(cx0, top + vh + gap), ImVec2(mw, shelfH));
-      embedPanel(&App::drawBrushes, ImVec2(cx0 + mw + gap, top + vh + gap), ImVec2(w - mw - gap, shelfH));
+      // Cohesive Left -> Center -> Right Paint Studio:
+      // Left: Tools rail + Brush Studio (Brushes preset grid on top, Brush/Colors/History/Scene tabs below)
+      // Center: 3D Viewport (+ optional UV Editor) + full-width Materials & Smart Surface Shelf below
+      // Right: Dedicated full-height Layer Stack + Selected Layer / Mask Inspector
+      const float totalMidW = cx1 - cx0;
+      const float brushW = std::round(std::clamp(286.f * uiScale, 220.f, totalMidW * 0.28f));
+      const float brushesH = std::round(std::clamp(H * 0.34f, 160.f * uiScale, 290.f * uiScale));
+      embedPanel(&App::drawBrushes, ImVec2(cx0, top), ImVec2(brushW, brushesH));
+
+      ImGui::SetCursorScreenPos(ImVec2(cx0, top + brushesH + gap));
+      ImGui::BeginChild("##paint_side", ImVec2(brushW, H - brushesH - gap), ImGuiChildFlags_Borders);
+      if (ImGui::BeginTabBar("##paint_tabs")) {
+        int k = 0;
+        auto tab = [&](const char* label, const char* key, void (App::*draw)()) {
+          bool open = ImGui::BeginTabItem(label, nullptr, guidedPaintTab == k++ ? ImGuiTabItemFlags_SetSelected : 0);
+          ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+          engine.uiRects[key] = {a.x, a.y, b.x - a.x, b.y - a.y};
+          if (open) {
+            embedPanel(draw, ImVec2(-1.f, 0.f), ImGui::GetContentRegionAvail());
+            ImGui::EndTabItem();
+          }
+        };
+        tab(L_("Brush"), "guided.tab.properties", &App::drawProperties);
+        tab(L_("Colors"), "guided.tab.colors", &App::drawColors);
+        tab(L_("History"), "guided.tab.history", &App::drawHistory);
+        bool scene = ImGui::BeginTabItem(L_("Scene"), nullptr, guidedPaintTab == 3 ? ImGuiTabItemFlags_SetSelected : 0);
+        {
+          ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+          engine.uiRects["guided.tab.scene"] = {a.x, a.y, b.x - a.x, b.y - a.y};
+        }
+        if (scene) {
+          ImGui::BeginChild("Scene", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding);
+          sceneUI();
+          ImGui::EndChild();
+          ImGui::EndTabItem();
+        }
+        guidedPaintTab = -1;
+        ImGui::EndTabBar();
+      }
+      ImGui::EndChild();
+
+      const float centerX = cx0 + brushW + gap;
+      const float centerW = std::max(120.f, cx1 - centerX);
+      const float shelfH = std::round(std::clamp(H * 0.28f, 175.f * uiScale, 310.f * uiScale));
+      const float vh = H - shelfH - gap;
+      if (uvBesideView) {
+        const float vw = std::round(centerW * 0.54f);
+        viewport(ImVec2(centerX, top), ImVec2(vw, vh));
+        uvEditorClosable = true;
+        embedPanel(&App::drawUVEditor, ImVec2(centerX + vw + gap, top), ImVec2(centerW - vw - gap, vh));
+        uvEditorClosable = false;
+      } else {
+        viewport(ImVec2(centerX, top), ImVec2(centerW, vh));
+      }
+      embedPanel(&App::drawMaterials, ImVec2(centerX, top + vh + gap), ImVec2(centerW, shelfH));
+
       ImGui::SetCursorScreenPos(right);
       guidedPaintPanel(rightSize);
       break;
@@ -780,7 +842,10 @@ void App::guidedModelPanel() {
     }
   }
   if (!d.meshPath.empty() && !d.bridge.active) {
-    ImGui::SameLine();
+    const float relW = ImGui::CalcTextSize(T_("Reload from its file")).x + ImGui::GetStyle().FramePadding.x * 2.f;
+    if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + relW <=
+        ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x)
+      ImGui::SameLine();
     if (ImGui::Button(L_("Reload from its file"))) {
       json r;
       if (runCommand("reload_mesh", json::object(), &r)) setStatus(F_("Reloaded %s", d.meshPath.c_str()));
@@ -789,212 +854,214 @@ void App::guidedModelPanel() {
   }
   // ---- what is wrong with it
   if (engine.features.on("mesh_check")) {
-    ImGui::SeparatorText(T_("Check"));
-    const MeshCheckReport& r = d.meshCheck();
-    int problems = 0, warnings = 0;
-    for (auto& p : r.problems) (p.severity >= 2 ? problems : p.severity == 1 ? warnings : problems) += p.severity >= 1;
-    if (!problems && !warnings) {
-      checkLine(1, T_("No problems found"));
-    } else {
-      int shown = 0;
-      for (auto& p : r.problems) {
-        if (p.severity < 1 || shown >= 4) continue;
-        ++shown;
-        checkLine(2, F_("%s: %zu", p.name.c_str(), p.count));
-        tip(p.what.c_str());
+    if (ui::sectionHeader(L_("Mesh Health"), true)) {
+      const MeshCheckReport& r = d.meshCheck();
+      int problems = 0, warnings = 0;
+      for (auto& p : r.problems) (p.severity >= 2 ? problems : p.severity == 1 ? warnings : problems) += p.severity >= 1;
+      if (!problems && !warnings) {
+        checkLine(1, T_("No problems found. Ready for UVs"));
+      } else {
+        int shown = 0;
+        for (auto& p : r.problems) {
+          if (p.severity < 1 || shown >= 4) continue;
+          ++shown;
+          checkLine(2, F_("%s: %zu", p.name.c_str(), p.count));
+          tip(p.what.c_str());
+        }
+        bool on = engine.viewOptions.mode == ViewMode::MeshCheck;
+        if (ImGui::Checkbox(L_("Highlight issues on 3D model"), &on)) {
+          if (on) stepView(ViewMode::MeshCheck);
+          else engine.viewOptions.mode = stepChangedView ? viewBeforeStep : ViewMode::Material, stepChangedView = false;
+        }
+        if (ImGui::Button(L_("Fix everything automatically"))) {
+          json res;
+          if (runCommand("mesh_fix", {{"all", true}}, &res)) setStatus(describeMeshFix(res));
+        }
+        tip(T_("Closes open seams, removes empty and doubled faces and stray specks, and turns inside-out faces the right way."));
+        ImGui::SameLine();
+        if (ImGui::Button(L_("Details..."))) showMeshCheck = true;
       }
-      bool on = engine.viewOptions.mode == ViewMode::MeshCheck;
-      if (ImGui::Checkbox(L_("Show them on the model"), &on)) {
-        if (on) stepView(ViewMode::MeshCheck);
-        else engine.viewOptions.mode = stepChangedView ? viewBeforeStep : ViewMode::Material, stepChangedView = false;
-      }
-      if (ImGui::Button(L_("Fix everything that can be fixed"))) {
-        json res;
-        if (runCommand("mesh_fix", {{"all", true}}, &res)) setStatus(describeMeshFix(res));
-      }
-      tip(T_("Joins open seams, removes faces with no area, duplicates and specks, turns flipped faces round. "
-             "Your paint moves with the faces; Mesh > Back to Before the Fix undoes it."));
+    }
+  }
+  // ---- scale, orientation & preparation tools
+  if (ui::sectionHeader(L_("Scale, Orientation & Prep"), true)) {
+    const vec3 ext = d.mesh.bounds.size();
+    ImGui::TextDisabled(T_("Dimensions: %.2f × %.2f × %.2f units"), ext.x, ext.y, ext.z);
+    const float sp = ImGui::GetStyle().ItemSpacing.x;
+    const float w2 = std::max(40.f, std::floor((ImGui::GetContentRegionAvail().x - sp) * 0.5f));
+    if (engine.features.on("recipes") && ImGui::Button(L_("Scale & Transform..."), ImVec2(w2, 0)) && d.hasMesh())
+      showTransform = true;
+    tip(T_("Adjust units, physical dimensions, rotation, origin, or snap the model onto the ground plane"));
+    if (engine.features.on("mesh_reduce")) {
       ImGui::SameLine();
-      if (ImGui::Button(L_("Details..."))) showMeshCheck = true;
+      if (ImGui::Button(L_("Reduce Polygons..."), ImVec2(w2, 0)) && d.hasMesh()) showReduce = true;
+      tip(T_("Fewer faces for a dense sculpt, keeping its outline and UV seams"));
     }
-  }
-  // ---- how many textures, how big
-  ImGui::SeparatorText(T_("Textures"));
-  textureSetupUI();
-  // ---- the rest of the mesh tools, a click away
-  if (ImGui::CollapsingHeader(L_("More mesh tools"))) {
-    if (engine.features.on("recipes") && ImGui::Button(L_("Size, turn, origin...")) && d.hasMesh()) showTransform = true;
-    if (engine.features.on("mesh_reduce") && ImGui::Button(L_("Reduce polygons...")) && d.hasMesh()) showReduce = true;
-    if (engine.features.on("lightmap_uvs") && ImGui::Button(L_("Lightmap UVs...")) && d.hasMesh()) showLightmapWindow = true;
-    if (engine.features.on("collision") && ImGui::Button(L_("Collision shapes...")) && d.hasMesh()) showCollisionWindow = true;
-    if (blenderOn()) {  // (1.2.7: a tab of the Properties editor there)
-      if (engine.features.on("retopology") && ImGui::Button(L_("Retopology..."))) blui.props = PropsTab::Retopology;
-      tip(T_("Retopology has its own tools and panel: the Retopology tab"));
-    } else {
-      if (engine.features.on("retopology") && ImGui::Button(L_("Retopology (Full layout)..."))) {
-        setLayoutMode(false);
-        showRetopoWindow();
+    if (engine.features.on("retopology")) {
+      if (blenderOn()) {
+        if (ImGui::Button(L_("Retopology Tools..."), ImVec2(w2, 0))) blui.props = PropsTab::Retopology;
+      } else {
+        if (ImGui::Button(L_("Retopology (Full)..."), ImVec2(w2, 0))) {
+          setLayoutMode(false);
+          showRetopoWindow();
+        }
       }
-      tip(T_("Retopology has its own tools and panel, in the Full layout"));
+    }
+    if (engine.features.on("collision")) {
+      if (engine.features.on("retopology")) ImGui::SameLine();
+      if (ImGui::Button(L_("Collision & Lightmap..."), ImVec2(w2, 0)) && d.hasMesh()) showCollisionWindow = true;
     }
   }
+  // Quick pointer to Texture Space in Step 3 so returning artists know right where it lives
+  ImGui::Spacing();
+  ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+  ImGui::TextWrapped(T_("The texture is %d × %d px (%s). You can change this in step 3, after the UVs."),
+                     d.tileRes(), d.tileRes(),
+                     d.mesh.tiles.active() ? F_("%d sets", d.mesh.tiles.count()).c_str() : T_("1 set"));
+  ImGui::PopStyleColor();
 }
 
 // ------------------------------------------------------------------ 2. UVs
 
 void App::guidedUVPanel() {
-  Document& d = engine.doc;
-  header(T_("2  UVs"), T_("Patina paints across the surface, so most models paint well as they are. The textures you export need "
-                          "clean UVs: no overlaps, no squashed faces. Fix only what is marked."), stepColor(GuidedStep::UVs));
-  if (!d.hasMesh()) {
-    ImGui::TextDisabled("%s", T_("Open a model first (step 1)."));
-    return;
-  }
-  auto run = [&](const char* cmd, json args, const char* done) {
-    json r;
-    if (runCommand(cmd, args, &r) && done) setStatus(done);
-  };
-  const bool sel = !d.selectedFaces().empty();
-  size_t ov = overlappingIslandCount();
-  ImGui::SeparatorText(T_("Check"));
-  if (d.mesh.islandCount == 0) {
-    checkLine(2, T_("No UVs: unwrap the model below"));
-  } else {
-    checkLine(1, F_(P_("%u UV island", "%u UV islands", (long)d.mesh.islandCount), d.mesh.islandCount));
-    if (ov) {
-      checkLine(2, F_(P_("%zu island overlaps another: paint shows twice there", "%zu islands overlap others: paint shows twice there",
-                         (long)ov), ov));
-      ImGui::SameLine();
-      if (ImGui::SmallButton(L_("Fix##overlaps"))) run("uv_fix_overlaps", {{"reproject", reprojectOnUVEdit}}, T_("Overlaps fixed"));
-      tip(T_("Moves the overlapping islands apart (mirrored halves that share texels on purpose stay)"));
-    } else {
-      checkLine(1, T_("No overlaps"));
-    }
-    if (!uvCollapsed.empty()) {
-      checkLine(2, F_(P_("%zu face has no UV area: it gets no paint", "%zu faces have no UV area: they get no paint",
-                         (long)uvCollapsed.size()), uvCollapsed.size()));
-      ImGui::SameLine();
-      if (ImGui::SmallButton(L_("Unwrap them"))) {
-        d.faceSelection.assign(d.mesh.faceCount(), 0);
-        for (uint32_t f : uvCollapsed) d.faceSelection[f] = 1;
-        d.updateSelectionFlags();
-        run("uv_unwrap", {{"method", "smart"}, {"selection", true}, {"reproject", reprojectOnUVEdit}}, T_("Gave those faces UVs of their own"));
-      }
-    } else {
-      checkLine(1, T_("Every face has room in the texture"));
-    }
-  }
-  ImGui::SeparatorText(sel ? T_("Unwrap the selected faces") : T_("Unwrap the whole model"));
-  if (wideButton(L_("Unwrap automatically")))
-    run("uv_unwrap", {{"method", "smart"}, {"selection", sel}, {"reproject", reprojectOnUVEdit}}, T_("Unwrapped"));
-  tip(T_("Cuts the model where it bends sharply and lays each piece flat (Smart UV Project). Good for hard-surface models."));
-  if (ImGui::Button(L_("Unwrap along the seams"))) run("uv_unwrap", {{"method", "lscm"}, {"selection", sel}, {"reproject", reprojectOnUVEdit}}, T_("Unwrapped along the seams"));
-  tip(T_("Flattens each piece the seams cut out (LSCM): lay the seams first with the Seams tool (M). Good for characters and cloth."));
-  ImGui::SameLine();
-  if (ImGui::Button(L_("Pack the islands"))) run("uv_pack", {{"reproject", reprojectOnUVEdit}}, T_("Packed the islands"));
-  tip(T_("Arranges the islands to fill the texture, small ones in the gaps of big ones"));
-  ImGui::Checkbox(L_("Keep the paint when the UVs change"), &reprojectOnUVEdit);
-  tip(T_("Paint already on the model moves to the new UVs, so nothing is lost"));
-  ImGui::SeparatorText(T_("By hand"));
-  auto bullet = [](const std::string& text) {
-    ImGui::Bullet();
-    ImGui::TextWrapped("%s", text.c_str());
-  };
-  auto key = [this](const char* id, const char* fallback) { return keyLabel(id) ? keyLabel(id) : fallback; };
-  bullet(F_("Select (%s): click an island, Shift adds, Ctrl takes away. Visible only, on its bar: just the part you see.",
-            key("tool.select", "-")));
-  bullet(F_("Seams (%s): drag along the model's edges to cut a seam there.", key("tool.seams", "-")));
-  bullet(F_("Island brush (%s): paint over a part, then press %s: it becomes one upright island.", key("tool.island", "-"),
-            key("island.make", "Enter")));
-  bullet(T_("The UV editor: drag islands; G, R and S move, rotate and scale; right-click for every UV tool."));
-  ImGui::SeparatorText(T_("See"));
-  bool checker = engine.viewOptions.mode == ViewMode::UVChecker;
-  if (ImGui::Checkbox(L_("Checker pattern on the model"), &checker)) {
-    if (checker) stepView(ViewMode::UVChecker);
-    else engine.viewOptions.mode = stepChangedView ? viewBeforeStep : ViewMode::Material, stepChangedView = false;
-  }
-  tip(T_("Squares that stay square: the UVs are good there. Stretched or uneven squares show stretch."));
-  ImGui::SameLine();
-  ImGui::Checkbox(L_("Seams##guided"), &engine.viewOptions.seams);
-  ImGui::SameLine();
-  ImGui::Checkbox(L_("Tint islands"), &engine.viewOptions.islandTint);
-  ImGui::TextDisabled("%s", T_("More: the UV menu, or right-click in the UV editor."));
+  uvToolkitBody(true);
 }
 
-// ------------------------------------------------------------------ 3. Bake
+// ------------------------------------------------------------------ 3. Texture Space & Bake
 
 void App::guidedBakePanel() {
   Document& d = engine.doc;
-  header(T_("3  Bake"), T_("Baking measures the model's shape once: what is tucked in, the edges and creases, the thin parts. Smart "
-                           "materials and smart masks use these maps to put dirt in the creases and wear on the edges."), stepColor(GuidedStep::Bake));
+  const ui::Theme& th = ui::theme();
+  header(T_("3  Texture Space & Bake"),
+         T_("Choose the texture size and whether each material slot or UDIM tile gets its own texture. Then bake the "
+            "surface maps, so smart materials and masks follow every crease, edge and thin part of the model."),
+         stepColor(GuidedStep::Bake));
   if (!d.hasMesh()) {
-    ImGui::TextDisabled("%s", T_("Open a model first (step 1)."));
+    ImGui::TextDisabled("%s", T_("Open a model first (Step 1)."));
     return;
   }
-  const int out = d.bakesOutOfDate();
-  struct M {
-    const char* name;
-    const char* what;
-    bool baked;
-    ViewMode view;
-  };
-  const M maps[3] = {{N_("Ambient occlusion"), N_("How much light reaches each spot: dark in folds and gaps"), d.tex.hasAO(), ViewMode::AO},
-                     {N_("Curvature"), N_("Edges that stick out and creases that go in: wear and dirt follow them"), d.tex.hasCurvature(),
-                      ViewMode::Curvature},
-                     {N_("Thickness"), N_("How thin the model is: ears, fins and cloth let light through"), d.tex.hasThickness(),
-                      ViewMode::Thickness}};
-  ImGui::SeparatorText(T_("Mesh maps"));
-  for (int k = 0; k < 3; ++k) {
-    ImGui::PushID(k);
-    ImGui::Checkbox(L_(maps[k].name), &bakeWant[k]);
-    tip(T_(maps[k].what));
-    ImGui::SameLine(ImGui::GetContentRegionAvail().x * 0.55f);
-    if (out & (1 << k)) ImGui::TextColored(kLookText, "%s", T_("out of date"));
-    else if (maps[k].baked) ImGui::TextColored(kDoneText, "%s", T_("baked"));
-    else ImGui::TextDisabled("%s", T_("not baked"));
-    if (maps[k].baked) {
-      ImGui::SameLine();
-      bool showing = engine.viewOptions.mode == maps[k].view;
-      if (ImGui::SmallButton(showing ? L_("Hide##map") : L_("Show##map"))) {
-        if (showing) engine.viewOptions.mode = stepChangedView ? viewBeforeStep : ViewMode::Material, stepChangedView = false;
-        else stepView(maps[k].view);
+
+  // 1. Texture Space Setup (Resolution pills + Material Slot / UDIM spaces)
+  if (ui::sectionHeader(L_("1. Texture Space"), true)) {
+    textureSetupUI();
+  }
+
+  // 2. Surface Map Baker (with live grayscale thumbnails & 1-click 3D preview toggles)
+  if (ui::sectionHeader(L_("2. Surface Map Baker"), true)) {
+    thumbBudget = std::max(thumbBudget, 3);
+    const int out = d.bakesOutOfDate();
+    struct M {
+      const char* name;
+      const char* sub;
+      const char* what;
+      bool baked;
+      ViewMode view;
+    };
+    const M maps[3] = {
+        {N_("Ambient Occlusion"), N_("Crease & contact shadows"),
+         N_("How much ambient light reaches each spot: drives dirt in recesses and contact shadows"), d.tex.hasAO(), ViewMode::AO},
+        {N_("Curvature"), N_("Convex edges & cavities"),
+         N_("Bright on exposed edges, dark in cavities: drives edge wear, highlights, and grime"), d.tex.hasCurvature(),
+         ViewMode::Curvature},
+        {N_("Thickness"), N_("Thin vs thick volume"),
+         N_("How thick the model is under each texel: thin parts such as ears, cloth and leaves let light through"), d.tex.hasThickness(),
+         ViewMode::Thickness}};
+
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float thumbSz = std::round(32.f * uiScale);
+    for (int k = 0; k < 3; ++k) {
+      ImGui::PushID(k);
+      const ImVec2 rowStart = ImGui::GetCursorScreenPos();
+
+      // Live baked map thumbnail (or crisp placeholder tile)
+      GLuint tid = 0;
+      if (maps[k].baked) {
+        d.syncBakedLayers();
+        if (Layer* bl = d.bakedLayer(k)) {
+          const LayerThumb& lt = layerThumb(*bl);
+          if (lt.hasContent && lt.content.valid()) tid = lt.content.id();
+        }
       }
-      tip(T_("See this map on the model"));
+      const ImVec2 ta = rowStart, tb(rowStart.x + thumbSz, rowStart.y + thumbSz);
+      dl->AddRectFilled(ta, tb, ui::themeColor(th.frame), 4.f * uiScale);
+      if (tid) {
+        dl->AddImageRounded((ImTextureID)(uintptr_t)tid, ta + ImVec2(1, 1), tb - ImVec2(1, 1), ImVec2(0, 1), ImVec2(1, 0),
+                            IM_COL32_WHITE, 3.f * uiScale);
+      } else {
+        const ImVec2 tc((ta.x + tb.x) * 0.5f, (ta.y + tb.y) * 0.5f);
+        dl->AddCircle(tc, thumbSz * 0.24f, ui::themeColor(th.textDisabled, 0.45f), 14, 1.2f);
+      }
+      dl->AddRect(ta, tb, ui::themeColor(maps[k].baked ? th.accent : th.border, maps[k].baked ? 0.65f : 0.7f), 4.f * uiScale);
+      ImGui::Dummy(ImVec2(thumbSz, thumbSz));
+      tip(T_(maps[k].what));
+
+      // Checkbox + Map Title & Status
+      ImGui::SameLine(0, 8.f * uiScale);
+      ImGui::BeginGroup();
+      ImGui::Checkbox(L_(maps[k].name), &bakeWant[k]);
+      tip(T_(maps[k].what));
+      ImGui::SameLine();
+      if (out & (1 << k)) ImGui::TextColored(kLookText, "%s", T_("· out of date"));
+      else if (maps[k].baked) ImGui::TextColored(kDoneText, "%s", T_("· baked"));
+      else ImGui::TextDisabled("%s", T_("· unbaked"));
+
+      if (maps[k].baked) {
+        const bool showing = engine.viewOptions.mode == maps[k].view;
+        ImGui::SameLine();
+        const char* vText = showing ? T_("Viewing") : T_("View");
+        const float pw = ImGui::CalcTextSize(vText).x + ImGui::GetStyle().FramePadding.x * 2.5f;
+        if (ImGui::GetContentRegionAvail().x > pw)
+          ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - pw);
+        if (ui::pillButton(showing ? L_("Viewing##map") : L_("View##map"), showing)) {
+          if (showing) engine.viewOptions.mode = stepChangedView ? viewBeforeStep : ViewMode::Material, stepChangedView = false;
+          else stepView(maps[k].view);
+        }
+        tip(T_("Preview this baked surface map directly on the 3D model"));
+      }
+      ImGui::EndGroup();
+      ImGui::PopID();
     }
-    ImGui::PopID();
-  }
-  ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
-  ImGui::SliderInt(L_("Quality"), &d.aoSamples, 8, 512);
-  tip(T_("Rays per texel for the ambient occlusion: more is smoother and slower (64 is good)"));
-  bool any = bakeWant[0] || bakeWant[1] || bakeWant[2];
-  bool all = (!bakeWant[0] || d.tex.hasAO()) && (!bakeWant[1] || d.tex.hasCurvature()) && (!bakeWant[2] || d.tex.hasThickness());
-  ImGui::BeginDisabled(!any);
-  if (wideButton(all && !out ? L_("Bake again") : L_("Bake"), !all || out)) {
-    d.rebakeMeshMaps(bakeWant[0], bakeWant[1], bakeWant[2]);
-    setStatus(T_("Baked the mesh maps"));
-  }
-  ImGui::EndDisabled();
-  ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-  engine.uiRects["guided.bake"] = {a.x, a.y, b.x - a.x, b.y - a.y};
-  if (out) ImGui::TextColored(kLookText, "%s", T_("The UVs changed since the bake: bake again so the maps match them."));
-  ImGui::TextDisabled("%s", T_("Each baked map is a layer at the bottom of the layer stack: paint fixes onto it there."));
-  ImGui::SeparatorText(T_("From a high-poly model"));
-  ImGui::TextWrapped("%s", T_("Sculpted detail from a high-poly version of this model, baked into the normal map."));
-  if (ImGui::Button(L_("Bake from a high-poly model..."))) showHighPoly = true;
-  if (d.tex.hasHighNormal()) {
-    ImGui::SameLine();
-    ImGui::TextColored(kDoneText, "%s", T_("baked"));
-  }
-  if (engine.features.on("bake_down")) {
-    ImGui::SeparatorText(T_("Onto a low-poly model"));
-    ImGui::TextWrapped("%s", T_("Painted this high-poly? Bake down moves every layer onto its low-poly version (from Blender, a "
-                                "file, or Patina's retopology), which becomes the model."));
-    if (ImGui::Button(L_("Bake down to a low-poly model..."))) showBakeDown = true;
+
+    ui::propSliderInt(L_("AO Quality"), &d.aoSamples, 8, 512, T_("%d rays"));
+    tip(T_("How many rays each texel sends out for the occlusion map: 64 is quick, 128 to 256 is smoother"));
+
+    const bool any = bakeWant[0] || bakeWant[1] || bakeWant[2];
+    const bool all = (!bakeWant[0] || d.tex.hasAO()) && (!bakeWant[1] || d.tex.hasCurvature()) && (!bakeWant[2] || d.tex.hasThickness());
+    ImGui::BeginDisabled(!any);
+    if (wideButton(all && !out ? L_("Re-Bake Surface Maps") : L_("Bake Surface Maps"), !all || out)) {
+      d.rebakeMeshMaps(bakeWant[0], bakeWant[1], bakeWant[2]);
+      setStatus(T_("Baked surface maps"));
+    }
+    ImGui::EndDisabled();
     {
       ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-      engine.uiRects["guided.bake_down"] = {a.x, a.y, b.x - a.x, b.y - a.y};
+      engine.uiRects["guided.bake"] = {a.x, a.y, b.x - a.x, b.y - a.y};
     }
-    if (d.bakeDownCurrent()) bakeDownReportUI(true);
+    if (out) ImGui::TextColored(kLookText, "%s", T_("The UVs changed since the last bake. Bake again so the masks match the new layout."));
+
+    // High-Poly & Low-Poly Bake Workflows side-by-side
+    ImGui::Spacing();
+    const float sp = ImGui::GetStyle().ItemSpacing.x;
+    const bool hasBakeDown = engine.features.on("bake_down");
+    const float wHalf = hasBakeDown ? std::max(40.f, std::floor((ImGui::GetContentRegionAvail().x - sp) * 0.5f)) : -FLT_MIN;
+    if (ImGui::Button(L_("High-Poly Normal..."), ImVec2(wHalf, 0))) showHighPoly = true;
+    tip(T_("Transfer sculpted surface detail from a high-poly mesh into this model's normal & AO maps"));
+    if (hasBakeDown) {
+      ImGui::SameLine();
+      if (ImGui::Button(L_("Bake Down to Low-Poly..."), ImVec2(wHalf, 0))) showBakeDown = true;
+      {
+        ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+        engine.uiRects["guided.bake_down"] = {a.x, a.y, b.x - a.x, b.y - a.y};
+      }
+      tip(T_("Transfer all painted layers from a high-poly sculpt onto a low-poly game mesh"));
+    }
+    if (d.tex.hasHighNormal()) ImGui::TextColored(kDoneText, "%s", T_("Using the detail baked from the high-poly model"));
+    if (hasBakeDown && d.bakeDownCurrent()) bakeDownReportUI(true);
+  }
+
+  // 3. Base Surface & Seam Dilation (collapsed by default to keep Baker crisp, 1-click open)
+  if (ui::sectionHeader(L_("3. Base Surface & Lighting"), false)) {
+    baseMaterialUI();
   }
 }
 
@@ -1004,54 +1071,19 @@ void App::guidedPaintPanel(ImVec2 size) {
   Document& d = engine.doc;
   const float gap = std::round(3.f * uiScale);
   ImVec2 p = ImGui::GetCursorScreenPos();
-  // a first hint while nothing is painted (it goes once there is a layer with paint or a material)
+  // Quick onboarding hint while nothing is painted yet; disappears once a layer has content
   float hintH = 0.f;
   if (guidedStatus(GuidedStep::Paint).state == 0 && d.hasMesh()) {
-    hintH = std::round(ImGui::GetTextLineHeightWithSpacing() * 3.2f);
+    hintH = std::round(ImGui::GetTextLineHeightWithSpacing() * 3.1f);
     ImGui::BeginChild("##paint_hint", ImVec2(size.x, hintH), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_Borders);
     ImGui::PushTextWrapPos(0.f);
-    ImGui::TextColored(kLookText, "%s", T_("Start here"));
-    ImGui::TextUnformatted(T_("Drag a smart material from the shelf below onto the model, or paint with the brush (B): a color "
-                              "from Colors, or a material from the shelf."));
+    ImGui::TextColored(kLookText, "%s", T_("Ready to paint"));
+    ImGui::TextUnformatted(T_("Pick a brush on the left, hover a material below for +Fill and +Mask, and arrange the layers here."));
     ImGui::PopTextWrapPos();
     ImGui::EndChild();
     hintH += gap;
   }
-  float rest = size.y - hintH;
-  float layersH = std::round(rest * 0.55f);
-  embedPanel(&App::drawLayers, ImVec2(p.x, p.y + hintH), ImVec2(size.x, layersH));
-  ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + hintH + layersH + gap));
-  ImGui::BeginChild("##paint_side", ImVec2(size.x, rest - layersH - gap), ImGuiChildFlags_None);
-  if (ImGui::BeginTabBar("##paint_tabs")) {
-    int k = 0;
-    auto tab = [&](const char* label, const char* key, void (App::*draw)()) {
-      bool open = ImGui::BeginTabItem(label, nullptr, guidedPaintTab == k++ ? ImGuiTabItemFlags_SetSelected : 0);
-      ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-      engine.uiRects[key] = {a.x, a.y, b.x - a.x, b.y - a.y};
-      if (open) {
-        embedPanel(draw, ImVec2(-1.f, 0.f), ImGui::GetContentRegionAvail());
-        ImGui::EndTabItem();
-      }
-    };
-    tab(L_("Brush"), "guided.tab.properties", &App::drawProperties);
-    tab(L_("Colors"), "guided.tab.colors", &App::drawColors);
-    tab(L_("History"), "guided.tab.history", &App::drawHistory);
-    // the base material under the layers and the lighting (the Texture Set panel's, in the Full layout)
-    bool scene = ImGui::BeginTabItem(L_("Scene"), nullptr, guidedPaintTab == 3 ? ImGuiTabItemFlags_SetSelected : 0);
-    {
-      ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-      engine.uiRects["guided.tab.scene"] = {a.x, a.y, b.x - a.x, b.y - a.y};
-    }
-    if (scene) {
-      ImGui::BeginChild("Scene", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding);
-      sceneUI();
-      ImGui::EndChild();
-      ImGui::EndTabItem();
-    }
-    guidedPaintTab = -1;
-    ImGui::EndTabBar();
-  }
-  ImGui::EndChild();
+  embedPanel(&App::drawLayers, ImVec2(p.x, p.y + hintH), ImVec2(size.x, std::max(64.f, size.y - hintH)));
 }
 
 // ------------------------------------------------------------------ 5. Export

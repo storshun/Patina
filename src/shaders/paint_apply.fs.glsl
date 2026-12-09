@@ -44,16 +44,38 @@ uniform sampler2D uTanMap;
 uniform int uRibbonOn;
 uniform sampler2D uRibbon;
 uniform float uRibbonPx;
+// (1.2.22) the ribbon's step to the neighbor along d (the shorter side, as matTexelStep), zero when it has none
+vec2 ribbonStep(ivec2 p, ivec2 d, vec2 r0) {
+  ivec2 size = textureSize(uRibbon, 0);
+  vec2 f = vec2(0), g = vec2(0);
+  bool a = false, b = false;
+  ivec2 q = p + d;
+  if (all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, size))) {
+    vec2 r = texelFetch(uRibbon, q, 0).rg;
+    if (r.x < 1e29) f = r - r0, a = true;
+  }
+  q = p - d;
+  if (all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, size))) {
+    vec2 r = texelFetch(uRibbon, q, 0).rg;
+    if (r.x < 1e29) g = r0 - r, b = true;
+  }
+  if (a && b) return dot(f, f) <= dot(g, g) ? f : g;
+  return a ? f : g;
+}
 MatSample paintMaterial(ivec2 p, vec3 pos, vec3 N, vec4 T, vec2 meshUV) {
   if (uRibbonOn == 1 && uMatHasTex == 1) {
     vec2 r = texelFetch(uRibbon, p, 0).rg;
     if (r.x < 1e29) {
-      vec2 q = r * uRibbonPx * uMatScale;
-      if (uMatMapping == 2) q.x /= max(uMatImageAspect, 1e-3);
-      return sampleMaterialPlanar(q);
+      float k = uRibbonPx * uMatScale;
+      vec2 q = r * k, gx = ribbonStep(p, ivec2(1, 0), r) * k, gy = ribbonStep(p, ivec2(0, 1), r) * k;
+      if (uMatMapping == 2) {
+        float a = max(uMatImageAspect, 1e-3);
+        q.x /= a, gx.x /= a, gy.x /= a;
+      }
+      return sampleMaterialPlanar(q, gx, gy);
     }
   }
-  return sampleMaterial(pos, N, T, meshUV);
+  return sampleMaterial(pos, N, T, meshUV, matFootprint(uPosMap, p, 1.0 / vec2(textureSize(uPosMap, 0))));
 }
 
 uniform sampler2D uSeamMap;   // gutter texel -> UV across the seam (x < 0 none)

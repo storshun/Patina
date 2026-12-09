@@ -14,7 +14,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import manual_shots  # noqa: E402
-from manual_scenes import click, layout, tool, vp  # noqa: E402
+from manual_scenes import reveal, click, layout, tool, vp  # noqa: E402
 
 BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build", "patina")
 failures = []
@@ -79,7 +79,8 @@ def main():
         s("set_brush", size=140)
         taken = {}
         for reach in ("screen", "surface"):
-            click(s, "btn.island.reach_" + reach)
+            reveal(s, "props.island_reach_" + reach)  # (1.2.25: in the Brush panel's Where it paints)
+            click(s, "props.island_reach_" + reach)
             s("select_faces", mode="clear")
             s.x.move(*vp(edge_x, 0.5))
             time.sleep(0.3)

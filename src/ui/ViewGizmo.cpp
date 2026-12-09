@@ -31,7 +31,7 @@ struct ViewOf {
 const ViewOf kViews[6] = {{kPi * 0.5f, 0.f, N_("Right view"), "Numpad 3"}, {-kPi * 0.5f, 0.f, N_("Left view"), "Ctrl+Numpad 3"},
                           {0.f, 1.5699f, N_("Top view"), "Numpad 7"},      {0.f, -1.5699f, N_("Bottom view"), "Ctrl+Numpad 7"},
                           {0.f, 0.f, N_("Front view"), "Numpad 1"},        {kPi, 0.f, N_("Back view"), "Ctrl+Numpad 1"}};
-const ImU32 kAxisColor[3] = {IM_COL32(240, 82, 95, 255), IM_COL32(125, 194, 66, 255), IM_COL32(74, 144, 240, 255)};
+const ImU32 kAxisColor[3] = {IM_COL32(250, 78, 90, 255), IM_COL32(125, 198, 66, 255), IM_COL32(74, 148, 245, 255)};
 const char* kAxisName[6] = {"X", "-X", "Y", "-Y", "Z", "-Z"};
 
 struct Layout {
@@ -203,7 +203,7 @@ void App::axisGizmoDraw(ImVec2 origin, ImVec2 size) {
     const int axis = e.id / 2;
     const bool positive = e.id % 2 == 0;
     // (the ends pointing away a little dimmer)
-    const float shade = 0.72f + 0.28f * std::clamp(e.depth * 0.5f + 0.5f, 0.f, 1.f);
+    const float shade = 0.82f + 0.18f * std::clamp(e.depth * 0.5f + 0.5f, 0.f, 1.f);
     ImVec4 c = ImGui::ColorConvertU32ToFloat4(kAxisColor[axis]);
     c.x *= shade, c.y *= shade, c.z *= shade;
     const ImU32 col = ImGui::ColorConvertFloat4ToU32(c);

@@ -77,9 +77,9 @@ const ActionLook kLooks[] = {
     {"brush.hardness", N_("Brush hardness"), "hardness"},
     {"brush.angle", N_("Brush angle"), "brush_angle"},
     {"sym.x", N_("X mirror"), "mirror_x"},
-    {"brush.lock_topology", N_("Topology lock"), "lock_topology"},
-    {"brush.lock_island", N_("Island lock"), "lock_island"},
-    {"brush.lock_set", N_("Set lock"), "lock_set"},
+    {"brush.lock_topology", N_("Keep inside the part"), "lock_topology"},
+    {"brush.lock_island", N_("Keep inside the island"), "lock_island"},
+    {"brush.lock_set", N_("Keep inside the texture set"), "lock_set"},
     {"view.isolate_set", N_("Isolate the texture set"), "lock_set"},
     {"view.back", N_("Back to your view"), "view_back"},
     {"macro.record", N_("Record a macro"), nullptr},
@@ -287,9 +287,9 @@ std::vector<PieItem> App::pieCatalog() {
       if (cut != std::string::npos) label.resize(cut);
     }
     bool on = id == "sym.x"                 ? P.symmetry[0]
-            : id == "brush.lock_topology" ? P.lockTopology
-            : id == "brush.lock_island"   ? P.lockIsland
-            : id == "brush.lock_set"      ? P.lockSet
+            : id == "brush.lock_topology" ? P.limit == StrokeLimit::Connected
+            : id == "brush.lock_island"   ? P.limit == StrokeLimit::Island
+            : id == "brush.lock_set"      ? P.limit == StrokeLimit::TextureSet
             : id == "view.isolate_set"    ? vo.isolateSet
             : id == "view.focus"          ? distractionFree
             : id == "view.compare"        ? e.compare.enabled

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """(0.42) Right-click a slider to type its value, in the real window (Xvfb or PATINA_SHOTS_DISPLAY, synthetic mouse and
-keys): the toolbar's brush size takes a typed 123, a typed value too big stays in the slider's range, Esc goes back,
+keys): the Brush panel's size takes a typed 123, a typed value too big stays in the slider's range, Esc goes back,
 a left click still sets the value where it lands, a slider in a panel (a baked map's paint value) works the same, and
 with the feature off a right-click types nothing.
 
@@ -42,16 +42,16 @@ def main():
             s.x.key(key)
             time.sleep(0.4)
 
-        typed("toolbar.slider:size", "123")
+        typed("props.size", "123")
         check(abs(brush()["size"] - 123) < 1e-3, "right-click the brush size, type 123, Enter (%.2f)" % brush()["size"])
-        typed("toolbar.slider:size", "5000")
-        check(abs(brush()["size"] - 600) < 1e-3, "a typed value too big stays in the slider's range (%.2f)" % brush()["size"])
-        typed("toolbar.slider:hard", "0.25", key="Escape")
+        typed("props.size", "5000")
+        check(abs(brush()["size"] - 1000) < 1e-3, "a typed value too big stays in the slider's range (%.2f)" % brush()["size"])
+        typed("props.hardness", "0.25", key="Escape")
         check(abs(brush()["hardness"] - 0.9) < 1e-3, "Esc goes back (%.3f)" % brush()["hardness"])
-        typed("toolbar.slider:hard", "0.5")
+        typed("props.hardness", "0.5")
         check(abs(brush()["hardness"] - 0.5) < 1e-3, "hardness 0.5 typed (%.3f)" % brush()["hardness"])
         # a left click still sets the value where it lands (near the left end: small)
-        x0, y0, x1, y1 = rect(s, "toolbar.slider:hard")
+        x0, y0, x1, y1 = rect(s, "props.hardness")
         s.x.click(x0 + 3, (y0 + y1) // 2)
         time.sleep(0.4)
         check(brush()["hardness"] < 0.1, "a left click near the left end sets it low, as before (%.3f)" % brush()["hardness"])
@@ -72,7 +72,7 @@ def main():
         # switched off: a right-click types nothing
         s("features", id="slider_typing", on=False)
         time.sleep(0.3)
-        typed("toolbar.slider:size", "77")
+        typed("props.size", "77")
         check(abs(brush()["size"] - 77) > 1e-3, "switched off, a right-click types nothing (%.2f)" % brush()["size"])
         s("features", id="slider_typing", on=True)
     finally:

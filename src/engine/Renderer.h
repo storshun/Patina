@@ -14,6 +14,8 @@ class Environment;
 class GpuMesh;
 class Shader;
 struct Mesh;
+struct MaterialRef;
+class MaterialLibrary;
 
 enum class ViewMode {
   Material = 0, BaseColor, Roughness, Metallic, Normal, Height, Emissive, AO, Curvature, UVChecker, LayerMask,
@@ -82,6 +84,14 @@ struct ViewportOptions {
   // 0.34 collision shapes: their edges (segments in pairs), drawn over the model in green
   const std::vector<vec3>* collisionLines = nullptr;
   uint64_t collisionKey = 0;
+  // (1.2.22) the paint material shown on the model before it is painted, worked out texel by texel as a stroke would
+  // lay it down (the same projection, scale and mip level): 1 inside the brush circle, 2 on the whole model
+  int matPreview = 0;
+  const MaterialRef* matPreviewRef = nullptr;
+  MaterialLibrary* matPreviewLib = nullptr;
+  vec4 matPreviewBrush{0.f};      // brush circle: center xy and radius in the target's pixels (y up), hardness
+  float matPreviewOpacity = 1.f;  // how strongly one dab paints (the brush's opacity)
+  uint32_t matPreviewChannels = 0;  // the paint channels (bits as Painter::channelMask)
 };
 
 struct UVViewOptions {

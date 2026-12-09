@@ -1,5 +1,7 @@
 #include "engine/Renderer.h"
 
+#include "engine/MaterialLibrary.h"
+
 #include "core/Parallel.h"
 
 #include "gfx/GpuMesh.h"
@@ -81,8 +83,30 @@ void Renderer::renderViewport(Document& doc, const Environment& env, const Camer
     return;
   }
   {
-    Shader& s = ShaderCache::get("mesh.vs.glsl", "pbr.fs.glsl");
     TextureSet& t = doc.tex;
+    // (1.2.22) the paint material's preview: the shader's MAT_PREVIEW variant, in the lit view and the views of the
+    // channels a stroke paints
+    const ViewMode pm = opt.mode;
+    const bool preview = opt.matPreview > 0 && opt.matPreviewRef && opt.matPreviewLib && t.posMap.valid() &&
+                         !opt.meshOverride && (pm == ViewMode::Material || pm == ViewMode::BaseColor ||
+                                               pm == ViewMode::Roughness || pm == ViewMode::Metallic ||
+                                               pm == ViewMode::Normal || pm == ViewMode::Emissive);
+    Shader& s = preview ? ShaderCache::get("mesh.vs.glsl", "pbr.fs.glsl", {"MAT_PREVIEW"})
+                        : ShaderCache::get("mesh.vs.glsl", "pbr.fs.glsl");
+    if (preview) {
+      // the material first: a first-time procedural bake uses texture units itself. The camera in the object's own
+      // space, as Painter's for the Screen projection
+      // (1.2.25) the Scale against this model; the screen mapping's view at the camera's target
+      const float viewH = lc.pixelWorld(1.f) * (lc.ortho ? 1.f : lc.eyeDistance());
+      opt.matPreviewLib->bind(s, *opt.matPreviewRef, 16, doc.matScaleContext(viewH), lvpm, aspect);
+      s.tex("uPosMap", 21, t.posMap.id());
+      s.tex("uNrmMap", 22, t.nrmMap.id());
+      s.tex("uTanMap", 23, t.tanMap.id());
+      s.set("uPreviewMode", opt.matPreview);
+      s.set("uPreviewBrush", opt.matPreviewBrush);
+      s.set("uPreviewOpacity", opt.matPreviewOpacity);
+      s.set("uPreviewChannels", (int)opt.matPreviewChannels);
+    }
     s.set("uModel", toWorld);
     s.set("uViewProj", vpm);
     s.tex("uColorTex", 0, t.finColor.id());

@@ -21,7 +21,7 @@ groups = [
                          "save_incremental", "set_resolution", "texture_tiles", "export_textures", "export_again", "reload_mesh",
                          "import_model_textures"]),
     ("Materials", ["list_materials", "get_material", "create_material", "import_material_folder",
-                   "import_image_material", "set_paint_material", "export_material_maps"]),
+                   "import_image_material", "set_paint_material", "paint_material_scale", "export_material_maps"]),
     ("Brushes & tools", ["list_brushes", "set_brush", "save_brush_preset", "set_tool", "set_paint_channels",
                          "set_symmetry", "set_clone_source"]),
     ("Painting", ["paint_stroke", "paint_world_points", "fill", "pick"]),

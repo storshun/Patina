@@ -213,6 +213,14 @@ const std::vector<FeatureInfo>& Features::all() {
           "Shift+F and Ctrl+F in the Blender keymap) show the tip as it changes. Off: a circle with a faint ring for "
           "the hardness, as before 1.2.13."),
        true, "1.2.13"},
+      {"material_preview", N_("See the paint material before painting"),
+       N_("With the Paint tool over the model, the brush circle shows the paint material as the stroke would lay it "
+          "down there: its pattern at the Scale and Rotation set, as sharp as the texture can hold it. While Scale or "
+          "Rotation is dragged the whole model shows it, and the pin beside them keeps it there. Under Scale, how "
+          "big one repeat is on the model, how many texels it gets and how much of its detail they keep, with a "
+          "button for the finest scale the texture keeps sharp. Off: the material shows only once painted, as before "
+          "1.2.22."),
+       true, "1.2.22"},
   };
   return list;
 }

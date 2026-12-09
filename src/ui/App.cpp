@@ -354,21 +354,29 @@ void App::setupStyle(float scale, float density) {
   s = ImGuiStyle();  // start from defaults so a UI-scale change does not compound
   ImGui::StyleColorsDark();
   const ui::Theme& th = ui::theme();  // (1.2.7) Edit > Preferences > Display > Theme
-  const bool soft = th.rounding > 3.f;  // (rounder windows, popups and child regions too)
-  s.WindowRounding = th.rounding + (soft ? 1.f : 0.f);
-  if (soft) s.PopupRounding = th.rounding + 1.f, s.ChildRounding = th.rounding - 1.f;
+  const bool soft = th.rounding > 3.f;
+  s.WindowRounding = th.rounding + (soft ? 2.f : 0.f);
+  s.PopupRounding = th.rounding + (soft ? 2.f : 0.f);
+  s.ChildRounding = std::max(0.f, th.rounding - 1.f);
   s.FrameRounding = th.rounding;
   s.GrabRounding = th.rounding;
   s.TabRounding = th.rounding;
-  s.ScrollbarRounding = th.rounding;
-  s.WindowBorderSize = 1;
-  s.FrameBorderSize = 0;
-  s.WindowPadding = ImVec2(8, 8);
-  s.FramePadding = ImVec2(6, 4);
-  s.ItemSpacing = ImVec2(6, 5);
+  s.ScrollbarRounding = th.rounding + 1.f;
+  s.WindowBorderSize = 1.f;
+  s.PopupBorderSize = 1.f;
+  s.ChildBorderSize = 1.f;
+  s.FrameBorderSize = 1.f;
+  s.WindowPadding = ImVec2(10, 9);
+  s.FramePadding = ImVec2(8, 5);
+  s.ItemSpacing = ImVec2(7, 6);
+  s.ItemInnerSpacing = ImVec2(6, 4);
+  s.CellPadding = ImVec2(6, 4);
   s.IndentSpacing = 14;
-  s.ScrollbarSize = 13;
-  s.GrabMinSize = 9;
+  s.ScrollbarSize = 11;
+  s.GrabMinSize = 10;
+  s.SeparatorTextBorderSize = 1.f;
+  s.SeparatorTextAlign = ImVec2(0.f, 0.5f);
+  s.SeparatorTextPadding = ImVec2(0.f, 4.f);
   ImVec4* c = s.Colors;
   auto set = [&](ImGuiCol i, const ImVec4& v) {
     if (v.w >= 0.f) c[i] = v;  // (w < 0: ImGui's dark default)
@@ -380,51 +388,54 @@ void App::setupStyle(float scale, float density) {
   set(ImGuiCol_WindowBg, th.window);
   set(ImGuiCol_ChildBg, th.child);
   set(ImGuiCol_PopupBg, th.popup);
-  set(ImGuiCol_Border, th.border);
+  set(ImGuiCol_Border, alpha(th.border, 0.72f));
+  set(ImGuiCol_BorderShadow, ImVec4(0, 0, 0, 0));
   set(ImGuiCol_FrameBg, th.frame);
   set(ImGuiCol_FrameBgHovered, th.frameHovered);
   set(ImGuiCol_FrameBgActive, th.frameActive);
   set(ImGuiCol_TitleBg, th.menuBar);
-  set(ImGuiCol_TitleBgActive, th.child);
+  set(ImGuiCol_TitleBgActive, th.menuBar);
+  set(ImGuiCol_TitleBgCollapsed, th.menuBar);
   set(ImGuiCol_MenuBarBg, th.menuBar);
   set(ImGuiCol_ScrollbarBg, th.scrollbarBg);
   set(ImGuiCol_ScrollbarGrab, th.scrollbarGrab);
+  set(ImGuiCol_ScrollbarGrabHovered, th.buttonHovered);
+  set(ImGuiCol_ScrollbarGrabActive, deep);
   set(ImGuiCol_CheckMark, accent);
-  set(ImGuiCol_SliderGrab, deep);
+  set(ImGuiCol_SliderGrab, alpha(th.iconBase, 0.55f));
   set(ImGuiCol_SliderGrabActive, accent);
   set(ImGuiCol_Button, th.button);
   set(ImGuiCol_ButtonHovered, th.buttonHovered);
-  set(ImGuiCol_ButtonActive, alpha(deep, 0.8f));
+  set(ImGuiCol_ButtonActive, alpha(deep, 0.9f));
   set(ImGuiCol_Header, th.header);
   set(ImGuiCol_HeaderHovered, th.headerHovered);
-  set(ImGuiCol_HeaderActive, alpha(deep, 0.7f));
-  set(ImGuiCol_Separator, th.border);
+  set(ImGuiCol_HeaderActive, alpha(deep, 0.75f));
+  set(ImGuiCol_Separator, alpha(th.border, 0.75f));
+  set(ImGuiCol_SeparatorHovered, alpha(accent, 0.75f));
+  set(ImGuiCol_SeparatorActive, accent);
   set(ImGuiCol_Tab, th.tab);
   set(ImGuiCol_TabHovered, th.tabHovered);
   set(ImGuiCol_TabSelected, th.tabSelected);
   set(ImGuiCol_TabSelectedOverline, accent);
   set(ImGuiCol_TabDimmed, th.tabDimmed);
   set(ImGuiCol_TabDimmedSelected, th.tabDimmedSelected);
-  set(ImGuiCol_DockingPreview, alpha(accent, 0.5f));
-  set(ImGuiCol_TextSelectedBg, alpha(accent, 0.35f));
+  set(ImGuiCol_TabDimmedSelectedOverline, alpha(accent, 0.55f));
+  set(ImGuiCol_DockingPreview, alpha(accent, 0.45f));
+  set(ImGuiCol_DockingEmptyBg, th.bar);
+  set(ImGuiCol_TextSelectedBg, alpha(accent, 0.32f));
   set(ImGuiCol_NavHighlight, accent);
+  set(ImGuiCol_ResizeGrip, alpha(th.border, 0.4f));
   set(ImGuiCol_ResizeGripHovered, accent);
-  if (ui::themeId() != ui::ThemeId::Patina) {
-    // (what Patina's own look leaves at ImGui's dark defaults, which are blue)
-    set(ImGuiCol_DockingEmptyBg, th.menuBar);
-    set(ImGuiCol_SeparatorHovered, alpha(accent, 0.7f));
-    set(ImGuiCol_SeparatorActive, accent);
-    set(ImGuiCol_ResizeGrip, alpha(th.border, 0.6f));
-    set(ImGuiCol_ResizeGripActive, accent);
-    set(ImGuiCol_ScrollbarGrabHovered, th.buttonHovered);
-    set(ImGuiCol_ScrollbarGrabActive, deep);
-    set(ImGuiCol_TableHeaderBg, th.tabSelected);
-    set(ImGuiCol_TableBorderStrong, th.border);
-    set(ImGuiCol_TableBorderLight, th.frame);
-  }
-  s.TabBarOverlineSize = 2.f;  // (0.47: the line over a panel's chosen tab, in its step's color)
+  set(ImGuiCol_ResizeGripActive, accent);
+  set(ImGuiCol_TableHeaderBg, th.tabSelected);
+  set(ImGuiCol_TableBorderStrong, alpha(th.border, 0.85f));
+  set(ImGuiCol_TableBorderLight, alpha(th.border, 0.45f));
+  set(ImGuiCol_TableRowBg, ImVec4(0, 0, 0, 0));
+  set(ImGuiCol_TableRowBgAlt, ImVec4(1, 1, 1, 0.022f));
+  set(ImGuiCol_ModalWindowDimBg, ImVec4(0.03f, 0.04f, 0.06f, 0.62f));
+  s.TabBarOverlineSize = 2.f;
   s.ScaleAllSizes(scale);
-  std::copy(std::begin(s.Colors), std::end(s.Colors), std::begin(baseColors));  // (the steps' tint starts from these)
+  std::copy(std::begin(s.Colors), std::end(s.Colors), std::begin(baseColors));
 
   ImGuiIO& io = ImGui::GetIO();
   // (0.36) the glyphs: Latin with its accents, typographic punctuation, and every character the translation in
@@ -433,7 +444,8 @@ void App::setupStyle(float scale, float density) {
   {
     ImFontGlyphRangesBuilder b;
     b.AddRanges(io.Fonts->GetGlyphRangesDefault());
-    static const ImWchar more[] = {0x0100, 0x024F, 0x2010, 0x2027, 0x2030, 0x205E, 0x20AC, 0x20AC, 0x2122, 0x2122, 0};
+    static const ImWchar more[] = {0x0100, 0x024F, 0x2010, 0x2027, 0x2030, 0x205E, 0x20AC, 0x20AC, 0x2122, 0x2122,
+                                   0x2190, 0x21FF, 0x25A0, 0x25FF, 0x2713, 0x2718, 0};
     b.AddRanges(more);
     const std::string& g = i18n::stats().glyphs;
     if (!g.empty()) b.AddText(g.c_str());
@@ -444,6 +456,9 @@ void App::setupStyle(float scale, float density) {
 #ifdef _WIN32
       "C:/Windows/Fonts/segoeui.ttf",
 #endif
+      "/usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf",
+      "/usr/share/fonts/rsms-inter-fonts/Inter-Regular.otf",
+      "/usr/share/fonts/inter/InterVariable.ttf",
       "/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf",
       "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
       "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
@@ -453,11 +468,15 @@ void App::setupStyle(float scale, float density) {
       "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
       "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
       (paths::dataDir() / "fonts" / "DejaVuSans.ttf").string()};
-  const float px = 15.f * scale * density;
+  const float px = 14.5f * scale * density;
   std::string mainFont;
   for (const std::string& f : fonts) {
     std::error_code ec;
-    if (fs::exists(f, ec) && fontCoverage(f, {'A'}) > 0 && io.Fonts->AddFontFromFileTTF(f.c_str(), px, nullptr, ranges.Data)) {
+    if (!fs::exists(f, ec) || fontCoverage(f, {'A'}) <= 0) continue;
+    ImFontConfig fcfg;
+    fcfg.OversampleH = 2;
+    fcfg.OversampleV = 2;
+    if (io.Fonts->AddFontFromFileTTF(f.c_str(), px, &fcfg, ranges.Data)) {
       mainFont = f;
       break;
     }
@@ -516,36 +535,32 @@ void App::buildDefaultLayout(ImGuiID ds) {
   ImGui::DockBuilderAddNode(ds, ImGuiDockNodeFlags_DockSpace);
   ImGui::DockBuilderSetNodeSize(ds, ImGui::GetMainViewport()->WorkSize);
   ImGuiID left, center, right, bottom, rightBottom, centerRight;
-  ImGui::DockBuilderSplitNode(ds, ImGuiDir_Left, 0.045f, &left, &center);
-  ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.26f, &right, &center);
+  ImGui::DockBuilderSplitNode(ds, ImGuiDir_Left, 0.048f, &left, &center);
+  ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.27f, &right, &center);
   ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.27f, &bottom, &center);
-  ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.42f, &centerRight, &center);
-  ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.55f, &rightBottom, &right);
+  ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.38f, &centerRight, &center);
+  ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.54f, &rightBottom, &right);
   ImGui::DockBuilderDockWindow("Tools", left);
   ImGui::DockBuilderDockWindow("Viewport", center);
   ImGui::DockBuilderDockWindow("UV Editor", centerRight);
+  ImGui::DockBuilderDockWindow("UV Toolkit", centerRight);
   ImGui::DockBuilderDockWindow("Layers", right);
-  // the window docked last becomes the visible tab
-  ImGui::DockBuilderDockWindow("Blender Link", rightBottom);
+  // Primary inspector tabs in rightBottom (Properties first); secondary utility tabs in bottom
   ImGui::DockBuilderDockWindow("Colors", rightBottom);
   ImGui::DockBuilderDockWindow("Texture Set", rightBottom);
   ImGui::DockBuilderDockWindow("Retopology", rightBottom);
   ImGui::DockBuilderDockWindow("Face Sets", rightBottom);
   ImGui::DockBuilderDockWindow("Properties", rightBottom);
-  // (0.46) the library first, the console last; History and Notes down here too, so the tabs at the right have room
-  // for their names
   ImGui::DockBuilderDockWindow("Materials", bottom);
   ImGui::DockBuilderDockWindow("Brushes", bottom);
   ImGui::DockBuilderDockWindow("History", bottom);
   ImGui::DockBuilderDockWindow("Notes", bottom);
+  ImGui::DockBuilderDockWindow("Blender Link", bottom);
   ImGui::DockBuilderDockWindow("Console", bottom);
   if (ImGuiDockNode* n = ImGui::DockBuilderGetNode(left)) n->LocalFlags |= ImGuiDockNodeFlags_NoTabBar;
   ImGui::DockBuilderFinish(ds);
-  // (Properties in front there: the tab of the window drawn last would be, and Retopology is drawn after it)
   if (ImGuiDockNode* n = ImGui::DockBuilderGetNode(rightBottom)) n->SelectedTabId = ImHashStr("#TAB", 0, ImHashStr("Properties"));
   if (ImGuiDockNode* n = ImGui::DockBuilderGetNode(bottom)) n->SelectedTabId = ImHashStr("#TAB", 0, ImHashStr("Materials"));
-  // (the windows appearing for the first time take the keyboard focus, the Console last, and a node shows the focused
-  // window's tab: once they are there, Materials and Properties are brought to the front, see run())
   frontTabsIn = 3;
 }
 
@@ -776,7 +791,10 @@ int App::run(const Args& args) {
     {
       // texture set tools: switched off, they stop acting; isolation follows the texture set shown
       bool setTools = engine.features.on("texture_set_tools");
-      if (!setTools) engine.viewOptions.isolateSet = engine.painter.lockSet = false;
+      if (!setTools) {
+        engine.viewOptions.isolateSet = false;
+        if (engine.painter.limit == StrokeLimit::TextureSet) engine.painter.limit = StrokeLimit::None;
+      }
       if (!engine.features.on("symmetry_check")) {
         if (engine.viewOptions.mode == ViewMode::Symmetry) engine.viewOptions.mode = ViewMode::Material;
         if (engine.compare.view == ViewMode::Symmetry) engine.compare.view = ViewMode::Material;
@@ -834,26 +852,27 @@ int App::run(const Args& args) {
       drawViewport();
       frameStats.mark("viewport");
       drawUVEditor();
+      drawUVToolkit();
       frameStats.mark("uv");
       drawLayers();
       frameStats.mark("layers");
-      // (0.46) a dock node's tabs are in the order their windows are drawn (the one in front: buildDefaultLayout)
-      drawBlender();
+      // (0.46) a dock node's tabs are in the order their windows are drawn (Properties first on the left)
+      drawProperties();
       drawColors();
       drawTextureSet();
-      drawProperties();
       frameStats.mark("panels");
       drawMaterials();
       frameStats.mark("materials");
       drawBrushes();
       drawHistory();
       drawNotes();
+      drawBlender();
       drawConsole();
       if (frontTabsIn > 0 && --frontTabsIn == 0) {
         // (a dock node shows the tab of the window with the keyboard focus, and the window that appears last takes
-        // it: the Console) the focus to the 3D view, then Materials and Properties in front of their nodes
+        // it: the Console) the focus to the 3D view, then Materials, Properties, and UV Editor in front of their nodes
         ImGui::SetWindowFocus("Viewport");
-        for (const char* name : {"Materials", "Properties"})
+        for (const char* name : {"Materials", "Properties", "UV Editor"})
           if (ImGuiWindow* w = ImGui::FindWindowByName(name); w && w->DockNode && w->DockNode->TabBar)
             w->DockNode->TabBar->NextSelectedTabId = w->TabId;
       }

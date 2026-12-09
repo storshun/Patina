@@ -36,6 +36,18 @@ static const std::vector<std::string> kShapes = {"round",  "square",  "star",   
 
 std::vector<std::string> BrushLibrary::shapes() const { return kShapes; }
 
+const char* hiddenSurfacesName(HiddenSurfaces h) {
+  return h == HiddenSurfaces::Through ? "through" : h == HiddenSurfaces::BehindFolds ? "behind_folds" : "no";
+}
+
+bool hiddenSurfacesFromName(const std::string& s, HiddenSurfaces& out) {
+  if (s == "no" || s == "visible") out = HiddenSurfaces::No;
+  else if (s == "behind_folds") out = HiddenSurfaces::BehindFolds;
+  else if (s == "through") out = HiddenSurfaces::Through;
+  else return false;
+  return true;
+}
+
 json BrushPreset::toJson() const {
   return {{"id", id},
           {"name", name},
@@ -58,9 +70,9 @@ json BrushPreset::toJson() const {
           {"pressure_size", pressureSize},
           {"pressure_flow", pressureFlow},
           {"pressure_opacity", pressureOpacity},
-          {"projection", projection == BrushProjection::Screen ? "screen" : projection == BrushProjection::Surface ? "surface" : "uv"},
-          {"backface_culling", backfaceCulling},
-          {"occlusion", occlusion},
+          {"projection", projection == BrushProjection::Surface ? "surface" : "screen"},
+          {"hidden_surfaces", hiddenSurfacesName(hidden)},
+          {"fold_depth", foldDepth},
           {"angle_falloff", angleFalloff},
           {"lazy_radius", lazyRadius}};
 }
@@ -99,9 +111,17 @@ void BrushPreset::fromJson(const json& j) {
   std::string p = j.value("projection", std::string());
   if (p == "screen") projection = BrushProjection::Screen;
   else if (p == "surface") projection = BrushProjection::Surface;
-  else if (p == "uv") projection = BrushProjection::UV;
-  backfaceCulling = j.value("backface_culling", backfaceCulling);
-  occlusion = j.value("occlusion", occlusion);
+  else if (p == "uv") projection = BrushProjection::Screen;  // (1.2.25: in the 3D view it always painted as Screen)
+  if (j.contains("hidden_surfaces") && j["hidden_surfaces"].is_string()) {
+    hiddenSurfacesFromName(j["hidden_surfaces"].get<std::string>(), hidden);
+  } else if (j.contains("occlusion") && !j.value("occlusion", true)) {
+    hidden = HiddenSurfaces::Through;  // (1.2.25) before: Occlusion off painted through to hidden surfaces
+  } else if (projection == BrushProjection::Surface) {
+    hidden = HiddenSurfaces::BehindFolds;  // (before 1.2.25 the Surface brush painted inside its sphere, seen or not)
+  } else if (j.contains("occlusion")) {
+    hidden = HiddenSurfaces::No;
+  }
+  foldDepth = std::clamp(j.value("fold_depth", foldDepth), 0.05f, 20.f);
   angleFalloff = j.value("angle_falloff", angleFalloff);
   lazyRadius = j.value("lazy_radius", lazyRadius);
 }
@@ -140,9 +160,9 @@ static std::vector<BrushPreset> builtinPresets() {
   add("dust_cloud", "Dust Cloud", "Weathering", {{"alpha", "cloud"}, {"hardness", 0.2}, {"spacing", 0.25}, {"angle_jitter", 1.0}, {"flow", 0.25}, {"size", 160}});
   add("edge_wear", "Edge Wear", "Weathering", {{"alpha", {{"shape", "noise"}, {"param", 14}}}, {"hardness", 0.7}, {"spacing", 0.2}, {"angle_jitter", 1.0}, {"size", 35}, {"angle_falloff", 0.0}});
   add("surface_sphere", "3D Surface Brush", "Projection", {{"projection", "surface"}, {"hardness", 0.6}, {"spacing", 0.1}, {"size", 10}});
-  add("uv_brush", "UV Space Brush", "Projection", {{"projection", "uv"}, {"hardness", 0.8}, {"spacing", 0.08}, {"size", 30}});
   add("grazing_soft", "Soft (Angle Falloff)", "Projection", {{"hardness", 0.2}, {"angle_falloff", 0.25}, {"spacing", 0.08}, {"size", 70}});
-  add("paint_through", "Paint Through", "Projection", {{"hardness", 0.7}, {"occlusion", false}, {"backface_culling", false}, {"spacing", 0.08}, {"size", 60}});
+  add("behind_folds", "Behind Folds", "Projection", {{"hardness", 0.7}, {"hidden_surfaces", "behind_folds"}, {"spacing", 0.08}, {"size", 60}});
+  add("paint_through", "Paint Through", "Projection", {{"hardness", 0.7}, {"hidden_surfaces", "through"}, {"spacing", 0.08}, {"size", 60}});
   add("blur_soft", "Blur", "Utility", {{"hardness", 0.3}, {"flow", 0.6}, {"spacing", 0.1}, {"size", 80}});
   return v;
 }
@@ -416,32 +436,194 @@ GLuint BrushLibrary::alphaTexture(const BrushAlpha& a) {
   return id;
 }
 
-GLuint BrushLibrary::previewTexture(const BrushPreset& p) {
-  if (p.alpha.image.empty() && p.alpha.shape == "round") {
-    BrushAlpha r;
-    r.shape = "round";
-    r.seed = -1;  // distinct cache key: render the round shape for previews
-    for (auto& c : alphas_)
-      if (c->key == r) return c->tex.id();
-    auto c = std::make_unique<Cached>();
-    c->key = r;
-    c->tex.create(64, 64, GL_R8, 1);
-    Framebuffer fbo;
-    fbo.attach(0, c->tex);
-    fbo.setDrawBuffers(1);
-    gl::FramebufferScope fs(fbo.id());
-    gl::ViewportScope vp(0, 0, 64, 64);
-    glDisable(GL_BLEND);
-    Shader& s = ShaderCache::get("fullscreen.vs.glsl", "brush_alpha.fs.glsl");
-    s.set("uShape", 0);
-    s.set("uSeed", 1.f);
-    s.use();
-    drawFullscreenTriangle();
-    GLuint id = c->tex.id();
-    alphas_.push_back(std::move(c));
-    return id;
+static uint32_t previewHashStep(uint32_t& s) {
+  s ^= s << 13;
+  s ^= s >> 17;
+  s ^= s << 5;
+  return s;
+}
+
+static float previewRand01(uint32_t& s) {
+  return float(previewHashStep(s) & 0x00FFFFFFu) / float(0x01000000u);
+}
+
+static Image renderStrokePreview(BrushLibrary& lib, const BrushPreset& p) {
+  constexpr int S = 64;
+  Image out;
+  out.resize(S, S, 1);
+  std::fill(out.pixels.begin(), out.pixels.end(), 0.f);
+
+  const bool isTexturedTip = !(p.alpha.image.empty() && (p.alpha.shape == "round" || p.alpha.shape == "square"));
+  const Image* tip = (p.alpha.image.empty() && p.alpha.shape == "round") ? nullptr : lib.alphaPixels(p.alpha);
+  const float hard = std::clamp(p.hardness, 0.f, 0.99f);
+  const float roundness = std::clamp(p.roundness, 0.12f, 1.f);
+
+  auto sampleTip = [&](float u, float v) -> float {
+    // u, v in [-1, 1]
+    float r = std::sqrt(u * u + v * v);
+    if (!tip || tip->empty()) {
+      if (r >= 1.f) return 0.f;
+      if (r <= hard) return 1.f;
+      float t = (r - hard) / std::max(1e-4f, 1.f - hard);
+      float sm = 1.f - t * t * (3.f - 2.f * t);
+      return hard < 0.25f ? sm * sm : sm;
+    }
+    if (std::abs(u) > 1.f || std::abs(v) > 1.f) return 0.f;
+    float fx = (u * 0.5f + 0.5f) * float(tip->width - 1);
+    float fy = (v * 0.5f + 0.5f) * float(tip->height - 1);
+    int x0 = std::clamp(int(fx), 0, tip->width - 1), x1 = std::min(x0 + 1, tip->width - 1);
+    int y0 = std::clamp(int(fy), 0, tip->height - 1), y1 = std::min(y0 + 1, tip->height - 1);
+    float tx = fx - float(x0), ty = fy - float(y0);
+    float a00 = tip->pixels[size_t(y0) * tip->width + x0];
+    float a10 = tip->pixels[size_t(y0) * tip->width + x1];
+    float a01 = tip->pixels[size_t(y1) * tip->width + x0];
+    float a11 = tip->pixels[size_t(y1) * tip->width + x1];
+    float a = (a00 * (1.f - tx) + a10 * tx) * (1.f - ty) + (a01 * (1.f - tx) + a11 * tx) * ty;
+    if (hard < 0.85f && r > hard) {
+      float t = std::clamp((r - hard) / std::max(1e-4f, 1.15f - hard), 0.f, 1.f);
+      a *= 1.f - t * t * (3.f - 2.f * t);
+    }
+    return a;
+  };
+
+  auto stampDab = [&](float cx, float cy, float rad, float angRad, float dabAlpha) {
+    if (rad < 1.0f || dabAlpha <= 1e-4f) return;
+    const float ca = std::cos(angRad), sa = std::sin(angRad);
+    const float bound = rad * 1.05f;
+    const int x0 = std::max(0, int(std::floor(cx - bound)));
+    const int x1 = std::min(S - 1, int(std::ceil(cx + bound)));
+    const int y0 = std::max(0, int(std::floor(cy - bound)));
+    const int y1 = std::min(S - 1, int(std::ceil(cy + bound)));
+    for (int y = y0; y <= y1; ++y) {
+      for (int x = x0; x <= x1; ++x) {
+        float dx = (float(x) + 0.5f - cx) / rad;
+        float dy = (float(y) + 0.5f - cy) / rad;
+        float rx = dx * ca + dy * sa;
+        float ry = (-dx * sa + dy * ca) / roundness;
+        float m = sampleTip(rx, ry) * dabAlpha;
+        if (m <= 1e-4f) continue;
+        float& dst = out.pixels[size_t(y) * S + x];
+        dst = dst + m * (1.f - dst);
+      }
+    }
+  };
+
+  // Stamps (spacing >= 1.35): large hero stamp + smaller secondary impression
+  if (p.spacing >= 1.35f) {
+    float ang = p.angleDeg * 3.14159265f / 180.f;
+    stampDab(S * 0.42f, S * 0.54f, S * 0.34f, ang, 1.f);
+    stampDab(S * 0.77f, S * 0.25f, S * 0.15f, ang + 0.35f, 0.82f);
+  } else {
+    // Expressive diagonal S-curve stroke reflecting size, hardness, roundness, angle, spacing, scatter & flow
+    const float szNorm = std::sqrt(std::clamp(p.size, 5.f, 160.f) / 90.f);
+    float baseRad = S * std::clamp(0.068f + 0.155f * szNorm, 0.095f, 0.24f);
+    if (isTexturedTip) baseRad = std::clamp(baseRad * 1.55f, S * 0.22f, S * 0.34f);
+    const float sp = isTexturedTip ? std::clamp(p.spacing, 0.05f, 0.42f) : std::clamp(p.spacing, 0.035f, 1.25f);
+    const float stepPx = std::max(1.0f, baseRad * 2.f * sp);
+
+    auto curvePos = [&](float t) -> std::pair<float, float> {
+      float x = S * (0.15f + 0.70f * t);
+      float y = S * (0.78f - 0.56f * t - 0.105f * std::sin(t * 6.2831853f));
+      return {x, y};
+    };
+
+    const float approxLen = S * 0.96f;
+    const int steps = std::clamp(int(std::ceil(approxLen / stepPx)), 6, 96);
+    uint32_t rng = 0x9E3779B9u;
+    for (char ch : p.id) rng = (rng ^ uint8_t(ch)) * 16777619u;
+    if (rng == 0) rng = 1;
+
+    for (int i = 0; i <= steps; ++i) {
+      float t = float(i) / float(steps);
+      auto [cx, cy] = curvePos(t);
+      auto [nx, ny] = curvePos(std::min(1.f, t + 0.01f));
+      auto [px, py] = curvePos(std::max(0.f, t - 0.01f));
+      float pathAng = std::atan2(ny - py, nx - px);
+
+      // Pressure simulation along the S-stroke
+      float env = std::sin(std::clamp(t, 0.f, 1.f) * 3.14159265f);
+      float pressure = p.pressureSize ? ((isTexturedTip ? 0.50f : 0.24f) + (isTexturedTip ? 0.50f : 0.76f) * std::pow(env, 0.65f)) : 1.f;
+      if (p.lazyRadius > 4.f) pressure = 0.18f + 0.88f * std::pow(env, 0.85f);  // calligraphic ink swell
+
+      float rad = baseRad * pressure;
+      if (p.sizeJitter > 0.f) rad *= std::max(0.35f, 1.f - p.sizeJitter * 0.55f * previewRand01(rng));
+
+      if (p.scatter > 0.f) {
+        float sc = std::min(p.scatter, 0.55f) * baseRad * 0.85f;
+        cx = std::clamp(cx + (previewRand01(rng) * 2.f - 1.f) * sc, 6.f, float(S - 6));
+        cy = std::clamp(cy + (previewRand01(rng) * 2.f - 1.f) * sc, 6.f, float(S - 6));
+      }
+
+      float ang = p.angleDeg * 3.14159265f / 180.f;
+      if (p.followPath) ang += pathAng;
+      if (p.angleJitter > 0.f) ang += (previewRand01(rng) * 2.f - 1.f) * p.angleJitter * 3.14159265f;
+
+      float dabFlow = std::clamp(p.flow, 0.08f, 1.f);
+      if (p.flow < 0.25f) dabFlow = std::clamp(p.flow * 1.75f, 0.12f, 0.60f);
+      if (isTexturedTip) dabFlow = std::max(dabFlow, 0.75f);
+      if (p.pressureFlow) dabFlow *= (0.35f + 0.65f * env);
+      if (p.flowJitter > 0.f) dabFlow *= std::max(0.25f, 1.f - p.flowJitter * 0.55f * previewRand01(rng));
+      dabFlow *= std::clamp(p.opacity, 0.45f, 1.f);
+
+      stampDab(cx, cy, rad, ang, dabFlow);
+    }
   }
-  if (p.alpha.image.empty()) return alphaTexture(p.alpha);  // (a shape: drawn on the GPU, at once)
+
+  auto countInteriorBright = [&]() {
+    int n = 0;
+    for (int y = 4; y < S - 4; ++y)
+      for (int x = 4; x < S - 4; ++x) n += out.pixels[size_t(y) * S + x] >= 0.84f;
+    return n;
+  };
+
+  // Normalize peak and ensure fine textured tips (stipple, scratches, cracks, spray, leaves) stay bright and legible
+  const int targetBright = int((S - 8) * (S - 8) * 0.075f);  // >= 7.5% bright interior pixels
+  for (int pass = 0; pass < 4; ++pass) {
+    float peak = 0.f;
+    for (float v : out.pixels) peak = std::max(peak, v);
+    if (peak <= 1e-4f) break;
+    const float invPeak = peak < 0.96f ? (1.f / peak) : 1.f;
+    const float gamma = pass == 0 ? 1.f : 0.62f;
+    for (float& v : out.pixels) {
+      v = std::clamp(v * invPeak, 0.f, 1.f);
+      if (gamma != 1.f && v > 0.f) v = std::pow(v, gamma);
+    }
+    if (countInteriorBright() >= targetBright) break;
+    // Softly thicken hair-thin dots/scratches/cracks by 0.5px so they read crisply on 64x64 studio cards
+    std::vector<float> tmp = out.pixels;
+    for (int y = 1; y < S - 1; ++y) {
+      for (int x = 1; x < S - 1; ++x) {
+        float nb = std::max({tmp[size_t(y - 1) * S + x], tmp[size_t(y + 1) * S + x],
+                             tmp[size_t(y) * S + x - 1], tmp[size_t(y) * S + x + 1]});
+        out.pixels[size_t(y) * S + x] = std::max(tmp[size_t(y) * S + x], nb * 0.88f);
+      }
+    }
+  }
+
+  // Flip vertically so OpenGL UV (0,0)=bottom-left displays top-to-bottom as drawn
+  for (int y = 0; y < S / 2; ++y) {
+    for (int x = 0; x < S; ++x) {
+      std::swap(out.pixels[size_t(y) * S + x], out.pixels[size_t(S - 1 - y) * S + x]);
+    }
+  }
+  return out;
+}
+
+GLuint BrushLibrary::previewTexture(const BrushPreset& p) {
+  if (p.alpha.image.empty()) {
+    char keyBuf[256];
+    std::snprintf(keyBuf, sizeof keyBuf,
+                  "stroke|%s|%s|%.2f|%.2f|%.1f|%.2f|%.2f|%.2f|%.3f|%.1f|%.2f|%d|%.2f|%.2f|%.2f|%.2f|%d|%d|%.1f",
+                  p.id.c_str(), p.alpha.shape.c_str(), p.alpha.seed, p.alpha.param, p.size, p.hardness, p.opacity,
+                  p.flow, p.spacing, p.angleDeg, p.angleJitter, p.followPath ? 1 : 0, p.sizeJitter, p.flowJitter,
+                  p.scatter, p.roundness, p.pressureSize ? 1 : 0, p.pressureFlow ? 1 : 0, p.lazyRadius);
+    Preview& pv = previews_[keyBuf];
+    if (pv.tex.valid()) return pv.tex.id();
+    Image img = renderStrokePreview(*this, p);
+    pv.tex.create(img.width, img.height, GL_R8, 1);
+    pv.tex.upload(img);
+    return pv.tex.id();
+  }
   for (auto& c : alphas_)
     if (c->key == p.alpha) return c->tex.id();  // (the tip itself is loaded: painted with)
   // (1.2.15) an image: a small copy, read on a worker thread (a folder of hundreds of tips held the window for seconds)

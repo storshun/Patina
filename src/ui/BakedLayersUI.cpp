@@ -4,6 +4,7 @@
 #include <imgui_stdlib.h>
 
 #include "ui/App.h"
+#include "ui/Widgets.h"
 
 namespace patina {
 
@@ -50,13 +51,13 @@ void App::drawBakedProperties(Layer& l) {
   ImGui::TextWrapped("%s", T_(bakedMapHelp(k)));
   if (!engine.features.on("baked_layers"))
     ImGui::TextColored(ImVec4(0.95f, 0.7f, 0.3f, 1), "%s", T_("Baked maps as layers are switched off (Preferences > Features)."));
-  if (ImGui::InputText(L_("Name"), &l.name)) d.pendingLabel = "Rename: " + l.name;
+  if (ui::propInputText(L_("Name"), &l.name)) d.pendingLabel = "Rename: " + l.name;
   bool original = !l.visible;
   if (ImGui::Checkbox(L_("Show the bake as it came out"), &original)) l.visible = !original, changed = true;
   ImGui::SetItemTooltip("%s", T_("Your fixes and adjustments off, to compare (the layer's check in the list)"));
-  changed |= ImGui::SliderFloat(L_("Strength"), &l.bakedStrength, 0.f, 2.f);
+  changed |= ui::propSliderFloat(L_("Strength"), &l.bakedStrength, 0.f, 2.f);
   ImGui::SetItemTooltip("%s", T_("How strong the map is in the end: 0 turns it off, 1 as baked, 2 twice as strong"));
-  changed |= ImGui::SliderFloat(L_("Opacity"), &l.opacity, 0.f, 1.f);
+  changed |= ui::propSliderFloat(L_("Opacity"), &l.opacity, 0.f, 1.f);
   ImGui::SetItemTooltip("%s", T_("How much of your fixes and adjustments: 0 is the bake as it came out"));
 
   // ---- painted fixes
@@ -65,18 +66,20 @@ void App::drawBakedProperties(Layer& l) {
                               "back, Blur smooths it, Smudge and Clone move it around. The picker takes the value under "
                               "the cursor."));
   {
+    std::string pvId = ui::propBegin(L_("Paint value"));
     float sw = ImGui::GetFrameHeight();
     ImVec2 p = ImGui::GetCursorScreenPos();
     ImGui::GetWindowDrawList()->AddRectFilled(p, p + ImVec2(sw, sw), ImGui::GetColorU32(ImVec4(P.maskValue, P.maskValue, P.maskValue, 1)), 3.f);
     ImGui::GetWindowDrawList()->AddRect(p, p + ImVec2(sw, sw), IM_COL32(120, 120, 128, 255), 3.f);
     ImGui::Dummy(ImVec2(sw, sw));
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(std::max(80.f, ImGui::CalcItemWidth() - sw - ImGui::GetStyle().ItemSpacing.x));
-    ImGui::SliderFloat(L_("Paint value"), &P.maskValue, 0.f, 1.f, "%.3f");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::SliderFloat(pvId.c_str(), &P.maskValue, 0.f, 1.f, "%.3f");
     {
       ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
       engine.uiRects["baked.value"] = {a.x, a.y, b.x - a.x, b.y - a.y};  // (for tests)
     }
+    ui::drawSliderFill(P.maskValue);
     float neutral = bakedMapNeutral(k);
     if (ImGui::SmallButton(L_(k == 1 ? "Flat (0.5)" : k == 0 ? "No shadow (1)" : "Thick (1)"))) P.maskValue = neutral;
     ImGui::SameLine();

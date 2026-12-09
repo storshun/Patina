@@ -114,6 +114,7 @@ void App::buildPaletteEntries() {
   add(T_("Layout"), T_("Blender: the panels where Blender has them"), "", [this] { setLayoutMode(LayoutMode::Blender); });
   add(T_("Theme"), T_("Patina"), "", [this] { setThemeUI(ui::ThemeId::Patina); });
   add(T_("Theme"), T_("Vivid Dark"), "", [this] { setThemeUI(ui::ThemeId::VividDark); });
+  add(T_("Theme"), T_("Graphite"), "", [this] { setThemeUI(ui::ThemeId::Graphite); });
   if (engine.features.on("guided_layout")) {
     add(T_("Layout"), T_("Guided: the work in five steps"), "", [this] { setLayoutMode(true); });
     static const char* kStepNames[] = {N_("1 Model: open it, check it, its textures"), N_("2 UVs: check and unwrap"),

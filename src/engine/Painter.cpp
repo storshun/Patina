@@ -76,7 +76,8 @@ bool Painter::prepareTarget() {
 void Painter::renderDepth() {
   // (1.2.5) every dab stamped from the screen tests against it: Screen brushes and UV brushes used in the 3D view
   // (before, only Screen ones drew it, and a UV brush tested against an older stroke's view)
-  if (uvSpace_ || brush.projection == BrushProjection::Surface) return;
+  // (1.2.25) the Surface brush too, unless it paints through
+  if (uvSpace_ || brush.hidden == HiddenSurfaces::Through) return;
   ivec2 vp = glm::max(ivec2(view_.viewport), ivec2(1));
   depth_.ensure(vp.x, vp.y, GL_R8);
   gl::FramebufferScope fs(depth_.fbo.id());
@@ -91,19 +92,25 @@ void Painter::renderDepth() {
   Shader& s = ShaderCache::get("mesh.vs.glsl", "depth.fs.glsl");
   s.set("uModel", mat4(1));
   s.set("uViewProj", view_.camera.viewProj(view_.viewport.x / view_.viewport.y));
+  // (1.2.25) a stroke kept inside a part sees only that part: the rest of the mesh hides none of it
+  const bool locked = lock_ == Lock::Active;
+  s.set("uLockFlag", locked ? Document::kPaintLockFlag : 0u);
   s.use();
   doc_->gpu.drawTriangles();
-  for (auto& [g, m] : view_.occluders) {  // (1.2) the other objects in front hide the model from the brush
-    s.set("uModel", m);
-    s.use();
-    g->drawTriangles();
-  }
+  s.set("uLockFlag", 0u);
+  if (!locked || limit == StrokeLimit::None)  // (isolating a texture set alone: the other objects still hide it)
+    for (auto& [g, m] : view_.occluders) {  // (1.2) the other objects in front hide the model from the brush
+      s.set("uModel", m);
+      s.use();
+      g->drawTriangles();
+    }
   glDisable(GL_DEPTH_TEST);
 }
 
 bool Painter::beginStroke(Document& doc, MaterialLibrary& mats, BrushLibrary& brushes, const View& view,
                           const StrokePoint& p, bool uvSpace, float uvPerPixel) {
   appliedOpacity_ = -1.f;
+  strokeDabs0_ = totalDabs_;
   if (active()) endStroke();
   init();
   doc_ = &doc;
@@ -145,6 +152,35 @@ bool Painter::beginStroke(Document& doc, MaterialLibrary& mats, BrushLibrary& br
   renderDepth();
   buildScreenCells();
   pending_.clear();
+  // (1.2.25) the screen mapping's view height at the surface under the cursor (the model's size in UV space), for the
+  // material's Scale; a Scale from before read against this model
+  viewHeight_ = 2.f * doc.mesh.boundingRadius;
+  if (!uvSpace_) {
+    float pw = view_.camera.pixelWorld(view_.viewport.y);
+    float dist = 1.f;
+    if (!view_.camera.ortho) {
+      vec3 o, rd;
+      view_.camera.ray(p.pos, view_.viewport, o, rd);
+      RayHit h = doc.bvh.raycast(doc.mesh, o, rd, 1e30f, doc.hiddenMask());
+      dist = h.hit ? h.t : glm::length(view_.camera.eye() - doc.mesh.bounds.center());
+    }
+    viewHeight_ = pw * dist * std::max(view_.viewport.y, 1.f);
+  }
+  mats.upgradeScale(material, doc.matScaleContext(viewHeight_));
+  // (1.2.25) Behind folds: how far behind the surface in front the brush reaches, in object units (brush widths at the
+  // surface under the cursor)
+  foldWorld_ = 0.f;
+  if (!uvSpace_ && brush.hidden == HiddenSurfaces::BehindFolds) {
+    float pw = view_.camera.pixelWorld(view_.viewport.y);
+    float px = pw;
+    if (!view_.camera.ortho) {
+      vec3 o, rd;
+      view_.camera.ray(p.pos, view_.viewport, o, rd);
+      RayHit h = doc.bvh.raycast(doc.mesh, o, rd, 1e30f, doc.hiddenMask());
+      px = pw * (h.hit ? h.t : glm::length(view_.camera.eye() - doc.mesh.bounds.center()));
+    }
+    foldWorld_ = brush.foldDepth * brush.size * px;
+  }
   smudgePrev_.assign(8 * 64, vec4(0));
   if (seamAware && (tool == PaintTool::Blur || tool == PaintTool::Smudge)) doc.tex.ensureSeamMap(doc.mesh, doc.bvh);
   stencilActive_ = stencil.enabled && stencil.valid() && !uvSpace_ && (tool == PaintTool::Paint || tool == PaintTool::Erase);
@@ -211,8 +247,7 @@ void Painter::addPoint(const StrokePoint& p) {
   maxPressure_ = std::max(maxPressure_, p.pressure);
   tilt_ = p.tilt;
   vec2 target = p.pos;
-  float lazy = uvSpace_ ? brush.lazyRadius * uvPerPixel_ : brush.lazyRadius;
-  if (ribbonOn_) lazy = std::max(lazy, uvSpace_ ? followLag * uvPerPixel_ : followLag);  // (1.2.16: the rope)
+  float lazy = uvSpace_ ? brush.lazyRadius * uvPerPixel_ : brush.lazyRadius;  // (1.2.25: Material rotation's rope too)
   if (lazy > 0.f) {
     vec2 d = target - lazyPos_;
     float len = glm::length(d);
@@ -308,6 +343,7 @@ void Painter::emitDab(vec2 pos, float pressure, vec2 dir) {
         if (brush.projection == BrushProjection::Surface) {
           m.c3 = mc;
           m.n3 = mn;
+          m.onSurface = true;  // (1.2.25) a copy where the camera may not see: none of its tests
           pending_.push_back(m);
         } else {
           // project the copy back to the screen where the camera sees that spot; (1.2.5) where it doesn't (off
@@ -421,7 +457,7 @@ void Painter::renderDabsInto(Texture2D& target, const Dab* dabs, size_t count) {
   // (1.2.5) a screen stroke's mirror copies the camera can't see go on the surface: a pass of their own after
   std::vector<Dab> onSurface;
   std::vector<Dab> onScreen;
-  if (mode == 0 && std::any_of(dabs, dabs + count, [](const Dab& x) { return x.onSurface; })) {
+  if ((mode == 0 || mode == 1) && std::any_of(dabs, dabs + count, [](const Dab& x) { return x.onSurface; })) {
     for (size_t i = 0; i < count; ++i) (dabs[i].onSurface ? onSurface : onScreen).push_back(dabs[i]);
     dabs = onScreen.data();
     count = onScreen.size();
@@ -435,7 +471,7 @@ void Painter::renderDabsInto(Texture2D& target, const Dab* dabs, size_t count) {
   s.set("uUseAuxAsUV", 0);
   s.set("uTile", uvSpace_ && d.mesh.tiles.active() ? uvTile : -1);
   s.set("uLockFlag", lock_ == Lock::Active ? Document::kPaintLockFlag : 0u);
-  if (mode == 0) {
+  if (mode == 0 || mode == 1) {  // (1.2.25: the Surface brush takes the camera tests too)
     float aspect = view_.viewport.x / view_.viewport.y;
     s.set("uViewProj", view_.camera.viewProj(aspect));
     s.set("uCamPos", view_.camera.ortho ? -view_.camera.forward() : view_.camera.eye());
@@ -445,8 +481,8 @@ void Painter::renderDabsInto(Texture2D& target, const Dab* dabs, size_t count) {
     s.set("uFar", view_.camera.farPlane);
     s.set("uOrtho", view_.camera.ortho ? 1 : 0);
     s.set("uPixelWorld", view_.camera.pixelWorld(view_.viewport.y));
-    s.set("uBackfaceCull", brush.backfaceCulling ? 1 : 0);
-    s.set("uOcclusion", brush.occlusion ? 1 : 0);
+    s.set("uCamTests", brush.hidden == HiddenSurfaces::Through ? 0 : 1);
+    s.set("uFoldDepth", brush.hidden == HiddenSurfaces::BehindFolds ? foldWorld_ : 0.f);
     s.set("uAngleFalloff", brush.angleFalloff);
   }
   vec4 A[kMaxDabsPerPass], B[kMaxDabsPerPass], N[kMaxDabsPerPass], P[kMaxDabsPerPass];
@@ -504,7 +540,7 @@ void Painter::renderDabsInto(Texture2D& target, const Dab* dabs, size_t count) {
   stamp(dabs, count);
   if (!onSurface.empty()) {
     mode = 1;
-    s.set("uMode", 1);
+    s.set("uMode", 4);  // (1.2.25: their own pass, without the camera's tests)
     // (a screen stroke's copies stamped on the surface keep the projection: their path isn't in screen pixels)
     if (ribbon) fbo.setDrawBuffers(1), s.set("uRibbon", 0), ribbonPass = false;
     stamp(onSurface.data(), onSurface.size());
@@ -695,7 +731,7 @@ void Painter::applyStroke() {
                       : ShaderCache::get("fullscreen.vs.glsl", "paint_apply.fs.glsl");
     // bind the material first: a first-time procedural bake uses texture units itself
     float aspect = view_.viewport.x / std::max(view_.viewport.y, 1.f);
-    mats_->bind(s, material, 10, view_.camera.viewProj(aspect), aspect);
+    mats_->bind(s, material, 10, d.matScaleContext(viewHeight_), view_.camera.viewProj(aspect), aspect);
     static const char* names[] = {"uSnapColor", "uSnapRough", "uSnapMetal", "uSnapHeight", "uSnapNormal", "uSnapEmissive"};
     static const char* xnames[] = {"uSnapX0", "uSnapX1", "uSnapX2", "uSnapX3"};
     for (int i = 0; i < (extra ? 4 : 6); ++i)
@@ -956,9 +992,28 @@ void Painter::pushUndo(const std::string& label) {
   doc_->undo.push(std::move(e));
 }
 
+// (1.2.25) the paint material of a stroke or a fill that laid it on a layer, kept as one of the model's swatches
+void Painter::rememberSwatch() {
+  if (!doc_ || tool != PaintTool::Paint || targetMask_ || bakedTarget_) return;
+  Document::ModelSwatch s;
+  s.material = material;
+  s.follow = materialFollow && !material.id.empty();
+  if (!material.id.empty()) {
+    auto* e = mats_ ? mats_->find(material.id) : nullptr;
+    s.name = e ? e->def.name : material.id;
+  } else {
+    char hex[16];
+    vec3 c = glm::clamp(material.flat.color, vec3(0.f), vec3(1.f));
+    std::snprintf(hex, sizeof hex, "#%02X%02X%02X", int(c.x * 255.f + 0.5f), int(c.y * 255.f + 0.5f), int(c.z * 255.f + 0.5f));
+    s.name = std::string("Color ") + hex;
+  }
+  doc_->rememberSwatch(s);
+}
+
 void Painter::endStroke() {
   if (!active()) return;
   update();
+  if (totalDabs_ > strokeDabs0_) rememberSwatch();  // (a click that laid no dab: nothing used)
   const char* label = tool == PaintTool::Blur ? "Blur" : tool == PaintTool::Clone ? "Clone"
                     : tool == PaintTool::Smudge ? (targetMask_ ? "Smudge mask" : "Smudge")
                     : targetMask_ ? (tool == PaintTool::Erase ? "Erase mask" : "Paint mask")
@@ -972,6 +1027,7 @@ void Painter::endStroke() {
   hasLast_ = true;
   last_ = {lastPos_, lastPressure_};
   lastStrokeEnd = nowSeconds();
+  ribbonOn_ = false;  // (1.2.23) the ribbon is this stroke's only
   doc_ = nullptr;
 }
 
@@ -986,55 +1042,64 @@ void Painter::cancelStroke() {
   snapshot_.reset();
   pending_.clear();
   releaseLock();
+  ribbonOn_ = false;
   doc_ = nullptr;
 }
 
 // ------------------------------------------------------------------ stroke locks
 
-std::vector<uint8_t> Painter::lockRegion(const Document& d, const std::vector<uint32_t>& seeds) const {
-  std::vector<uint8_t> out = lockRegionNoSets(d, seeds);
-  // (1.2) the face set lock: only the faces of the sets the stroke starts in (or, from a face in none, those in none)
-  if (lockFaceSet && d.faceSetOf.size() == d.mesh.faceCount()) {
-    std::vector<uint32_t> sets;
-    for (uint32_t s : seeds)
-      if (s < d.faceSetOf.size()) sets.push_back(d.faceSetOf[s]);
-    for (uint32_t f = 0; f < out.size(); ++f)
-      if (out[f] && std::find(sets.begin(), sets.end(), d.faceSetOf[f]) == sets.end()) out[f] = 0;
+const char* strokeLimitName(StrokeLimit l) {
+  switch (l) {
+    case StrokeLimit::Connected: return "connected";
+    case StrokeLimit::Island: return "island";
+    case StrokeLimit::TextureSet: return "texture_set";
+    case StrokeLimit::FaceSet: return "face_set";
+    default: return "none";
   }
-  return out;
 }
 
-std::vector<uint8_t> Painter::lockRegionNoSets(const Document& d, const std::vector<uint32_t>& seeds) const {
+bool strokeLimitFromName(const std::string& s, StrokeLimit& out) {
+  if (s == "none" || s == "nothing") out = StrokeLimit::None;
+  else if (s == "connected" || s == "topology") out = StrokeLimit::Connected;
+  else if (s == "island") out = StrokeLimit::Island;
+  else if (s == "texture_set" || s == "set") out = StrokeLimit::TextureSet;
+  else if (s == "face_set") out = StrokeLimit::FaceSet;
+  else return false;
+  return true;
+}
+
+// (1.2.25) one limit at a time: the connected part, the UV island, the texture set (with one texture: the material
+// slot) or the face set the seeds are in, cut to the isolated texture set when the view isolates one
+std::vector<uint8_t> Painter::lockRegion(const Document& d, const std::vector<uint32_t>& seeds) const {
   const Mesh& m = d.mesh;
   std::vector<uint8_t> out(m.faceCount(), 0);
-  // set lock: the texture set when there are several, else the material slot
   auto setOf = [&](uint32_t f) -> int {
     if (m.tiles.active()) return m.faceTile(f);
     return f < m.faceMaterial.size() ? (int)m.faceMaterial[f] : 0;
   };
-  const bool iso = isolateTile >= 0 && m.tiles.active() && isolateTile < m.tiles.count();
-  if (!lockTopology && !lockIsland && !lockSet) {  // only the isolation (or a stale one: no limit)
-    if (!iso) {
-      std::fill(out.begin(), out.end(), 1);
-      return out;
-    }  // isolated: the shown texture set, wherever the stroke starts
-    for (uint32_t f = 0; f < m.faceCount(); ++f) out[f] = m.faceTile(f) == isolateTile;
-    return out;
-  }
-  for (uint32_t seed : seeds) {
-    if (seed >= m.faceCount() || out[seed]) continue;
-    int set = setOf(seed);
-    if (!lockTopology && !lockIsland) {  // the set lock alone: every face of the set
-      for (uint32_t f = 0; f < m.faceCount(); ++f)
-        if (setOf(f) == set) out[f] = 1;
-      continue;
+  const bool faceSets = d.faceSetOf.size() == m.faceCount();
+  StrokeLimit lim = limit == StrokeLimit::FaceSet && !faceSets ? StrokeLimit::None : limit;
+  if (lim == StrokeLimit::None) {
+    std::fill(out.begin(), out.end(), 1);
+  } else {
+    for (uint32_t seed : seeds) {
+      if (seed >= m.faceCount() || out[seed]) continue;
+      if (lim == StrokeLimit::Connected || lim == StrokeLimit::Island) {
+        for (uint32_t f : facesForFill(const_cast<Document&>(d), seed,
+                                       lim == StrokeLimit::Island ? FillMode::UVIsland : FillMode::Connected))
+          out[f] = 1;
+      } else if (lim == StrokeLimit::TextureSet) {
+        int set = setOf(seed);
+        for (uint32_t f = 0; f < m.faceCount(); ++f)
+          if (setOf(f) == set) out[f] = 1;
+      } else {  // a face set (from a face in none: the faces in none)
+        uint32_t fs = d.faceSetOf[seed];
+        for (uint32_t f = 0; f < m.faceCount(); ++f)
+          if (d.faceSetOf[f] == fs) out[f] = 1;
+      }
     }
-    // the UV island lies inside one connected piece, so with both locks on the island decides
-    auto faces = facesForFill(const_cast<Document&>(d), seed, lockIsland ? FillMode::UVIsland : FillMode::Connected);
-    for (uint32_t f : faces)
-      if (!lockSet || setOf(f) == set) out[f] = 1;
   }
-  if (iso)
+  if (isolateTile >= 0 && m.tiles.active() && isolateTile < m.tiles.count())
     for (uint32_t f = 0; f < m.faceCount(); ++f)
       if (m.faceTile(f) != isolateTile) out[f] = 0;
   return out;
@@ -1080,6 +1145,7 @@ bool Painter::establishLock(const RayHit* hit, vec2 uv) {
   d.paintLockFaces = lockRegion(d, seeds);
   d.updateSelectionFlags();
   lock_ = Lock::Active;
+  if (!uvSpace_) renderDepth();  // (1.2.25) the part alone hides what the brush can't reach
   return true;
 }
 
@@ -1148,7 +1214,15 @@ bool Painter::fillFaces(Document& doc, MaterialLibrary& mats, const std::vector<
   doc_ = &doc;
   mats_ = &mats;
   uvSpace_ = false;
+  {
+    // (1.2.25) the screen mapping's view at the camera's target, and a Scale from before read against this model
+    float pw = view_.camera.pixelWorld(std::max(view_.viewport.y, 1.f)) * std::max(view_.viewport.y, 1.f);
+    viewHeight_ = view_.camera.ortho ? pw : pw * view_.camera.eyeDistance();
+    if (!(viewHeight_ > 0.f)) viewHeight_ = 2.f * doc.mesh.boundingRadius;
+    mats.upgradeScale(material, doc.matScaleContext(viewHeight_));
+  }
   stencilActive_ = false;
+  ribbonOn_ = false;  // (1.2.23) a fill has no path: the last Follow Stroke stroke's ribbon stretched the material
   if (!prepareTarget()) {
     doc_ = nullptr;
     return false;
@@ -1181,6 +1255,7 @@ bool Painter::fillFaces(Document& doc, MaterialLibrary& mats, const std::vector<
   }
   doc.updateSelectionFlags();
   applyStroke();
+  rememberSwatch();
   pushUndo(tool == PaintTool::Erase ? (targetMask_ ? "Erase mask (fill)" : "Erase (fill)")
                                     : (targetMask_ ? "Fill mask" : "Polygon fill"));
   doc.dirty = true;

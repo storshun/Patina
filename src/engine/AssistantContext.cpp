@@ -184,8 +184,8 @@ nlohmann::json buildAssistantContext(Engine& e, const std::string& request, cons
       if (P.symmetry[a]) sym += "xyz"[a];
     t += "Painting: tool " + std::string(tools[(int)P.tool]) + " | brush " + e.selectedBrushId + ", size " +
          fmt(b.value("size", 0.f), 0) + ", hardness " + fmt(b.value("hardness", 0.f)) + ", flow " + fmt(b.value("flow", 1.f)) +
-         ", opacity " + fmt(b.value("opacity", 1.f)) + (b.value("lazy_radius", 0.f) > 0 ? ", lazy " + fmt(b.value("lazy_radius", 0.f), 0) : "") +
-         (P.lockIsland ? ", island lock" : "") + " | symmetry " + (sym.empty() ? "off" : sym) + " | paints " + paints + "\n";
+         ", opacity " + fmt(b.value("opacity", 1.f)) + (b.value("lazy_radius", 0.f) > 0 ? ", smoothing " + fmt(b.value("lazy_radius", 0.f), 0) : "") +
+         (P.limit != StrokeLimit::None ? ", kept inside the " + std::string(strokeLimitName(P.limit)) : "") + " | symmetry " + (sym.empty() ? "off" : sym) + " | paints " + paints + "\n";
   }
   // library materials that fit the request (and the slot names)
   std::vector<std::pair<float, const MaterialLibrary::Entry*>> scored;

@@ -175,6 +175,9 @@ class Document {
   // The Solo state as one undo step `label` (showSets: the face sets shown too, as Alt+H shows everything)
   void setPieceHidden(std::vector<uint8_t> hidden, const std::string& label, bool showSets = false);
   std::vector<uint32_t> hoverPiece;  // (1.2.19) the piece under the Solo picker, lit in the 3D view
+  // (1.2.25) the faces a fill being dragged will paint: the 3D view shows the paint material on them
+  std::vector<uint32_t> fillPreview;
+  static constexpr uint32_t kFillPreviewFlag = 128u;
   static constexpr uint32_t kHoverPieceFlag = 64u;
 
   // Loads a mesh. keepLayers: keep the layer stack if the mesh topology matches
@@ -214,6 +217,14 @@ class Document {
   // ---- texture tiles (0.9): texture sets per material slot and / or UDIM tiles ----------
   // The resolution of one tile (texture set / UDIM tile); the atlas is tileRes() * grid.
   int tileRes() const { return tex.resolution() / std::max(1, mesh.tiles.grid); }
+  // (1.2.25) what a material's Scale is measured against on this model: its texture's texels per object unit at the UV
+  // layout's density (cached on the layout and resolution), the tile size; viewHeight for the screen mapping
+  MatScaleContext matScaleContext(float viewHeight = 2.f);
+  // a Scale from before 1.2.25 in the layers (fill layers, Pattern mask effects) read against this model, so it draws
+  // the same in texels; true if any changed
+  bool upgradeLegacyScales(const MaterialLibrary& lib);
+  uint64_t matScaleKey_ = 0;
+  float matScaleTpu_ = 0.f;
   // Switches the layout (TileModeBits; 0 = one texture). Paint moves with it. Clears undo.
   bool setTileMode(uint8_t mode, std::string* why = nullptr);
   // A texture set of their own for some faces (0.11.1): they go into the material slot called
@@ -371,6 +382,21 @@ class Document {
                    std::map<std::string, std::string>* outFiles, std::string* err, int atlasTile = -1);
 
   uint32_t nextUid = 1;
+  // (1.2.25) The model's swatches: every paint material setup a stroke or a fill laid on this model, with every
+  // setting as it was (the library material or the flat color, Pattern, Scale, Rotation, tint, the adjustments, and
+  // whether it followed the stroke), most recently used first. The material library's "This model" tab lists them, so
+  // a look can be picked up again exactly. Saved in the project, not part of undo.
+  struct ModelSwatch {
+    MaterialRef material;
+    bool follow = false;  // Material rotation: Follow the stroke
+    std::string name;     // the material's name when it was used (or "Color #rrggbb")
+    nlohmann::json toJson() const;
+    static ModelSwatch fromJson(const nlohmann::json& j);
+    bool same(const ModelSwatch& o) const;
+  };
+  std::vector<ModelSwatch> swatches;
+  static constexpr size_t kMaxSwatches = 240;
+  void rememberSwatch(const ModelSwatch& s);
   // Notes pinned to the model (saved in the project, not part of undo)
   std::vector<Note> notes;
   uint32_t nextNoteId = 1;

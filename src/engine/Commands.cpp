@@ -165,8 +165,25 @@ void applyBrushArgs(Engine& e, const json& a) {
   json cur = b.toJson();
   for (auto& [k, v] : a.items())
     if (k != "preset") cur[k] = v;
+  if (a.contains("hidden_surfaces")) {
+    HiddenSurfaces h;
+    if (!a["hidden_surfaces"].is_string() || !hiddenSurfacesFromName(a["hidden_surfaces"].get<std::string>(), h))
+      throw CommandError("hidden_surfaces: no, behind_folds or through");
+  } else if (a.contains("occlusion")) {
+    cur.erase("hidden_surfaces");  // (before 1.2.25: occlusion false painted through)
+    cur["occlusion"] = a["occlusion"];
+  } else if (a.contains("projection")) {
+    cur["hidden_surfaces"] = hiddenSurfacesName(b.hidden);  // (the projection alone keeps it)
+  }
   if (a.contains("alpha") && a["alpha"].is_string()) cur["alpha"] = {{"shape", a["alpha"]}, {"image", ""}, {"seed", 1}};
   b.fromJson(cur);
+}
+
+// (1.2.25) a Scale given to a command is in the texel meaning; only files written before it carry the old one
+json texelScale(json j) {
+  if (j.is_object() && j.contains("scale") && !j.contains("scale_unit")) j["scale_unit"] = "texel";
+  if (j.is_object() && j.contains("material") && j["material"].is_object()) j["material"] = texelScale(j["material"]);
+  return j;
 }
 
 void applyMaterialArgs(Engine& e, const json& a) {
@@ -200,7 +217,7 @@ void applyMaterialArgs(Engine& e, const json& a) {
     std::string mp = rest["mapping"];
     rest["mapping"] = mp == "uv" ? 1 : mp == "screen" ? 2 : 0;
   }
-  m.fromJson(rest);
+  m.fromJson(texelScale(rest));
 }
 
 }  // namespace
@@ -1230,7 +1247,7 @@ void Engine::registerCommands() {
                  {"coat", num("number", "Flat clearcoat: a smooth varnish (lacquer, car paint)", 0, 1)},
                  {"subsurface", num("number", "Flat subsurface: light going in and out softened (skin, wax)", 0, 1)},
                  {"mapping", propEnum({"triplanar", "uv", "screen"}, "Material projection")},
-                 {"scale", num("number", "Multiplies the material's pattern repeats per unit: 2 = pattern half the size, 0.5 = twice the size", 0.05, 20)},
+                 {"scale", json{{"type", "number"}, {"minimum", 0.0001}, {"maximum", 1000000}, {"description", "Pattern size, the same in Tri-planar, UV and From the view and at any resolution: 1 = one repeat as wide as the whole UV square at the UV layout's average texel density (times the material's own default scale); 2 = half the size, 0.5 = twice the size. Any number above 0"}}},
                  {"rotation", num("number", "Turns the projected pattern, degrees", -180, 180)},
                  {"triplanar_sharpness", num("number", "Tri-planar: how quickly the three projections hand over at corners: 1 wide soft blends, 16 crisp seams", 1, 16, 4)},
                  {"triplanar_blend", propEnum({"height", "smooth"}, "Tri-planar seams: by height (crisp, default) or a smooth cross-fade")},
@@ -1240,17 +1257,59 @@ void Engine::registerCommands() {
                  {"metallic_override", num("number", "Forces the metallic value everywhere; -1 keeps the material's own", -1, 1)},
                  {"height_scale", num("number", "Scales the height relief: 0 flat, 2 twice as deep", 0, 4)},
                  {"normal_strength", num("number", "Scales the normal detail: 0 none, 2 twice as strong", 0, 4)},
-                 {"follow_stroke", prop("boolean", "(1.2.16) The material follows the stroke: laid along its path on screen like a ribbon, turning where the stroke turns (rotation turns it on top); the stroke trails the cursor on a rope. Paint tool; every brush projection (screen, surface, uv) and UV-space strokes (1.2.18). Default off")},
-                 {"follow_rope", num("number", "(1.2.16) follow_stroke: how far the stroke trails the cursor, pixels; longer is smoother", 0, 200, 24)}}),
+                 {"follow_stroke", prop("boolean", "(1.2.16) Material rotation (the panel's name since 1.2.25): the material's pattern is laid along the stroke and turns where the stroke turns (rotation turns it on top). Paint tool; both brush projections and UV-space strokes (1.2.18). Default off")},
+                 {"follow_rope", num("number", "(1.2.16) Since 1.2.25 the same as set_brush lazy_radius (Smoothing): how far the stroke trails the cursor, pixels; longer is smoother", 0, 200)},
+                 {"preview_on_model", prop("boolean", "(1.2.22) Show the material on the whole model, as a stroke would lay it down, until turned off (the pin under Scale). Without it the Paint tool's circle shows it; see paint_material_scale for the numbers")}}),
          [](CommandContext& c, const json& a) {
            applyMaterialArgs(c.engine, a);
            Painter& P = c.engine.painter;
            P.materialFollow = a.value("follow_stroke", P.materialFollow);
-           P.followLag = std::clamp(a.value("follow_rope", P.followLag), 0.f, 200.f);
+           if (a.contains("follow_rope"))  // (1.2.25: the brush's Smoothing)
+             P.brush.lazyRadius = std::clamp(a["follow_rope"].get<float>(), 0.f, 200.f);
+           c.engine.matPreview.pinned = a.value("preview_on_model", c.engine.matPreview.pinned);
            json r = P.material.toJson();
            r["follow_stroke"] = P.materialFollow;
-           r["follow_rope"] = P.followLag;
+           r["follow_rope"] = P.brush.lazyRadius;
+           r["preview_on_model"] = c.engine.matPreview.pinned;
            return r;
+         }});
+  R.add({"paint_material_scale",
+         "(1.2.22) How the paint material's Scale plays out on this model and texture, before painting: the size of "
+         "one repeat of its pattern on the model (meters), the paint texels across it, the share of the material's "
+         "detail those keep (below about 0.8 the pattern paints as a blur), and fit_scale, the finest Scale the "
+         "texture keeps sharp. Measured on `faces` (or the selection with selection: true), else over the whole UV "
+         "layout. fit: true sets Scale to fit_scale. render_view shows the material on the model with "
+         "set_paint_material preview_on_model.",
+         schema({{"faces", prop("array", "Faces to measure the texel density on (default: the whole layout)")},
+                 {"selection", prop("boolean", "Measure on the selected faces")},
+                 {"fit", prop("boolean", "Set the paint material's Scale to fit_scale (the finest pattern kept sharp)")}}),
+         [](CommandContext& c, const json& a) {
+           Engine& e = c.engine;
+           if (!e.doc.hasMesh()) throw CommandError("no model open");
+           if (e.painter.material.id.empty()) throw CommandError("the paint material is flat: it has no pattern to scale");
+           std::vector<uint32_t> faces = facesArg(e, a);
+           auto info = e.materialScaleInfo(e.painter.material, faces);
+           if (!info.ok) throw CommandError("could not measure: the model needs a UV layout and the material a texture");
+           bool fitted = false;
+           if (a.value("fit", false) && info.fitScale > 0.f) {
+             e.painter.material.scale = std::max(info.fitScale, 1e-4f);
+             info = e.materialScaleInfo(e.painter.material, faces);
+             fitted = true;
+           }
+           static const char* maps[] = {"triplanar", "uv", "screen"};
+           return json{{"scale", e.painter.material.scale},
+                       {"mapping", maps[std::clamp(info.mapping, 0, 2)]},
+                       {"repeat_size_m", info.repeatSize},
+                       {"texels_per_m", info.texelsPerUnit},
+                       {"measured_on", info.atFace ? "faces" : "layout"},
+                       {"texels_per_repeat", info.texelsPerRepeat},
+                       {"material_texels_per_repeat", info.materialTexels},
+                       {"mip_level", info.level},
+                       {"detail_kept", info.detailKept},
+                       {"sharp", info.detailKept >= Engine::kMaterialSharpDetail},
+                       {"fit_scale", info.fitScale},
+                       {"fit_repeat_size_m", info.fitRepeatSize},
+                       {"fitted", fitted}};
          }});
 
   // ---------------------------------------------------------------- brushes / tools
@@ -1311,22 +1370,33 @@ void Engine::registerCommands() {
                  {"scatter", num("number", "Random sideways offset of dabs, as a share of the diameter", 0, 3)},
                  {"roundness", num("number", "Tip roundness: 1 round, lower squashes it to an ellipse", 0.05, 1)},
                  {"alpha", prop("string", "Tip shape: round square star splatter noise scratches grunge dots hatch cracks bristle spray leaf ring cloud rust")},
-                 {"projection", propEnum({"screen", "surface", "uv"}, "Dab projection")},
-                 {"backface_culling", prop("boolean", "Do not paint faces pointing away")},
-                 {"occlusion", prop("boolean", "Only paint visible surfaces (false = paint through)")},
-                 {"angle_falloff", num("number", "Fades the paint on surfaces seen at a grazing angle: 0 off, 0.1 to 0.6 typical", 0, 0.8)},
-                 {"lazy_radius", num("number", "Lazy mouse: the stroke trails the cursor by this many pixels, for smooth lines", 0, 100)},
-                 {"lock_topology", prop("boolean", "Topology lock: a stroke only paints the connected part of the mesh it starts on")},
-                 {"lock_island", prop("boolean", "Island lock: a stroke only paints the UV island it starts on")},
-                 {"lock_set", prop("boolean", "Set lock: a stroke only paints the texture set (or material slot) it starts on")},
-                 {"lock_face_set", prop("boolean", "(1.2) Lock Face Sets: a stroke only paints the face set it starts on")},
+                 {"projection", propEnum({"screen", "surface"}, "How the brush is placed on the model in the 3D view: screen paints what the camera sees, as seen; surface places a round brush on the surface in 3D. Strokes in the UV editor are always in UV space. (Before 1.2.25 also uv, which painted as screen in the 3D view: still taken, as screen)")},
+                 {"hidden_surfaces", propEnum({"no", "behind_folds", "through"}, "(1.2.25) Paint hidden surfaces: no paints only what the camera sees; behind_folds also paints surfaces hidden up to fold_depth brush widths behind the surface in front (the inside of pleats and folds); through paints everything under the brush, both sides. Replaces occlusion and backface_culling (occlusion false is still taken, as through)")},
+                 {"fold_depth", num("number", "(1.2.25) behind_folds: how far behind the surface in front it paints, in brush widths", 0.05, 20, 2)},
+                 {"angle_falloff", num("number", "Edge fade: fades the paint on surfaces seen at a grazing angle: 0 off, 0.1 to 0.6 typical", 0, 0.8)},
+                 {"lazy_radius", num("number", "Smoothing: the stroke trails the cursor by this many pixels, for smooth lines and for smooth turns of the material with follow_stroke (Material rotation)", 0, 200)},
+                 {"keep_inside", propEnum({"none", "connected", "island", "texture_set", "face_set"}, "(1.2.25) Keep the stroke inside: a stroke only paints the connected part, UV island, texture set or face set its first dab lands on, and that part is all the brush sees (other mesh in front neither hides it nor takes paint). Replaces lock_topology, lock_island, lock_set and lock_face_set, which are still taken: true picks that one, false turns it off if it is the one")},
                  {"mask_value", num("number", "The value the brush paints into a mask, or into a baked map layer (its map's value: "
                                               "ambient occlusion 1 = no shadow, curvature 0.5 = flat, thickness 1 = thick)", 0, 1)},
                  {"tool", propEnum({"paint", "erase", "blur", "clone", "smudge"},
                                    "(1.2.13) Change this tool's own brush instead of the current tool's (feature tool_brushes; "
                                    "get_state tool_brushes lists them). The current tool stays")}}),
          [](CommandContext& c, const json& a) {
-           if (a.value("lock_set", false) && !c.engine.features.on("texture_set_tools"))  // before anything changes
+           // (1.2.25) Keep the stroke inside, one choice; the old lock_* booleans map onto it
+           StrokeLimit limit = c.engine.painter.limit;
+           if (a.contains("keep_inside") &&
+               (!a["keep_inside"].is_string() || !strokeLimitFromName(a["keep_inside"].get<std::string>(), limit)))
+             throw CommandError("keep_inside: none, connected, island, texture_set or face_set");
+           static const std::pair<const char*, StrokeLimit> kOld[] = {{"lock_topology", StrokeLimit::Connected},
+                                                                       {"lock_island", StrokeLimit::Island},
+                                                                       {"lock_set", StrokeLimit::TextureSet},
+                                                                       {"lock_face_set", StrokeLimit::FaceSet}};
+           for (auto& [k, l] : kOld)
+             if (a.contains(k) && !a.contains("keep_inside")) {
+               if (a[k].get<bool>()) limit = l;
+               else if (limit == l) limit = StrokeLimit::None;
+             }
+           if (limit == StrokeLimit::TextureSet && !c.engine.features.on("texture_set_tools"))  // before anything changes
              throw CommandError("the texture set tools are switched off (features)");
            Engine& E = c.engine;
            int other = -1;
@@ -1349,15 +1419,13 @@ void Engine::registerCommands() {
            json toolOf = E.features.on("tool_brushes") ? json(Engine::brushSlotName(E.brushSlot)) : json("every");
            if (other >= 0) E.useToolBrush(Engine::brushSlotTool(other));
            Painter& P = c.engine.painter;
-           if (a.contains("lock_topology")) P.lockTopology = a["lock_topology"].get<bool>();
-           if (a.contains("lock_island")) P.lockIsland = a["lock_island"].get<bool>();
-           if (a.contains("lock_set")) P.lockSet = a["lock_set"].get<bool>();
-           if (a.contains("lock_face_set")) P.lockFaceSet = a["lock_face_set"].get<bool>();
+           P.limit = limit;
            r["mask_value"] = P.maskValue;
-           r["lock_topology"] = P.lockTopology;
-           r["lock_island"] = P.lockIsland;
-           r["lock_set"] = P.lockSet;
-           r["lock_face_set"] = P.lockFaceSet;
+           r["keep_inside"] = strokeLimitName(P.limit);
+           r["lock_topology"] = P.limit == StrokeLimit::Connected;  // (before 1.2.25: read from keep_inside)
+           r["lock_island"] = P.limit == StrokeLimit::Island;
+           r["lock_set"] = P.limit == StrokeLimit::TextureSet;
+           r["lock_face_set"] = P.limit == StrokeLimit::FaceSet;
            r["tool"] = toolOf;
            return r;
          }});
@@ -1732,7 +1800,9 @@ void Engine::registerCommands() {
                  {"faces", prop("array", "Face indices")},
                  {"point", prop("array", "[x,y] normalized viewport position")},
                  {"material", prop("object", "set_paint_material arguments")},
-                 {"erase", prop("boolean", "Erase the faces instead (like Alt+click with the Fill tool)")}}),
+                 {"erase", prop("boolean", "Erase the faces instead (like Alt+click with the Fill tool)")},
+                 {"drag_to", prop("array", "[x,y] normalized viewport: with 'point', a drag from 'point' to here, as with the Fill tool: "
+                                           "the paint material's rotation is set so its pattern runs along the drag on the surface")}}),
          [](CommandContext& c, const json& a) {
            Engine& e = c.engine;
            if (a.contains("material")) applyMaterialArgs(e, a["material"]);
@@ -1741,6 +1811,18 @@ void Engine::registerCommands() {
                        : mode == "connected" ? FillMode::Connected : mode == "selection" ? FillMode::Selection
                        : mode == "material" ? FillMode::Material : FillMode::Mesh;
            std::vector<uint32_t> faces = facesArg(e, a);
+           json out;
+           if (a.contains("drag_to")) {
+             if (!a.contains("point")) throw CommandError("drag_to needs 'point', where the drag starts");
+             vec2 p(a["point"][0].get<float>(), a["point"][1].get<float>());
+             vec2 q(a["drag_to"][0].get<float>(), a["drag_to"][1].get<float>());
+             RayHit h = e.pick(p * e.viewportSize);
+             if (!h.hit) throw CommandError("point does not hit the mesh");
+             float deg = e.fillDragRotation(h, p * e.viewportSize, q * e.viewportSize, e.painter.material);
+             if (std::isnan(deg)) throw CommandError("the drag is too short to give a direction");
+             e.painter.material.rotationDeg = deg;
+             out["rotation"] = deg;
+           }
            if (faces.empty()) {
              uint32_t face = 0;
              if (a.contains("point")) {
@@ -1764,10 +1846,31 @@ void Engine::registerCommands() {
            }
            PaintTool keep = e.painter.tool;
            e.painter.tool = a.value("erase", false) ? PaintTool::Erase : PaintTool::Paint;
-           bool ok = e.painter.fillFaces(e.doc, e.materials, faces);
+           bool ok = e.fillFaces(faces);
            e.painter.tool = keep;
            if (!ok) throw CommandError("fill failed");
-           return json{{"faces", faces.size()}};
+           out["faces"] = faces.size();
+           return out;
+         }});
+  R.add({"model_swatches",
+         "(1.2.25) The model's swatches: every paint material setup a stroke or a fill laid on this model (the material or "
+         "flat color with all its settings, and follow_stroke), most recently used first, saved in the project. 'use' "
+         "sets the paint material to one exactly as it was; 'forget' removes one. Returns the list.",
+         schema({{"use", num("integer", "Index of the swatch to paint with", 0, 100000, 0)},
+                 {"forget", num("integer", "Index of the swatch to remove", 0, 100000, 0)}}),
+         [](CommandContext& c, const json& a) {
+           Engine& e = c.engine;
+           Document& d = e.doc;
+           if (a.contains("use") && !e.useSwatch(a["use"].get<size_t>())) throw CommandError("no swatch at that index");
+           if (a.contains("forget")) {
+             size_t i = a["forget"].get<size_t>();
+             if (i >= d.swatches.size()) throw CommandError("no swatch at that index");
+             d.swatches.erase(d.swatches.begin() + long(i));
+             d.dirty = true;
+           }
+           json list = json::array();
+           for (auto& s : d.swatches) list.push_back(s.toJson());
+           return json{{"swatches", list}};
          }});
   R.add({"pick", "Samples the composite (color, roughness, metallic, height) at a normalized viewport point.",
          schema({{"point", prop("array", "[x,y] normalized")}, {"apply", prop("boolean", "Use as flat paint values")}},
@@ -1958,7 +2061,7 @@ void Engine::registerCommands() {
              l.maskEffects.clear();
              for (auto& j : a["mask_effects"]) {
                MaskEffect fx;
-               fx.fromJson(j);
+               fx.fromJson(texelScale(j));
                l.maskEffects.push_back(fx);
              }
              e.doc.ensureBakedFor(l);
@@ -2092,7 +2195,7 @@ void Engine::registerCommands() {
            Layer& l = *e.doc.layers[layerIndexArg(e, a)];
            l.convertMaskToStack();
            MaskEffect fx;
-           fx.fromJson(a.at("effect"));
+           fx.fromJson(texelScale(a.at("effect")));
            int pos = std::clamp(a.value("position", (int)l.maskEffects.size()), 0, (int)l.maskEffects.size());
            l.maskEffects.insert(l.maskEffects.begin() + pos, fx);
            e.doc.ensureBakedFor(l);

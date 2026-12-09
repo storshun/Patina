@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <button class="menu-btn" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
-  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.21 manual</span></a>
+  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.25 manual</span></a>
   <input id="search" type="search" placeholder="Search the manual" autocomplete="off">
   <div id="results" hidden></div>
 </header>
@@ -60,9 +60,10 @@ Existing paint is carried over. In Patina Web, use <b>Unique UVs</b>. If the mir
 save texture space, paint symmetrical details only, or paint on a mirrored copy in Blender.</p>
 
 <h3 id="a-stroke-stops-at-a-hidden-edge-or-goes-through-the-model">A stroke stops at a hidden edge or goes through the model</h3>
-<p>Painting respects visibility: only surfaces you can see under the brush get paint. Turn on <i>Paint through</i>
-(<i>Occlusion</i> off) to reach hidden surfaces, and remember to turn it back off. Very thin geometry (cloth, leaves) may
-need paint-through on purpose.</p>
+<p>By default only surfaces you can see under the brush get paint. In <i>Properties › Where it paints</i>, set
+<i>Paint hidden surfaces</i> to <i>Behind folds</i> to reach surfaces just behind the one in front (the inside of pleats
+and folds), or to <i>All the way through</i> for everything under the brush. To paint one part's hidden side without
+touching what is behind it, also set <i>Keep the stroke inside</i> to its UV island.</p>
 
 <h3 id="strokes-are-soft-or-blocky-up-close">Strokes are soft or blocky up close</h3>
 <p>That part of the model has too few texels. Raise the resolution, or scale its islands up in the UV editor. The UV

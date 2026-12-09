@@ -5,6 +5,7 @@
 #include "core/Image.h"
 #include "engine/Channels.h"
 #include "engine/Layer.h"
+#include "engine/MatScale.h"
 #include "gfx/Texture.h"
 
 namespace patina {
@@ -138,6 +139,7 @@ class TextureSet {
   // values, painted channels, fill materials): exports write only those maps.
   int extraUsed = 0;
   MaterialLibrary* materials = nullptr;  // mask Pattern effects sample library materials (set by the engine)
+  MatScaleContext scaleCtx;              // (1.2.25) the model's texel density, for materials' Scale (set by the Document)
 
   // ---- tiles (exports larger than the texture set)
   // Makes this (allocated at the tile size) a window onto `full`: mesh maps rasterized for the

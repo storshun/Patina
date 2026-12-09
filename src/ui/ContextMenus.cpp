@@ -107,7 +107,7 @@ void App::viewportContextMenu(ImVec2 origin, ImVec2 avail) {
           auto faces = P.facesForFill(d, h.face, s.mode);
           PaintTool keep = P.tool;
           P.tool = PaintTool::Paint;
-          if (P.fillFaces(d, engine.materials, faces)) setStatus(F_("Filled %zu faces", faces.size()));
+          if (engine.fillFaces(faces)) setStatus(F_("Filled %zu faces", faces.size()));
           else setStatus(T_("Nothing to fill: select a layer and enable at least one channel"));
           P.tool = keep;
         }
@@ -116,7 +116,7 @@ void App::viewportContextMenu(ImVec2 origin, ImVec2 avail) {
         auto faces = P.facesForFill(d, h.face, FillMode::UVIsland);
         PaintTool keep = P.tool;
         P.tool = PaintTool::Erase;
-        if (P.fillFaces(d, engine.materials, faces)) setStatus(F_("Erased %zu faces", faces.size()));
+        if (engine.fillFaces(faces)) setStatus(F_("Erased %zu faces", faces.size()));
         P.tool = keep;
       }
       ImGui::EndMenu();
@@ -227,15 +227,16 @@ void App::viewportContextMenu(ImVec2 origin, ImVec2 avail) {
     ImGui::EndMenu();
   }
   if (ImGui::BeginMenu(L_("Brush"))) {
-    if (ImGui::MenuItem(L_("Topology Lock"), keyLabel("brush.lock_topology"), P.lockTopology)) P.lockTopology = !P.lockTopology;
-    if (ImGui::MenuItem(L_("Island Lock"), keyLabel("brush.lock_island"), P.lockIsland)) P.lockIsland = !P.lockIsland;
-    if (engine.features.on("texture_set_tools") && (m.tiles.active() || m.materialNames.size() > 1) &&
-        ImGui::MenuItem(L_("Set Lock"), keyLabel("brush.lock_set"), P.lockSet))
-      P.lockSet = !P.lockSet;
+    // (1.2.25) Keep the stroke inside: one choice, as in the Brush panel
+    ImGui::TextDisabled("%s", T_("Keep the stroke inside"));
+    for (StrokeLimit l : strokeLimitsShown(m))
+      if (ImGui::MenuItem(T_(strokeLimitLabel(l)), strokeLimitKey(l) ? keyLabel(strokeLimitKey(l)) : nullptr, P.limit == l))
+        P.limit = l;
     ImGui::Separator();
-    const char* proj[] = {N_("Screen"), N_("Surface 3D"), N_("UV")};
-    for (int i = 0; i < 3; ++i)
-      if (ImGui::MenuItem(L_(proj[i]), nullptr, (int)P.brush.projection == i)) P.brush.projection = (BrushProjection)i;
+    ImGui::TextDisabled("%s", T_("Projection"));
+    const char* proj[] = {N_("From the view"), N_("On the surface")};
+    for (int i = 0; i < 2; ++i)
+      if (ImGui::MenuItem(T_(proj[i]), nullptr, (int)P.brush.projection == i)) P.brush.projection = (BrushProjection)i;
     ImGui::Separator();
     if (ImGui::MenuItem(L_("Swap the Colors"), keyLabel("color.swap"))) {
       std::swap(P.material.flat.color, secondaryColor);

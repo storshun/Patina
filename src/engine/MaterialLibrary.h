@@ -8,6 +8,7 @@
 
 #include "core/Mesh.h"
 #include "engine/Channels.h"
+#include "engine/MatScale.h"
 #include "gfx/Texture.h"
 
 namespace patina {
@@ -84,12 +85,18 @@ struct MaterialDef {
   static bool fromJson(const json& j, MaterialDef& out, const std::string& baseDir, std::string* err);
 };
 
+
 // How a library material is applied (brush or fill layer).
 struct MaterialRef {
   std::string id;             // empty = flat
   FlatValues flat;            // used when id is empty or material is flat
   int mapping = 0;            // 0 triplanar, 1 uv, 2 screen planar
-  float scale = 1.f;          // multiplies the material's default scale
+  // (1.2.25) The same in every mapping: one repeat of the pattern covers 1 / (scale x the material's
+  // default scale) of the UV square at the UV layout's texel density, at any resolution. Bigger is smaller. Before,
+  // repeats per object unit (tri-planar), per UV tile (UV) or per view height (screen): a file from before has
+  // legacyScale set until MaterialLibrary::upgradeScale reads it against a model (it draws as before meanwhile).
+  float scale = 1.f;
+  bool legacyScale = false;
   float rotationDeg = 0.f;
   vec2 offset{0.f};
   float triplanarSharpness = 4.f;
@@ -112,6 +119,9 @@ struct MaterialGpu {
   bool baked = false;
   int bakedSize = 0;
   float aspect = 1.f;  // source image width / height (image materials)
+  // (1.2.22) how much of the pattern's detail each mip level keeps (level 0 = 1): the contrast of its color and
+  // height left at that level against the full texture's. Measured once per bake (detailCurve).
+  std::vector<float> detail;
 };
 
 class MaterialLibrary {
@@ -172,10 +182,20 @@ class MaterialLibrary {
   // their defaults (opaque, none): a brush paints only those of them (and those the layer has already).
   int extraChannelsUsed(const MaterialRef& ref);
   // Binds a MaterialRef for material.glsl; uses texture units [firstUnit, firstUnit+4].
-  void bind(const Shader& s, const MaterialRef& ref, int firstUnit, const mat4& screenVP = mat4(1),
-            float screenAspect = 1.f);
+  // `ctx`: the model the material is laid on (its texel density), for the Scale. The screen mapping's camera spans
+  // ctx.viewHeight object units at its target (mat4(1): 2, the object's -1..1).
+  void bind(const Shader& s, const MaterialRef& ref, int firstUnit, const MatScaleContext& ctx,
+            const mat4& screenVP = mat4(1), float screenAspect = 1.f);
+  // (1.2.25) the shader's uMatScale for a ref (repeats per object unit, per UV tile or per view height, as the mapping
+  // reads it), from its Scale and the model's density; a legacy Scale as it was
+  float shaderScale(const MaterialRef& ref, const MatScaleContext& ctx) const;
+  // a legacy Scale turned into the texel Scale that draws the same on this model (false: not legacy, or no model)
+  bool upgradeScale(MaterialRef& ref, const MatScaleContext& ctx) const;
+  float defaultScaleOf(const std::string& id) const;
   // Average values of a material (for color picking / previews)
   FlatValues averageValues(Entry& e);
+  // (1.2.22) MaterialGpu::detail, measured from the baked texture (empty for a flat material)
+  const std::vector<float>& detailCurve(Entry& e);
 
   int bakeSize = 1024;
 

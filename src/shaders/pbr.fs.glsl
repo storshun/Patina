@@ -1,5 +1,20 @@
 // Viewport shading: image-based PBR (GGX) plus debug/channel views.
 #include "common.glsl"
+#ifdef MAT_PREVIEW
+// (1.2.22) The paint material before it is painted: inside the brush circle (uPreviewMode 1), over the whole model
+// (2) or on the faces of a fill being dragged (3, 1.2.25), what a stroke would lay down here. The material is worked out by material.glsl as paint_apply does it, at the
+// texel under this pixel and with that texel's footprint for the mip level, so a pattern finer than the texture
+// can hold shows as the blur it would paint as. Zoomed out, where a pixel covers more than a texel, the pixel's own
+// footprint takes over (no shimmer).
+#include "material.glsl"
+uniform int uPreviewMode;
+uniform vec4 uPreviewBrush;     // center xy and radius in the target's pixels, hardness
+uniform float uPreviewOpacity;
+uniform int uPreviewChannels;   // Painter's channel bits: 1 color, 2 roughness, 4 metallic, 16 normal, 32 emissive
+uniform sampler2D uPosMap;
+uniform sampler2D uNrmMap;
+uniform sampler2D uTanMap;
+#endif
 
 in vec3 vWorldPos;
 in vec3 vObjPos;
@@ -71,6 +86,11 @@ vec3 islandColor(uint id) {
 }
 
 void main() {
+#ifdef MAT_PREVIEW
+  // (the pixel's footprint before anything is discarded: derivatives need the whole 2x2 quad)
+  vec3 pixDx = dFdx(vObjPos), pixDy = dFdy(vObjPos);
+  vec2 pixUx = dFdx(vUV), pixUy = dFdy(vUV);
+#endif
   if ((vFlags & 32u) != 0u) discard;  // (1.2) the faces of a hidden face set
   vec3 Ng = normalize(vNormal);
   if (!gl_FrontFacing) Ng = -Ng;
@@ -85,6 +105,36 @@ void main() {
   vec4 rmh = texture(uRMHTex, vUV);
   vec3 emis = srgbToLinear(texture(uEmissiveTex, vUV).rgb);
   vec4 xt = texture(uExtraTex, vUV);  // opacity, sheen, clearcoat, subsurface
+#ifdef MAT_PREVIEW
+  {
+    float w = 0.0;
+    if (uPreviewMode == 2) {
+      w = 1.0;
+    } else if (uPreviewMode == 3) {
+      // (1.2.25) a fill being dragged: the faces it will paint (Document::kFillPreviewFlag), as the fill lays it down
+      w = (vFlags & 128u) != 0u ? uPreviewOpacity : 0.0;
+    } else {
+      // one dab's falloff, as paint_stamp.fs.glsl dab() (round tip), times the brush's opacity
+      float r = length(gl_FragCoord.xy - uPreviewBrush.xy) / max(uPreviewBrush.z, 1.0);
+      if (r < 1.0) w = (1.0 - smoothstep(clamp(uPreviewBrush.w, 0.0, 0.999), 1.0, r)) * uPreviewOpacity;
+    }
+    ivec2 size = textureSize(uPosMap, 0);
+    ivec2 p = clamp(ivec2(vUV * vec2(size)), ivec2(0), size - 1);
+    if (w > 0.0 && texelFetch(uPosMap, p, 0).w > 0.5) {
+      MatFootprint fp = matFootprint(uPosMap, p, 1.0 / vec2(size));
+      if (length(cross(pixDx, pixDy)) > length(cross(fp.dx, fp.dy))) fp = MatFootprint(pixDx, pixDy, pixUx, pixUy);
+      MatSample ms = sampleMaterial(vObjPos, normalize(texelFetch(uNrmMap, p, 0).xyz), texelFetch(uTanMap, p, 0), vUV, fp);
+      if ((uPreviewChannels & 1) != 0) baseSrgb = mix(baseSrgb, ms.color, w);
+      if ((uPreviewChannels & 2) != 0) rmh.r = mix(rmh.r, ms.rough, w);
+      if ((uPreviewChannels & 4) != 0) rmh.g = mix(rmh.g, ms.metal, w);
+      if ((uPreviewChannels & 32) != 0) emis = mix(emis, srgbToLinear(ms.emissive), w);
+      if ((uPreviewChannels & 16) != 0) {
+        tn = normalize(mix(tn, ms.normal, w));
+        N = normalize(T * tn.x + B * tn.y + Ng * tn.z);
+      }
+    }
+  }
+#endif
   float alpha = 1.0;
   vec3 outc;
 

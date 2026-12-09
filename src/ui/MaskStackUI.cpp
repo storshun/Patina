@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "ui/App.h"
+#include "ui/Widgets.h"
 
 namespace patina {
 
@@ -14,11 +15,11 @@ bool App::generatorWidgets(MaskGenerator& g, const char* label) {
   bool changed = false;
   int gt = g.type;
   bool more = engine.features.on("more_procedural");
-  if (ImGui::Combo(label, &gt,
-                   more ? Z_("None\0Edges (curvature)\0Cavity\0Occlusion\0Height gradient\0Noise\0Facing direction\0Material slot\0"
-                             "Thin parts (thickness)\0Gradient (any direction)\0Drips (streaks running down)\0")
-                        : Z_("None\0Edges (curvature)\0Cavity\0Occlusion\0Height gradient\0Noise\0Facing direction\0Material slot\0"
-                             "Thin parts (thickness)\0"))) {
+  if (ui::propCombo(label, &gt,
+                    more ? Z_("None\0Edges (curvature)\0Cavity\0Occlusion\0Height gradient\0Noise\0Facing direction\0Material slot\0"
+                              "Thin parts (thickness)\0Gradient (any direction)\0Drips (streaks running down)\0")
+                         : Z_("None\0Edges (curvature)\0Cavity\0Occlusion\0Height gradient\0Noise\0Facing direction\0Material slot\0"
+                              "Thin parts (thickness)\0"))) {
     g.type = gt;
     changed = true;
     Layer probe;
@@ -32,7 +33,7 @@ bool App::generatorWidgets(MaskGenerator& g, const char* label) {
     int cur = -1;
     for (int k = 0; k < 6; ++k)
       if (glm::length(g.direction - dirs[k]) < 1e-3f) cur = k;
-    if (ImGui::BeginCombo(facing ? L_("Facing") : L_("Lighter toward"), cur >= 0 ? T_(names[cur]) : T_("Camera"))) {
+    if (ui::propBeginCombo(facing ? L_("Facing") : L_("Lighter toward"), cur >= 0 ? T_(names[cur]) : T_("Camera"))) {
       for (int k = 0; k < 6; ++k)
         if (ImGui::Selectable(L_(names[k]), cur == k)) g.direction = dirs[k], changed = true;
       if (ImGui::Selectable(L_("Toward the camera"), cur < 0)) g.direction = -engine.objectCamera().forward(), changed = true;
@@ -44,23 +45,23 @@ bool App::generatorWidgets(MaskGenerator& g, const char* label) {
   }
   if (g.type == MaskGenerator::Noise && more) {
     int nt = g.noiseType;
-    if (ImGui::Combo(L_("Kind"), &nt, Z_("Clouds\0Cells\0Cracks\0Ridges\0Streaks (running down)\0"))) g.noiseType = nt, changed = true;
+    if (ui::propCombo(L_("Kind"), &nt, Z_("Clouds\0Cells\0Cracks\0Ridges\0Streaks (running down)\0"))) g.noiseType = nt, changed = true;
   }
   if (g.type == MaskGenerator::Drips && ImGui::IsItemHovered())
     ImGui::SetTooltip("%s", T_("Streaks running down the sides from random starts: rain marks, rust runs, leaks.\nNoise scale sets their size."));
   if (g.type == MaskGenerator::MaterialSlot) {
     uint32_t slots = 1;
     for (uint32_t v : d.mesh.faceMaterial) slots = std::max(slots, v + 1);
-    if (ImGui::SliderInt(L_("Material slot"), &g.slot, 0, std::max<int>(0, slots - 1))) changed = true;
+    if (ui::propSliderInt(L_("Material slot"), &g.slot, 0, std::max<int>(0, slots - 1))) changed = true;
     ImGui::TextDisabled(P_("%u slot on this mesh (Blender material slots; view mode Material Slots shows them)",
                            "%u slots on this mesh (Blender material slots; view mode Material Slots shows them)", (long)slots),
                         slots);
   }
   if (g.type) {
-    changed |= ImGui::SliderFloat(L_("Level"), &g.level, 0.f, 1.f);
-    changed |= ImGui::SliderFloat(L_("Contrast"), &g.contrast, 0.f, 1.f);
-    changed |= ImGui::SliderFloat(L_("Noise"), &g.noise, 0.f, 1.f);
-    changed |= ImGui::SliderFloat(L_("Noise scale"), &g.noiseScale, 0.1f, 10.f, "%.2f", ImGuiSliderFlags_Logarithmic);
+    changed |= ui::propSliderFloat(L_("Level"), &g.level, 0.f, 1.f);
+    changed |= ui::propSliderFloat(L_("Contrast"), &g.contrast, 0.f, 1.f);
+    changed |= ui::propSliderFloat(L_("Noise"), &g.noise, 0.f, 1.f);
+    changed |= ui::propSliderFloat(L_("Noise scale"), &g.noiseScale, 0.1f, 10.f, "%.2f", ImGuiSliderFlags_Logarithmic);
     changed |= ImGui::Checkbox(L_("Invert"), &g.invert);
   }
   return changed;
@@ -176,15 +177,16 @@ bool App::patternWidgets(MaskEffect& e) {
     ImGui::EndDragDropTarget();
   }
   int src = e.source;
-  if (ImGui::Combo(L_("From its"), &src, Z_("Height\0Brightness\0Roughness\0Metal\0"))) e.source = src, changed = true;
-  changed |= ImGui::SliderFloat(L_("Level"), &e.level, 0.f, 1.f);
-  changed |= ImGui::SliderFloat(L_("Contrast"), &e.contrast, 0.f, 1.f);
+  if (ui::propCombo(L_("From its"), &src, Z_("Height\0Brightness\0Roughness\0Metal\0"))) e.source = src, changed = true;
+  changed |= ui::propSliderFloat(L_("Level"), &e.level, 0.f, 1.f);
+  changed |= ui::propSliderFloat(L_("Contrast"), &e.contrast, 0.f, 1.f);
   ImGui::SetItemTooltip("%s", T_("0 keeps the values as they are; more makes a sharper cut at Level"));
   changed |= ImGui::Checkbox(L_("Invert"), &e.invert);
   int mp = m.mapping;
-  if (ImGui::Combo(L_("Projection"), &mp, Z_("Tri-planar\0UV\0Screen\0"))) m.mapping = mp, changed = true;
-  changed |= ImGui::SliderFloat(L_("Scale"), &m.scale, 0.05f, 20.f, "%.2f", ImGuiSliderFlags_Logarithmic);
-  changed |= ImGui::SliderFloat(L_("Rotation"), &m.rotationDeg, -180.f, 180.f);
+  if (ui::propCombo(L_("Pattern"), &mp, Z_("Tri-planar\0UV\0From the view\0"))) m.mapping = mp, changed = true;
+  changed |= ui::propSliderFloat(L_("Scale"), &m.scale, std::min(0.01f, m.scale), std::max(100.f, m.scale), "%.3g", ImGuiSliderFlags_Logarithmic);
+  m.scale = std::max(m.scale, 1e-4f);  // (1.2.25: no upper bound; Ctrl+click to type any size above 0)
+  changed |= ui::propSliderFloat(L_("Rotation"), &m.rotationDeg, -180.f, 180.f);
   return changed;
 }
 
@@ -254,9 +256,9 @@ bool App::maskStackWidgets(Layer& l) {
     if (open) {
       if (!e.isFilter()) {
         int b = e.blend;
-        if (ImGui::Combo(L_("Blend"), &b, Z_("Normal\0Multiply\0Add\0Subtract\0Lighten (max)\0Darken (min)\0Screen\0"))) e.blend = b, changed = true;
+        if (ui::propCombo(L_("Blend"), &b, Z_("Normal\0Multiply\0Add\0Subtract\0Lighten (max)\0Darken (min)\0Screen\0"))) e.blend = b, changed = true;
       }
-      changed |= ImGui::SliderFloat(L_("Opacity"), &e.opacity, 0.f, 1.f);
+      changed |= ui::propSliderFloat(L_("Opacity"), &e.opacity, 0.f, 1.f);
       switch (e.type) {
         case MaskEffect::Paint:
           ImGui::TextDisabled("%s", l.isBaked() ? T_("Not used on a baked map: its fixes are painted on the model.")
@@ -264,28 +266,28 @@ bool App::maskStackWidgets(Layer& l) {
                                                 : T_("No painted mask yet: + Mask on the layer row, then paint."));
           break;
         case MaskEffect::Generator: changed |= generatorWidgets(e.gen, L_("Generator")); break;
-        case MaskEffect::Fill: changed |= ImGui::SliderFloat(L_("Value"), &e.value, 0.f, 1.f); break;
+        case MaskEffect::Fill: changed |= ui::propSliderFloat(L_("Value"), &e.value, 0.f, 1.f); break;
         case MaskEffect::Noise:
-          changed |= ImGui::SliderFloat(L_("Size"), &e.scale, 0.1f, 20.f, "%.2f", ImGuiSliderFlags_Logarithmic);
-          changed |= ImGui::SliderFloat(L_("Contrast"), &e.contrast, 0.f, 1.f);
-          changed |= ImGui::SliderFloat(L_("Seed"), &e.seed, 0.f, 100.f, "%.0f");
+          changed |= ui::propSliderFloat(L_("Size"), &e.scale, 0.1f, 20.f, "%.2f", ImGuiSliderFlags_Logarithmic);
+          changed |= ui::propSliderFloat(L_("Contrast"), &e.contrast, 0.f, 1.f);
+          changed |= ui::propSliderFloat(L_("Seed"), &e.seed, 0.f, 100.f, "%.0f");
           if (engine.features.on("more_procedural")) {
             int nt = e.noiseType;
-            if (ImGui::Combo(L_("Kind"), &nt, Z_("Clouds\0Cells\0Cracks\0Ridges\0Streaks (running down)\0"))) e.noiseType = nt, changed = true;
+            if (ui::propCombo(L_("Kind"), &nt, Z_("Clouds\0Cells\0Cracks\0Ridges\0Streaks (running down)\0"))) e.noiseType = nt, changed = true;
           }
           break;
         case MaskEffect::Levels:
-          changed |= ImGui::DragFloatRange2(L_("In"), &e.inLow, &e.inHigh, 0.005f, 0.f, 1.f);
-          changed |= ImGui::SliderFloat(L_("Gamma"), &e.gamma, 0.1f, 10.f, "%.2f", ImGuiSliderFlags_Logarithmic);
-          changed |= ImGui::DragFloatRange2(L_("Out"), &e.outLow, &e.outHigh, 0.005f, 0.f, 1.f);
+          changed |= ui::propDragFloatRange2(L_("In"), &e.inLow, &e.inHigh, 0.005f, 0.f, 1.f);
+          changed |= ui::propSliderFloat(L_("Gamma"), &e.gamma, 0.1f, 10.f, "%.2f", ImGuiSliderFlags_Logarithmic);
+          changed |= ui::propDragFloatRange2(L_("Out"), &e.outLow, &e.outHigh, 0.005f, 0.f, 1.f);
           break;
-        case MaskEffect::Blur: changed |= ImGui::SliderFloat(L_("Radius"), &e.radius, 0.f, 64.f, T_("%.1f px")); break;
+        case MaskEffect::Blur: changed |= ui::propSliderFloat(L_("Radius"), &e.radius, 0.f, 64.f, T_("%.1f px")); break;
         case MaskEffect::Grow:
-          changed |= ImGui::SliderFloat(L_("Amount"), &e.amount, -32.f, 32.f, T_("%.1f px"));
+          changed |= ui::propSliderFloat(L_("Amount"), &e.amount, -32.f, 32.f, T_("%.1f px"));
           ImGui::SetItemTooltip("%s", T_("More than 0 spreads the white out; less than 0 pulls it in"));
           break;
         case MaskEffect::Edges:
-          changed |= ImGui::SliderFloat(L_("Width"), &e.radius, 0.5f, 64.f, T_("%.1f px"));
+          changed |= ui::propSliderFloat(L_("Width"), &e.radius, 0.5f, 64.f, T_("%.1f px"));
           break;
         case MaskEffect::Pattern: changed |= patternWidgets(e); break;
         default: break;

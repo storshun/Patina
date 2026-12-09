@@ -12,11 +12,27 @@
 #include "engine/SmartMaterial.h"
 #include "ui/App.h"
 #include "ui/Theme.h"
+#include "ui/Widgets.h"
 
 namespace patina {
 
 static ImTextureID texId(GLuint t) { return (ImTextureID)(intptr_t)t; }
-static bool colorEdit(const char* label, vec3& c) { return ImGui::ColorEdit3(label, &c.x, ImGuiColorEditFlags_NoInputs); }
+static bool colorEdit(const char* label, vec3& c) { return ui::propColorEdit3(label, &c.x); }
+
+static const char* blendShortBadge(BlendMode b) {
+  switch (b) {
+    case BlendMode::Multiply: return "Mul";
+    case BlendMode::Screen: return "Scr";
+    case BlendMode::Overlay: return "Ovl";
+    case BlendMode::Add: return "Add";
+    case BlendMode::Subtract: return "Sub";
+    case BlendMode::Darken: return "Drk";
+    case BlendMode::Lighten: return "Lgt";
+    case BlendMode::AddSigned: return "+/-";
+    case BlendMode::SoftLight: return "Sft";
+    default: return "";
+  }
+}
 
 static const ImU32 kTagColors[8] = {0,
                                     IM_COL32(220, 72, 60, 255),
@@ -297,13 +313,24 @@ void App::drawLayerRow(int i, int depth) {
   uint32_t uid = l.uid;
   ImGui::PushID((int)uid);
   ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ui::Theme& theme = ui::theme();
   float fh = ImGui::GetFrameHeight();
   // rows are taller than a widget so the thumbnails are readable; widgets sit centered
-  float rowH = std::round(fh * 1.5f);
+  float rowH = std::round(fh * 1.38f);
   float y0 = ImGui::GetCursorPosY();
   auto center = [&](float h) { ImGui::SetCursorPosY(y0 + std::floor((rowH - h) * 0.5f)); };
   ImVec2 rowMin = ImGui::GetCursorScreenPos();
+  const float rowMaxX = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
   bool selected = d.selected == i;
+  // Full-row studio card highlight when selected
+  if (selected) {
+    ImVec2 r0 = rowMin, r1(rowMaxX, rowMin.y + rowH);
+    dl->AddRectFilled(r0, r1, ui::themeColor(theme.accent, 0.13f), 4.f);
+    dl->AddRect(r0, r1, ui::themeColor(theme.accent, 0.38f), 4.f, 0, 1.f);
+    if (l.colorTag <= 0 || l.colorTag >= 8) {
+      dl->AddRectFilled(r0 + ImVec2(0, 2.f), ImVec2(r0.x + 3.f * uiScale, r1.y - 2.f), ui::themeColor(theme.accent, 0.95f), 1.5f);
+    }
+  }
   // color tag strip
   if (l.colorTag > 0 && l.colorTag < 8) dl->AddRectFilled(rowMin, rowMin + ImVec2(4 * uiScale, rowH), kTagColors[l.colorTag], 1.5f);
   ImGui::Dummy(ImVec2(6 * uiScale, rowH));
@@ -312,7 +339,7 @@ void App::drawLayerRow(int i, int depth) {
   // visibility; Alt+click = solo
   bool soloed = d.soloUid == uid;
   bool vis = l.visible;
-  if (ImGui::Checkbox("##vis", &vis)) {
+  if (ui::eyeToggle("##vis", &vis, soloed, fh)) {
     if (ImGui::GetIO().KeyAlt) {
       d.soloUid = soloed ? 0 : uid;
       d.compositeDirty = true;
@@ -321,21 +348,19 @@ void App::drawLayerRow(int i, int depth) {
       d.markComposite();
     }
   }
-  if (soloed)
-    dl->AddRect(ImGui::GetItemRectMin() - ImVec2(2, 2), ImGui::GetItemRectMax() + ImVec2(2, 2), IM_COL32(255, 200, 60, 255), 3.f, 0, 2.f);
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
     ImGui::SetTooltip("%s", soloed ? T_("Soloed - Alt+click to show all layers again") : T_("Visible\nAlt+click: solo (show only this)"));
-  ImGui::SameLine(0, 4 * uiScale);
+  ImGui::SameLine(0, 3 * uiScale);
   center(fh);
   if (depth) {
-    ImGui::Dummy(ImVec2(depth * 14.f * uiScale, fh));
+    ImGui::Dummy(ImVec2(depth * 13.f * uiScale, fh));
     ImGui::SameLine(0, 0);
     center(fh);
   }
   if (l.isFolder()) {
     if (ImGui::ArrowButton("##exp", l.expanded ? ImGuiDir_Down : ImGuiDir_Right)) l.expanded = !l.expanded;
   } else {
-    ImGui::Dummy(ImVec2(fh, fh));
+    ImGui::Dummy(ImVec2(std::round(fh * 0.45f), fh));
   }
   ImGui::SameLine(0, 4 * uiScale);
   // thumbnail (paint / fill content) with the type letter, or the type badge
@@ -346,6 +371,9 @@ void App::drawLayerRow(int i, int depth) {
     ImVec2 p = ImGui::GetCursorScreenPos();
     if (ImGui::InvisibleButton("##content", ImVec2(thumbS, thumbS))) d.selected = i, d.editMask = false;
     dl->AddImage(texId(th.content.id()), p, p + ImVec2(thumbS, thumbS), ImVec2(0, 1), ImVec2(1, 0));
+    dl->AddRect(p, p + ImVec2(thumbS, thumbS),
+                (selected && !d.editMask) ? ui::themeColor(theme.accent) : ui::themeColor(theme.border, 0.8f), 2.5f, 0,
+                (selected && !d.editMask) ? 2.f : 1.f);
     // (0.22.5) a fill layer's material, dragged onto another fill layer or between layers
     if (l.type == LayerType::Fill || d.contentLayer(l)->type == LayerType::Fill) {
       engine.uiRects["layers.content:" + std::to_string(uid)] = {p.x, p.y, thumbS, thumbS};  // (for tests)
@@ -377,11 +405,11 @@ void App::drawLayerRow(int i, int depth) {
                         d.contentLayer(l)->type == LayerType::Fill ? T_("Drag it onto another fill layer to give it this material") : "");
   } else {
     ImVec2 p = ImGui::GetCursorScreenPos();
-    float s = fh * 0.78f;
-    ImVec2 a = p + ImVec2(0, (fh - s) * 0.5f), b = a + ImVec2(s, s);
+    float s = fh * 0.82f;
+    ImVec2 a = p + ImVec2((thumbS - s) * 0.5f, (thumbS - s) * 0.5f), b = a + ImVec2(s, s);
     if (l.isFolder()) {
-      ImU32 c = IM_COL32(214, 168, 82, 255);
-      dl->AddRectFilled(a + ImVec2(0, s * 0.22f), b - ImVec2(0, s * 0.08f), c, 2.f);
+      ImU32 c = IM_COL32(214, 168, 82, 240);
+      dl->AddRectFilled(a + ImVec2(0, s * 0.22f), b - ImVec2(0, s * 0.08f), c, 2.5f);
       dl->AddRectFilled(a + ImVec2(0, s * 0.08f), a + ImVec2(s * 0.45f, s * 0.3f), c, 1.5f);
     } else {
       const char* t = l.type == LayerType::Fill     ? C_("layer type letter", "F")
@@ -389,15 +417,16 @@ void App::drawLayerRow(int i, int depth) {
                                                     : C_("layer type letter", "P");
       ImU32 c = l.type == LayerType::Fill ? IM_COL32(200, 112, 36, 255) : l.type == LayerType::Adjust ? IM_COL32(138, 96, 196, 255)
                                                                            : IM_COL32(86, 100, 118, 255);
-      dl->AddRectFilled(a, b, c, 3.f);
+      dl->AddRectFilled(a, b, c, 3.5f);
+      if (selected && !d.editMask) dl->AddRect(a - ImVec2(1, 1), b + ImVec2(1, 1), ui::themeColor(theme.accent), 3.5f, 0, 1.5f);
       ImVec2 ts = ImGui::CalcTextSize(t);
       dl->AddText(a + (ImVec2(s, s) - ts) * 0.5f, IM_COL32(255, 255, 255, 240), t);
     }
-    ImGui::Dummy(ImVec2(thumbS, fh));
+    ImGui::Dummy(ImVec2(thumbS, thumbS));
   }
   ImGui::SameLine(0, 6 * uiScale);
   center(rowH);
-  float maskW = std::max(52 * uiScale, rowH + 14 * uiScale);
+  float maskW = std::round(rowH + 6 * uiScale);
   float nameW = std::max(40.f, ImGui::GetContentRegionAvail().x - maskW);
   if (renameLayerUid == (int)uid) {
     ImGui::SetNextItemWidth(nameW);
@@ -414,15 +443,35 @@ void App::drawLayerRow(int i, int depth) {
     std::string label = l.name;
     if (l.isFolder()) label += "  (" + std::to_string(d.childrenOf(uid).size()) + ")";
     if (!l.visible) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(theme.headerHovered.x, theme.headerHovered.y, theme.headerHovered.z, 0.35f));
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.f, 0.5f));
     bool clickedName = ImGui::Selectable(label.c_str(), selected && !d.editMask, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(nameW, rowH));
     ImGui::PopStyleVar();
+    ImGui::PopStyleColor(2);
     if (clickedName) {
       d.selected = i;
       d.editMask = false;
+      if (blenderOn() && !blui.propsPinned) blui.props = PropsTab::Layer;
       if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) renameLayerUid = (int)uid, g_focusRename = true;
     }
     if (!l.visible) ImGui::PopStyleColor();
+    // Subtle right-aligned blend/opacity metadata pill when non-default and space permits
+    {
+      std::string meta;
+      const char* bs = blendShortBadge(l.blend);
+      if (bs[0]) meta = bs;
+      int opPct = (int)std::round(l.opacity * 100.f);
+      if (opPct < 100) meta += (meta.empty() ? "" : " · ") + std::to_string(opPct) + "%";
+      if (!meta.empty()) {
+        ImVec2 ms = ImGui::CalcTextSize(meta.c_str());
+        ImVec2 nMin = ImGui::GetItemRectMin(), nMax = ImGui::GetItemRectMax();
+        if (ImGui::CalcTextSize(label.c_str()).x + ms.x + 14.f * uiScale < nameW) {
+          dl->AddText(ImVec2(nMax.x - ms.x - 4.f * uiScale, std::round((nMin.y + nMax.y - ms.y) * 0.5f)),
+                      ui::themeColor(theme.textDisabled, 0.85f), meta.c_str());
+        }
+      }
+    }
     if (ImGui::BeginPopupContextItem("##ctx")) {
       layerContextMenu(i);
       ImGui::EndPopup();
@@ -450,10 +499,18 @@ void App::drawLayerRow(int i, int depth) {
     if (clickedMask) {
       d.selected = i;
       d.editMask = true;
+      if (blenderOn() && !blui.propsPinned) blui.props = PropsTab::Layer;
     }
     maskDragSource(l, th.mask.id());
-    if (maskSel) dl->AddRect(p - ImVec2(1, 1), ImGui::GetItemRectMax() + ImVec2(1, 1), ui::themeColor(ui::theme().accent), 2.f, 0, 2.f);
-    if (!l.maskEffects.empty()) dl->AddText(p + ImVec2(rowH + 1, 0), IM_COL32(200, 200, 210, 230), C_("mask effects badge", "fx"));
+    ImVec2 mb1 = ImGui::GetItemRectMax();
+    if (maskSel) dl->AddRect(p - ImVec2(1, 1), mb1 + ImVec2(1, 1), ui::themeColor(theme.accent), 2.5f, 0, 2.f);
+    if (!l.maskEffects.empty()) {
+      const char* fxTxt = C_("mask effects badge", "fx");
+      ImVec2 fts = ImGui::CalcTextSize(fxTxt);
+      ImVec2 fb0(mb1.x - fts.x - 4 * uiScale, mb1.y - fts.y);
+      dl->AddRectFilled(fb0, mb1, IM_COL32(92, 68, 168, 232), 2.f);
+      dl->AddText(fb0 + ImVec2(2 * uiScale, 0), IM_COL32(255, 255, 255, 245), fxTxt);
+    }
     if (ImGui::IsItemHovered())
       ImGui::SetTooltip("%s", l.maskEffects.empty()
                                   ? T_("The mask: click to paint it (white reveals, erase hides)\nDrag it onto another layer to copy it there")
@@ -477,7 +534,7 @@ void App::drawLayerRow(int i, int depth) {
     }
   }
   // (0.22.5) anything dragged onto the row (see stackDropTarget)
-  ImRect row(rowMin, ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x, rowMin.y + rowH));
+  ImRect row(rowMin, ImVec2(rowMaxX, rowMin.y + rowH));
   engine.uiRects["layers.row:" + std::to_string(uid)] = {row.Min.x, row.Min.y, row.GetWidth(), row.GetHeight()};  // (for tests)
   stackDropTarget(row, i);
   ImGui::PopID();
@@ -544,24 +601,32 @@ void App::drawBakedRow(int i) {
   uint32_t uid = l.uid;
   ImGui::PushID((int)uid);
   ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ui::Theme& theme = ui::theme();
   float fh = ImGui::GetFrameHeight();
-  float rowH = std::round(fh * 1.5f);
+  float rowH = std::round(fh * 1.38f);
   float y0 = ImGui::GetCursorPosY();
   auto center = [&](float h) { ImGui::SetCursorPosY(y0 + std::floor((rowH - h) * 0.5f)); };
   ImVec2 rowMin = ImGui::GetCursorScreenPos();
+  const float rowMaxX = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
   bool selected = d.selected == i;
+  if (selected) {
+    ImVec2 r0 = rowMin, r1(rowMaxX, rowMin.y + rowH);
+    dl->AddRectFilled(r0, r1, ui::themeColor(theme.accent, 0.13f), 4.f);
+    dl->AddRect(r0, r1, ui::themeColor(theme.accent, 0.38f), 4.f, 0, 1.f);
+    dl->AddRectFilled(r0 + ImVec2(0, 2.f), ImVec2(r0.x + 3.f * uiScale, r1.y - 2.f), ui::themeColor(theme.accent, 0.95f), 1.5f);
+  }
   ImGui::Dummy(ImVec2(6 * uiScale, rowH));
   ImGui::SameLine(0, 0);
   center(fh);
   bool vis = l.visible;
-  if (ImGui::Checkbox("##vis", &vis)) l.visible = vis, d.markComposite();
+  if (ui::eyeToggle("##vis", &vis, false, fh)) l.visible = vis, d.markComposite();
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
     ImGui::SetTooltip("%s", T_("The map on or off in the 3D view and in exports (ambient occlusion shades the model\n"
                                "and goes out as a map of its own). Smart masks keep using it either way.\n"
                                "On: with your fixes and adjustments."));
-  ImGui::SameLine(0, 4 * uiScale);
+  ImGui::SameLine(0, 3 * uiScale);
   center(fh);
-  ImGui::Dummy(ImVec2(fh, fh));  // (where folders have their arrow)
+  ImGui::Dummy(ImVec2(std::round(fh * 0.45f), fh));  // (where folders have their arrow)
   ImGui::SameLine(0, 4 * uiScale);
   // the map it makes, with the type letter
   const LayerThumb& th = layerThumb(l);
@@ -570,6 +635,8 @@ void App::drawBakedRow(int i) {
   ImVec2 p = ImGui::GetCursorScreenPos();
   if (ImGui::InvisibleButton("##content", ImVec2(thumbS, thumbS))) d.selected = i, d.editMask = false;
   if (th.hasContent) dl->AddImage(texId(th.content.id()), p, p + ImVec2(thumbS, thumbS), ImVec2(0, 1), ImVec2(1, 0));
+  dl->AddRect(p, p + ImVec2(thumbS, thumbS), selected ? ui::themeColor(theme.accent) : ui::themeColor(theme.border, 0.8f), 2.5f, 0,
+              selected ? 2.f : 1.f);
   const char* t = C_("layer type letter", "B");
   ImVec2 ts = ImGui::CalcTextSize(t);
   float bw = ts.x + 4 * uiScale;
@@ -594,9 +661,12 @@ void App::drawBakedRow(int i) {
     g_focusRename = false;
   } else {
     if (!l.visible) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(theme.headerHovered.x, theme.headerHovered.y, theme.headerHovered.z, 0.35f));
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.f, 0.5f));
     bool clicked = ImGui::Selectable(l.name.c_str(), selected, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(nameW, rowH));
     ImGui::PopStyleVar();
+    ImGui::PopStyleColor(2);
     if (clicked) {
       d.selected = i;
       d.editMask = false;
@@ -620,7 +690,7 @@ void App::drawBakedRow(int i) {
     ImGui::SetTooltip("%s", T_("fix: fixes painted over the bake\nfx: adjustments\nx: the strength"));
   ImGui::SetCursorPosY(y0 + rowH + ImGui::GetStyle().ItemSpacing.y);
   ImGui::Dummy(ImVec2(0, 0));
-  ImRect row(rowMin, ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x, rowMin.y + rowH));
+  ImRect row(rowMin, ImVec2(rowMaxX, rowMin.y + rowH));
   engine.uiRects["layers.row:" + std::to_string(uid)] = {row.Min.x, row.Min.y, row.GetWidth(), row.GetHeight()};  // (for tests)
   ImGui::PopID();
 }
@@ -909,13 +979,52 @@ void App::layersButtons() {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T_("Only this layer is shown. Click to show all layers again."));
   }
 
+  // Sticky quick Blend Mode + Opacity % strip for the selected layer (always above the layer stack)
+  if (Layer* sel = d.selectedLayer()) {
+    ImGui::PushID("##quick_layer_bar");
+    const float availW = ImGui::GetContentRegionAvail().x;
+    const float gap = std::round(4.f * uiScale);
+    if (!sel->isBaked()) {
+      const float blendW = std::clamp(std::round(availW * 0.48f), 78.f * uiScale, std::max(82.f * uiScale, availW - 76.f * uiScale));
+      ImGui::SetNextItemWidth(blendW);
+      int bm = (int)sel->blend;
+      const char* blends = Z_("Normal\0Multiply\0Screen\0Overlay\0Add\0Subtract\0Darken\0Lighten\0Add Signed\0Soft Light\0");
+      if (ImGui::Combo("##qblend", &bm, blends)) sel->blend = (BlendMode)bm, d.markComposite();
+      if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", T_("Blend"));
+      ImGui::SameLine(0, gap);
+      ImGui::SetNextItemWidth(-FLT_MIN);
+      float opPct = sel->opacity * 100.f;
+      if (ImGui::SliderFloat("##qopacity", &opPct, 0.f, 100.f, "%.0f%%")) {
+        sel->opacity = std::clamp(opPct / 100.f, 0.f, 1.f);
+        d.markComposite();
+      }
+      ui::drawSliderFill(sel->opacity);
+      if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", T_("Opacity"));
+    } else {
+      const float halfW = std::max(60.f, (availW - gap) * 0.5f);
+      ImGui::SetNextItemWidth(halfW);
+      if (ImGui::SliderFloat("##qstrength", &sel->bakedStrength, 0.f, 2.f, "x%.2f")) d.markComposite();
+      ui::drawSliderFill(sel->bakedStrength * 0.5f);
+      if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", T_("Strength"));
+      ImGui::SameLine(0, gap);
+      ImGui::SetNextItemWidth(-FLT_MIN);
+      float opPct = sel->opacity * 100.f;
+      if (ImGui::SliderFloat("##qopacity", &opPct, 0.f, 100.f, "%.0f%%")) {
+        sel->opacity = std::clamp(opPct / 100.f, 0.f, 1.f);
+        d.markComposite();
+      }
+      ui::drawSliderFill(sel->opacity);
+      if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", T_("Opacity"));
+    }
+    ImGui::PopID();
+  }
 }
 
 void App::layersTree(float height) {
   Document& d = engine.doc;
   // ---- the tree (top of the stack first)
-  // (rows are half as tall again as a widget: drawLayerRow; and room under them to drop things at the bottom)
-  const float rowStep = std::round(ImGui::GetFrameHeight() * 1.5f) + ImGui::GetStyle().ItemSpacing.y;
+  // (rows are taller than a widget: drawLayerRow; and room under them to drop things at the bottom)
+  const float rowStep = std::round(ImGui::GetFrameHeight() * 1.38f) + ImGui::GetStyle().ItemSpacing.y;
   bool bakedSection = false;  // (0.41) baked map layers, or maps that could have one
   for (auto& l : d.layers) bakedSection |= l->isBaked();
   for (int k = 0; k < kBakedMapCount && !bakedSection; ++k) bakedSection = d.tex.hasBakedMap(k) && engine.features.on("baked_layers");
@@ -925,7 +1034,7 @@ void App::layersTree(float height) {
   // (0.22.5) and no taller than the window shows: a long stack scrolls in the list, which keeps the space under
   // its rows in sight (the window's own scroll was the only way down to them)
   float bakedH = bakedSection ? (float(d.layers.size() - stackRows) + 1.4f) * rowStep : 0.f;  // (room for the section under it)
-  listH = std::min(listH, std::max(4 * rowStep, ImGui::GetContentRegionAvail().y - 4 * uiScale - bakedH));
+  listH = std::min(listH, std::max(5.85f * rowStep, ImGui::GetContentRegionAvail().y - 4 * uiScale - bakedH));
   if (height > 0.f) listH = std::max(4 * rowStep, height - bakedH);  // (1.2.7: the Outliner gives it its height)
   ImGui::BeginChild("##layerlist", ImVec2(0, listH), ImGuiChildFlags_Borders);
   {
@@ -965,11 +1074,13 @@ void App::layersTree(float height) {
   }
   // (0.22.5) something dragged near the list's top or bottom edge scrolls it
   if (ImGui::GetDragDropPayload() && ImGui::GetScrollMaxY() > 0) {
-    ImVec2 m = ImGui::GetIO().MousePos, wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
-    const float edge = 28 * uiScale, speed = 600 * uiScale * ImGui::GetIO().DeltaTime;
+    ImGuiIO& io = ImGui::GetIO();
+    ImVec2 m = io.MousePos, wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
+    const float edge = 18 * uiScale, speed = 600 * uiScale * io.DeltaTime;
     if (m.x >= wp.x && m.x <= wp.x + ws.x) {
-      if (m.y >= wp.y - edge * 0.5f && m.y < wp.y + edge) ImGui::SetScrollY(std::max(0.f, ImGui::GetScrollY() - speed));
-      else if (m.y > wp.y + ws.y - edge && m.y <= wp.y + ws.y + edge * 0.5f)
+      if (m.y >= wp.y - edge * 0.5f && m.y < wp.y + edge && io.MouseDelta.y <= 0.5f)
+        ImGui::SetScrollY(std::max(0.f, ImGui::GetScrollY() - speed));
+      else if (m.y > wp.y + ws.y - edge && m.y <= wp.y + ws.y + edge * 0.5f && io.MouseDelta.y >= -0.5f)
         ImGui::SetScrollY(std::min(ImGui::GetScrollMaxY(), ImGui::GetScrollY() + speed));
     }
   }
@@ -1015,16 +1126,17 @@ void App::layerProperties() {
     return;
   }
   bool changed = false;
-  if (ImGui::InputText(L_("Name"), &l->name)) d.pendingLabel = "Rename: " + l->name;
-  ImGui::AlignTextToFramePadding();
-  ImGui::TextUnformatted(T_("Tag"));
-  ImGui::SameLine(ImGui::GetStyle().ItemInnerSpacing.x + 60 * uiScale);
+  if (ui::propInputText(L_("Name"), &l->name)) d.pendingLabel = "Rename: " + l->name;
+  ui::propBegin(T_("Tag"));
+  ImGui::BeginGroup();
   tagPicker(*l);
-  changed |= ImGui::SliderFloat(L_("Opacity"), &l->opacity, 0.f, 1.f);
+  ImGui::EndGroup();
+  changed |= ui::propSliderFloat(L_("Opacity"), &l->opacity, 0.f, 1.f);
   int bm = (int)l->blend;
   const char* blends = Z_("Normal\0Multiply\0Screen\0Overlay\0Add\0Subtract\0Darken\0Lighten\0Add Signed\0Soft Light\0");
-  if (ImGui::Combo(L_("Blend"), &bm, blends)) l->blend = (BlendMode)bm, changed = true;
-  ImGui::TextUnformatted(T_("Channels"));
+  if (ui::propCombo(L_("Blend"), &bm, blends)) l->blend = (BlendMode)bm, changed = true;
+  ImGui::Spacing();
+  ImGui::TextDisabled("%s", T_("Channels"));
   bool moreChannels = engine.features.on("more_channels");
   for (int c = 0; c < kChannelCount; ++c) {
     if (isExtraChannel(c) && !moreChannels) continue;
@@ -1043,7 +1155,7 @@ void App::layerProperties() {
   if (ImGui::TreeNode(L_("Channel opacity"))) {
     for (int c = 0; c < kChannelCount; ++c)
       if (!isExtraChannel(c) || moreChannels) {
-        changed |= ImGui::SliderFloat(L_((std::string(channelInfo((Channel)c).label) + "##cho").c_str()), &l->channelOpacity[c], 0.f, 1.f);
+        changed |= ui::propSliderFloat(L_((std::string(channelInfo((Channel)c).label) + "##cho").c_str()), &l->channelOpacity[c], 0.f, 1.f);
         if (c == (int)Channel::Opacity && ImGui::IsItemHovered())
           ImGui::SetTooltip("%s", T_("How strongly this layer's see-through values apply: 1 as they are, 0 not at all "
                                      "(the layers below show through as before)"));
@@ -1073,42 +1185,42 @@ void App::layerProperties() {
     // (0.33) develop the color, as a photo editor's basic controls
     bool develop = engine.features.on("texture_develop");
     if (develop) {
-    ImGui::TextDisabled("%s", T_("White balance"));
-    changed |= ImGui::SliderFloat(L_("Temperature"), &a.temperature, -1.f, 1.f);
-    ImGui::SetItemTooltip("%s", T_("Cooler (blue) to warmer (yellow)"));
-    changed |= ImGui::SliderFloat(L_("Tint"), &a.tint, -1.f, 1.f);
-    ImGui::SetItemTooltip("%s", T_("Greener to more magenta"));
-    ImGui::TextDisabled("%s", T_("Tone"));
-    changed |= ImGui::SliderFloat(L_("Exposure"), &a.exposure, -3.f, 3.f, T_("%+.2f stops"));
-    changed |= ImGui::SliderFloat(L_("Contrast"), &a.contrast, 0.f, 3.f);
-    changed |= ImGui::SliderFloat(L_("Highlights"), &a.highlights, -1.f, 1.f);
-    ImGui::SetItemTooltip("%s", T_("The bright parts darker or brighter"));
-    changed |= ImGui::SliderFloat(L_("Shadows"), &a.shadows, -1.f, 1.f);
-    ImGui::SetItemTooltip("%s", T_("The dark parts darker or brighter"));
-    changed |= ImGui::SliderFloat(L_("Brightness"), &a.brightness, 0.f, 3.f);
-    ImGui::TextDisabled("%s", T_("Presence"));
-    changed |= ImGui::SliderFloat(L_("Vibrance"), &a.vibrance, -1.f, 1.f);
-    ImGui::SetItemTooltip("%s", T_("More (or less) color, mostly in the dull colors: skin and bright colors keep theirs"));
-    changed |= ImGui::SliderFloat(L_("Saturation"), &a.saturation, 0.f, 3.f);
-    changed |= ImGui::SliderFloat(L_("Hue shift"), &a.hue, -0.5f, 0.5f, T_("%.3f turns"));
-    ImGui::TextDisabled("%s", T_("Baked lighting"));
-    float dl = a.delight;
-    if (ImGui::SliderFloat(L_("De-light"), &a.delight, 0.f, 1.f)) {
-      changed = true;
-      if (dl <= 0.f && a.delight > 0.f) d.ensureBakedFor(*content);  // the ambient occlusion it reads
-    }
-    ImGui::SetItemTooltip("%s", T_("Takes the shadows baked into the color out (scans, generated models): brightens what "
-                                   "the ambient occlusion darkens. Bakes the ambient occlusion if it is not there."));
+      ImGui::TextDisabled("%s", T_("White balance"));
+      changed |= ui::propSliderFloat(L_("Temperature"), &a.temperature, -1.f, 1.f);
+      ImGui::SetItemTooltip("%s", T_("Cooler (blue) to warmer (yellow)"));
+      changed |= ui::propSliderFloat(L_("Tint"), &a.tint, -1.f, 1.f);
+      ImGui::SetItemTooltip("%s", T_("Greener to more magenta"));
+      ImGui::TextDisabled("%s", T_("Tone"));
+      changed |= ui::propSliderFloat(L_("Exposure"), &a.exposure, -3.f, 3.f, T_("%+.2f stops"));
+      changed |= ui::propSliderFloat(L_("Contrast"), &a.contrast, 0.f, 3.f);
+      changed |= ui::propSliderFloat(L_("Highlights"), &a.highlights, -1.f, 1.f);
+      ImGui::SetItemTooltip("%s", T_("The bright parts darker or brighter"));
+      changed |= ui::propSliderFloat(L_("Shadows"), &a.shadows, -1.f, 1.f);
+      ImGui::SetItemTooltip("%s", T_("The dark parts darker or brighter"));
+      changed |= ui::propSliderFloat(L_("Brightness"), &a.brightness, 0.f, 3.f);
+      ImGui::TextDisabled("%s", T_("Presence"));
+      changed |= ui::propSliderFloat(L_("Vibrance"), &a.vibrance, -1.f, 1.f);
+      ImGui::SetItemTooltip("%s", T_("More (or less) color, mostly in the dull colors: skin and bright colors keep theirs"));
+      changed |= ui::propSliderFloat(L_("Saturation"), &a.saturation, 0.f, 3.f);
+      changed |= ui::propSliderFloat(L_("Hue shift"), &a.hue, -0.5f, 0.5f, T_("%.3f turns"));
+      ImGui::TextDisabled("%s", T_("Baked lighting"));
+      float dl = a.delight;
+      if (ui::propSliderFloat(L_("De-light"), &a.delight, 0.f, 1.f)) {
+        changed = true;
+        if (dl <= 0.f && a.delight > 0.f) d.ensureBakedFor(*content);  // the ambient occlusion it reads
+      }
+      ImGui::SetItemTooltip("%s", T_("Takes the shadows baked into the color out (scans, generated models): brightens what "
+                                     "the ambient occlusion darkens. Bakes the ambient occlusion if it is not there."));
     } else {
-      changed |= ImGui::SliderFloat(L_("Hue shift"), &a.hue, -0.5f, 0.5f, T_("%.3f turns"));
-      changed |= ImGui::SliderFloat(L_("Saturation"), &a.saturation, 0.f, 3.f);
-      changed |= ImGui::SliderFloat(L_("Brightness"), &a.brightness, 0.f, 3.f);
-      changed |= ImGui::SliderFloat(L_("Contrast"), &a.contrast, 0.f, 3.f);
+      changed |= ui::propSliderFloat(L_("Hue shift"), &a.hue, -0.5f, 0.5f, T_("%.3f turns"));
+      changed |= ui::propSliderFloat(L_("Saturation"), &a.saturation, 0.f, 3.f);
+      changed |= ui::propSliderFloat(L_("Brightness"), &a.brightness, 0.f, 3.f);
+      changed |= ui::propSliderFloat(L_("Contrast"), &a.contrast, 0.f, 3.f);
     }
     ImGui::TextDisabled("%s", T_("Surface"));
-    changed |= ImGui::SliderFloat(L_("Roughness offset"), &a.roughness, -1.f, 1.f);
-    changed |= ImGui::SliderFloat(L_("Metallic offset"), &a.metallic, -1.f, 1.f);
-    changed |= ImGui::SliderFloat(L_("Height offset"), &a.height, -0.5f, 0.5f);
+    changed |= ui::propSliderFloat(L_("Roughness offset"), &a.roughness, -1.f, 1.f);
+    changed |= ui::propSliderFloat(L_("Metallic offset"), &a.metallic, -1.f, 1.f);
+    changed |= ui::propSliderFloat(L_("Height offset"), &a.height, -0.5f, 0.5f);
     if (ImGui::Button(L_("Reset adjustment"))) a = AdjustParams{}, changed = true;
     ImGui::TextDisabled("%s", T_("Paint with the brush to edit this layer's mask."));
   }
@@ -1148,22 +1260,24 @@ void App::layerProperties() {
     }
     if (!e) {
       changed |= colorEdit(L_("Color"), m.flat.color);
-      changed |= ImGui::SliderFloat(L_("Roughness##f"), &m.flat.roughness, 0.f, 1.f);
-      changed |= ImGui::SliderFloat(L_("Metallic##f"), &m.flat.metallic, 0.f, 1.f);
+      changed |= ui::propSliderFloat(L_("Roughness##f"), &m.flat.roughness, 0.f, 1.f);
+      changed |= ui::propSliderFloat(L_("Metallic##f"), &m.flat.metallic, 0.f, 1.f);
     }
-    if (ImGui::Button(L_("Use current paint material"))) {
+    if (ImGui::Button(L_("Use current paint material"), ImVec2(-FLT_MIN, 0))) {
       m = engine.painter.material;
       changed = true;
     }
     int mp = m.mapping;
-    if (ImGui::Combo(L_("Projection"), &mp, Z_("Tri-planar\0UV\0Screen\0"))) m.mapping = mp, changed = true;
-    changed |= ImGui::SliderFloat(L_("Scale"), &m.scale, 0.05f, 20.f, "%.2f", ImGuiSliderFlags_Logarithmic);
-    changed |= ImGui::SliderFloat(L_("Rotation"), &m.rotationDeg, -180.f, 180.f);
+    if (ui::propCombo(L_("Pattern"), &mp, Z_("Tri-planar\0UV\0From the view\0"))) m.mapping = mp, changed = true;
+    changed |= ui::propSliderFloat(L_("Scale"), &m.scale, std::min(0.01f, m.scale), std::max(100.f, m.scale), "%.3g", ImGuiSliderFlags_Logarithmic);
+    m.scale = std::max(m.scale, 1e-4f);  // (1.2.25: no upper bound; Ctrl+click to type any size above 0)
+    changed |= ui::propSliderFloat(L_("Rotation"), &m.rotationDeg, -180.f, 180.f);
+    if (engine.features.on("material_preview")) changed |= materialScaleReadout(m, false, false);  // (1.2.22)
     changed |= colorEdit(L_("Tint"), m.tint);
-    changed |= ImGui::SliderFloat(L_("Rough scale"), &m.roughnessScale, 0.f, 2.f);
-    changed |= ImGui::SliderFloat(L_("Rough offset"), &m.roughnessOffset, -1.f, 1.f);
-    changed |= ImGui::SliderFloat(L_("Height scale"), &m.heightScale, 0.f, 4.f);
-    changed |= ImGui::SliderFloat(L_("Normal strength"), &m.normalStrength, 0.f, 4.f);
+    changed |= ui::propSliderFloat(L_("Rough scale"), &m.roughnessScale, 0.f, 2.f);
+    changed |= ui::propSliderFloat(L_("Rough offset"), &m.roughnessOffset, -1.f, 1.f);
+    changed |= ui::propSliderFloat(L_("Height scale"), &m.heightScale, 0.f, 4.f);
+    changed |= ui::propSliderFloat(L_("Normal strength"), &m.normalStrength, 0.f, 4.f);
   }
   ImGui::SeparatorText(T_("Mask"));
   int si = d.selected;

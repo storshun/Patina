@@ -106,7 +106,8 @@ void main() {
     // a library material's value, projected the way a fill layer projects it
     vec4 P = texelFetch(uPosMap, p, 0);
     MatSample m = sampleMaterial(P.xyz, normalize(texelFetch(uNrmMap, p, 0).xyz), texelFetch(uTanMap, p, 0),
-                                 uTileUV.xy + vUV * uTileUV.zw);
+                                 uTileUV.xy + vUV * uTileUV.zw,
+                                 matFootprint(uPosMap, p, uTileUV.zw / vec2(textureSize(uPosMap, 0))));
     int src = int(uFxPattern.x + 0.5);
     v = src == 1 ? luminance(m.color) : src == 2 ? m.rough : src == 3 ? m.metal : m.height;
     if (uFxPattern.z > 0.0) v = levels(v, uFxPattern.y, uFxPattern.z);

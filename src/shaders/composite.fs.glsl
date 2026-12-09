@@ -175,7 +175,8 @@ void main() {
   vec4 P = texelFetch(uPosMap, p, 0);
   if (P.w < 0.5) return;
   MatSample s = sampleMaterial(P.xyz, normalize(texelFetch(uNrmMap, p, 0).xyz), texelFetch(uTanMap, p, 0),
-                               uTileUV.xy + vUV * uTileUV.zw);
+                               uTileUV.xy + vUV * uTileUV.zw,
+                               matFootprint(uPosMap, p, uTileUV.zw / vec2(textureSize(uPosMap, 0))));
   lc = s.color; lr = s.rough; lm = s.metal; lh = s.height; ln = s.normal; le = s.emissive; lx = s.extra;
   alpha0 = vec4(1.0);
   alpha1 = vec4(1.0);

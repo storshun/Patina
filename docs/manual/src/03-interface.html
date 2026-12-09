@@ -1,9 +1,10 @@
 <!-- title: The interface -->
 <!-- nav: The interface -->
 <h1>The interface</h1>
-<p class="lead">Patina has two layouts. The <a href="guided.html">Guided layout</a> splits the work into five steps, each
-with what it needs in front, and a new Patina starts in it. This page describes the <b>Full layout</b>, which shows every
-panel at once. Switch between them with <b>Guided</b> and <b>Full</b> at the right of the menu bar.</p>
+<p class="lead">Patina has three layouts. The <a href="guided.html">Guided layout</a> splits the work into five steps,
+each with what it needs in front, and a new Patina starts in it. This page describes the <b>Full layout</b>, which shows
+every panel at once, and the <a href="#blender-layout">Blender layout</a>, which is arranged like Blender. Switch between
+them with <b>Guided</b>, <b>Full</b> and <b>Blender</b> at the right of the menu bar.</p>
 <p>In the Full layout every panel is a dockable window. Drag a panel's tab to rearrange the layout, and Patina remembers it,
 along with which tool windows were open (Retopology, Assistant, Texel density, Mesh symmetry, Auto texture, Macro
 recorder, Material Editor). The Retopology window starts as a tab beside Properties; nothing of retopology runs or shows
@@ -15,22 +16,46 @@ until you choose a retopology tool or its tab. To get the default layout back, u
   <tr><th>Area</th><th>What it is for</th></tr>
   <tr><td><b>Tools</b> (left strip)</td><td>Every tool, grouped by job: <b>Paint</b> (paint, erase, blur, smudge,
     clone, fill, pick), <b>UV</b> (select faces, seams, the island brush), <b>Retopo</b> (zone lines, zones, flow,
-    density), <b>Symmetry</b> (mirror X, Y, Z and radial) and <b>Notes</b>. See <a href="#toolbars">The toolbars</a>.</td></tr>
+    density) and <b>Notes</b>. See <a href="#toolbars">The toolbars</a>.</td></tr>
   <tr><td><b>Viewport</b></td><td>The model, lit by a studio environment. This is where you paint. The bar along the top
-    holds the brush essentials, the projection mode, the locks, the view mode and the overlays, then the chosen tool's
-    own settings.</td></tr>
+    holds the chosen tool's own settings, Solo, the view mode and the overlays. Brush settings are all in
+    Properties (1.2.25).</td></tr>
   <tr><td><b>UV Editor</b></td><td>The UV layout over any texture map. You can edit UVs or paint in texture space here
     (see <a href="uv.html">UV editing</a>).</td></tr>
   <tr><td><b>Layers</b></td><td>The layer stack with folders. The selected layer's settings appear below the list.</td></tr>
-  <tr><td><b>Properties</b></td><td>Brush settings and the current paint material.</td></tr>
+  <tr><td><b>UV Toolkit</b></td><td>Every UV tool, in the order the work goes (see <a href="uv.html#toolkit">The UV
+    Toolkit</a>).</td></tr>
+  <tr><td><b>Properties</b></td><td>The brush presets and every brush setting in one place: the tip, size and strength, the paint
+    material, rotation, where the brush paints, symmetry, channels, pen and smoothing, and the stencil (see <a
+    href="painting.html">Painting</a>).</td></tr>
   <tr><td><b>Colors</b></td><td>Primary and secondary color, recent colors and your swatches (see <a href="painting.html#colors">Colors</a>).</td></tr>
   <tr><td><b>Texture Set</b></td><td>Resolution, base material, mesh-map bakes and lighting.</td></tr>
   <tr><td><b>Blender Link</b></td><td>The state of the link to Blender and of the command server.</td></tr>
   <tr><td><b>Materials / Brushes / History / Notes / Console</b></td><td>The material library (in front), the brush
     presets, every undo step, the notes pinned to the model, and a command line for every automation command.</td></tr>
   <tr><td><b>Status bar</b></td><td>The project name (<code>*</code> means unsaved changes), the texture size, the layer count,
-    the frame rate and Blender's status. Messages from the last action appear here too.</td></tr>
+    the frame rate and Blender's status. Messages from the last action appear here too. Otherwise it shows what the
+    chosen tool does with each click and key, for example <i>Click: fill · Drag: fill with the pattern running along
+    the drag · Alt+click: erase the fill</i>.</td></tr>
 </table>
+
+<h2 id="blender-layout">The Blender layout</h2>
+<figure><img src="img/blender_layout.png" alt="The Blender layout on the Paint workspace"></figure>
+<p>The Blender layout is arranged like Blender, for people who know it. The five steps of the Guided layout are
+workspace tabs in the menu bar: Model, UVs, Texture &amp; Bake, Paint and Export. Choosing one arranges the panels for
+that step, as Blender's workspaces do.</p>
+<ul>
+  <li><b>Left</b>: the tool strip, and beside it a side panel with tabs down its edge: <b>Brush</b> (the Brush Studio: the
+    brush presets and every brush setting), <b>Colors</b>, <b>Scene</b> (the scene and lighting), <b>Blender</b> (the
+    Blender link) and <b>Material Edit</b> (the material editor). Click the open tab again, or the <b>&times;</b> at the panel's top, to fold the panel away. The button under the tool strip shows only
+    the tools for the step you are on, or all of them again.</li>
+  <li><b>Middle</b>: the 3D view, with the UV editor beside it when the step uses it, and under them the library shelf
+    (materials, smart materials and masks, and brushes). The shelf's categories start with <a
+    href="materials.html#this-model">This model</a>.</li>
+  <li><b>Right</b>: an Outliner with the objects, their texture sets and their layers, and under it a Properties
+    editor with icon tabs down its edge, as in Blender: the step, the object, the layer, the texture set, face sets,
+    retopology, history, notes and the console. <i>Keep This Tab</i> pins a tab so choosing a tool does not change it.</li>
+</ul>
 
 <h2 id="step-colors">The steps' colors</h2>
 <p>Each step of the <a href="guided.html">Guided layout</a> has a color: <b>Model</b> blue, <b>UVs</b> teal,
@@ -97,22 +122,13 @@ was closed. You don't need to open the Retopology tab first.</p>
   <tr><td>[[icon:zone]]</td><td>Zones</td><td>Retopology: choose a zone and set its resolution.</td></tr>
   <tr><td>[[icon:flow]]</td><td>Flow</td><td>Retopology: which way a zone's quads run.</td></tr>
   <tr><td>[[icon:density]]</td><td>Density</td><td>Retopology: more or fewer quads where you paint.</td></tr>
-  <tr><td>[[icon:mirror_x]] [[icon:mirror_y]] [[icon:mirror_z]]</td><td>Mirror X, Y, Z</td><td>Mirror strokes across the object's axes (the letters in Blender's axis colors). <kbd>Shift</kbd>+<kbd>X</kbd> toggles X.</td></tr>
-  <tr><td>[[icon:radial]]</td><td>Radial</td><td>Repeats every dab around an axis.</td></tr>
   <tr><td>[[icon:note]]</td><td>Note <kbd>N</kbd></td><td>Pins a comment to the model.</td></tr>
 </table>
-<p>The tool in use is solid copper. A switch that is on (a mirror, a lock, the seams overlay) has a copper outline.</p>
+<p>The tool in use is solid copper. A switch that is on (the seams overlay, say) has a copper outline.</p>
 <p>The bar over the 3D view:</p>
 <table class="icons">
   <tr><th>Icon</th><th>Setting</th><th>What it does</th></tr>
-  <tr><td>[[icon:size]]</td><td>Size</td><td>The brush's diameter in pixels (<kbd>[</kbd> <kbd>]</kbd>, <kbd>Ctrl</kbd>+wheel).</td></tr>
-  <tr><td>[[icon:hardness]]</td><td>Hardness</td><td>How much of the brush paints at full strength before its edge fades.</td></tr>
-  <tr><td>[[icon:flow_rate]]</td><td>Flow</td><td>How much paint each dab lays down.</td></tr>
-  <tr><td>[[icon:opacity]]</td><td>Opacity</td><td>The most a stroke can cover.</td></tr>
-  <tr><td>[[icon:spacing]]</td><td>Spacing</td><td>The gap between dabs.</td></tr>
-  <tr><td>[[icon:proj_screen]] [[icon:proj_surface]] [[icon:proj_uv]]</td><td>Screen, Surface 3D, UV</td><td>How the brush is projected (see <a href="painting.html">Painting</a>).</td></tr>
   <tr><td>[[icon:solo]]</td><td>Solo</td><td>Pick pieces of the model to show and paint alone (<a href="painting.html#solo">Solo</a>).</td></tr>
-  <tr><td>[[icon:lock_topology]] [[icon:lock_island]] [[icon:lock_set]]</td><td>Topology, island and set lock</td><td>Keep a stroke on the part, the UV island or the texture set it starts on.</td></tr>
   <tr><td>[[icon:view]]</td><td>View mode</td><td>What the view shows (see <a href="#view-modes">View modes</a>).</td></tr>
   <tr><td>[[icon:wire]] [[icon:seams_show]]</td><td>Wireframe, Seams</td><td>Draw the mesh's edges, or the UV seams, over the model: only on the side you can see.</td></tr>
   <tr><td>[[icon:path_trace]]</td><td>Path tracing</td><td>In the Path traced view mode: its samples, light bounces and the ground's shadow (see <a href="#path-traced">Path traced</a>).</td></tr>
@@ -152,7 +168,7 @@ it off.</p>
     island, the connected part, the flat region, its material slot, the loop or ring across the nearest edge); then the
     same items as the UV editor's <i>Select</i> (all, none, invert, grow, shrink, whole islands, the other half, the
     whole material slot, pinned or overlapping islands). <i>Tool</i> (every tool, grouped), <i>Symmetry</i> (mirrors and radial
-    copies), <i>Brush</i> (the locks, the projection, swap the colors), <i>View</i> (the menu bar's <i>View</i>: frame the model, the
+    copies), <i>Brush</i> (keep the stroke inside, the projection, swap the colors), <i>View</i> (the menu bar's <i>View</i>: frame the model, the
     side views, orthographic, the view mode and what the view shows, compare, hide the panels, the UI scale,
     navigation, reset the layout), and
     with a retopology tool <i>Make Quads</i>.</td></tr>

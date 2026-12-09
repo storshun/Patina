@@ -196,8 +196,8 @@ Sets what the brush paints: a library material (id) and/or flat values, plus pro
 | `coat` | number | 0 to 1 | Flat clearcoat: a smooth varnish (lacquer, car paint) |
 | `color` | array |  | Flat sRGB color [r,g,b] 0-1 or '#rrggbb' |
 | `emissive` | array |  | Flat emissive sRGB color |
-| `follow_rope` | number | 0 to 200, default 24 | (1.2.16) follow_stroke: how far the stroke trails the cursor, pixels; longer is smoother |
-| `follow_stroke` | boolean |  | (1.2.16) The material follows the stroke: laid along its path on screen like a ribbon, turning where the stroke turns (rotation turns it on top); the stroke trails the cursor on a rope. Paint tool; every brush projection (screen, surface, uv) and UV-space strokes (1.2.18). Default off |
+| `follow_rope` | number | 0 to 200 | (1.2.16) Since 1.2.25 the same as set_brush lazy_radius (Smoothing): how far the stroke trails the cursor, pixels; longer is smoother |
+| `follow_stroke` | boolean |  | (1.2.16) Material rotation (the panel's name since 1.2.25): the material's pattern is laid along the stroke and turns where the stroke turns (rotation turns it on top). Paint tool; both brush projections and UV-space strokes (1.2.18). Default off |
 | `height` | number | 0 to 1 | Flat height: 0.5 neutral, above raises (bumps), below lowers (dents) |
 | `height_scale` | number | 0 to 4 | Scales the height relief: 0 flat, 2 twice as deep |
 | `id` | string |  | Library material id; empty string = flat values |
@@ -206,16 +206,27 @@ Sets what the brush paints: a library material (id) and/or flat values, plus pro
 | `metallic_override` | number | -1 to 1 | Forces the metallic value everywhere; -1 keeps the material's own |
 | `normal_strength` | number | 0 to 4 | Scales the normal detail: 0 none, 2 twice as strong |
 | `opacity` | number | 0 to 1 | Flat opacity: 1 opaque, 0 invisible (lace, cut-outs) |
+| `preview_on_model` | boolean |  | (1.2.22) Show the material on the whole model, as a stroke would lay it down, until turned off (the pin under Scale). Without it the Paint tool's circle shows it; see paint_material_scale for the numbers |
 | `rotation` | number | -180 to 180 | Turns the projected pattern, degrees |
 | `roughness` | number | 0 to 1 | Flat roughness: 0 mirror-smooth, 1 fully matte |
 | `roughness_offset` | number | -1 to 1 | Added to the material's roughness |
 | `roughness_scale` | number | 0 to 4 | Multiplies the material's roughness: below 1 shinier, above 1 more matte |
-| `scale` | number | 0.05 to 20 | Multiplies the material's pattern repeats per unit: 2 = pattern half the size, 0.5 = twice the size |
+| `scale` | number | 0.0001 to 1000000 | Pattern size, the same in Tri-planar, UV and From the view and at any resolution: 1 = one repeat as wide as the whole UV square at the UV layout's average texel density (times the material's own default scale); 2 = half the size, 0.5 = twice the size. Any number above 0 |
 | `sheen` | number | 0 to 1 | Flat sheen: a soft bright rim at grazing angles (velvet) |
 | `subsurface` | number | 0 to 1 | Flat subsurface: light going in and out softened (skin, wax) |
 | `tint` | array |  | Color multiplier [r,g,b] |
 | `triplanar_blend` | height \| smooth |  | Tri-planar seams: by height (crisp, default) or a smooth cross-fade |
 | `triplanar_sharpness` | number | 1 to 16, default 4 | Tri-planar: how quickly the three projections hand over at corners: 1 wide soft blends, 16 crisp seams |
+
+### `paint_material_scale`
+
+(1.2.22) How the paint material's Scale plays out on this model and texture, before painting: the size of one repeat of its pattern on the model (meters), the paint texels across it, the share of the material's detail those keep (below about 0.8 the pattern paints as a blur), and fit_scale, the finest Scale the texture keeps sharp. Measured on `faces` (or the selection with selection: true), else over the whole UV layout. fit: true sets Scale to fit_scale. render_view shows the material on the model with set_paint_material preview_on_model.
+
+| argument | type | range, default | description |
+|---|---|---|---|
+| `faces` | array |  | Faces to measure the texel density on (default: the whole layout) |
+| `fit` | boolean |  | Set the paint material's Scale to fit_scale (the finest pattern kept sharp) |
+| `selection` | boolean |  | Measure on the selected faces |
 
 ### `export_material_maps`
 
@@ -246,23 +257,20 @@ Selects a brush preset and/or overrides parameters. Sizes are in viewport pixels
 |---|---|---|---|
 | `alpha` | string |  | Tip shape: round square star splatter noise scratches grunge dots hatch cracks bristle spray leaf ring cloud rust |
 | `angle` | number | -180 to 180 | Tip angle in degrees |
-| `angle_falloff` | number | 0 to 0.8 | Fades the paint on surfaces seen at a grazing angle: 0 off, 0.1 to 0.6 typical |
+| `angle_falloff` | number | 0 to 0.8 | Edge fade: fades the paint on surfaces seen at a grazing angle: 0 off, 0.1 to 0.6 typical |
 | `angle_jitter` | number | 0 to 1 | Random tip rotation per dab: 1 = any angle |
-| `backface_culling` | boolean |  | Do not paint faces pointing away |
 | `flow` | number | 0.01 to 1 | How much each dab adds: low flow builds up gradually within a stroke |
 | `flow_jitter` | number | 0 to 1 | Random flow per dab |
+| `fold_depth` | number | 0.05 to 20, default 2 | (1.2.25) behind_folds: how far behind the surface in front it paints, in brush widths |
 | `follow_path` | boolean |  | Rotate dabs along the stroke |
 | `hardness` | number | 0 to 1 | Edge: 0 soft falloff, 1 hard edge |
-| `lazy_radius` | number | 0 to 100 | Lazy mouse: the stroke trails the cursor by this many pixels, for smooth lines |
-| `lock_face_set` | boolean |  | (1.2) Lock Face Sets: a stroke only paints the face set it starts on |
-| `lock_island` | boolean |  | Island lock: a stroke only paints the UV island it starts on |
-| `lock_set` | boolean |  | Set lock: a stroke only paints the texture set (or material slot) it starts on |
-| `lock_topology` | boolean |  | Topology lock: a stroke only paints the connected part of the mesh it starts on |
+| `hidden_surfaces` | no \| behind_folds \| through |  | (1.2.25) Paint hidden surfaces: no paints only what the camera sees; behind_folds also paints surfaces hidden up to fold_depth brush widths behind the surface in front (the inside of pleats and folds); through paints everything under the brush, both sides. Replaces occlusion and backface_culling (occlusion false is still taken, as through) |
+| `keep_inside` | none \| connected \| island \| texture_set \| face_set |  | (1.2.25) Keep the stroke inside: a stroke only paints the connected part, UV island, texture set or face set its first dab lands on, and that part is all the brush sees (other mesh in front neither hides it nor takes paint). Replaces lock_topology, lock_island, lock_set and lock_face_set, which are still taken: true picks that one, false turns it off if it is the one |
+| `lazy_radius` | number | 0 to 200 | Smoothing: the stroke trails the cursor by this many pixels, for smooth lines and for smooth turns of the material with follow_stroke (Material rotation) |
 | `mask_value` | number | 0 to 1 | The value the brush paints into a mask, or into a baked map layer (its map's value: ambient occlusion 1 = no shadow, curvature 0.5 = flat, thickness 1 = thick) |
-| `occlusion` | boolean |  | Only paint visible surfaces (false = paint through) |
 | `opacity` | number | 0 to 1 | The most one stroke can add (a stroke does not build past it) |
 | `preset` | string |  | Preset id from list_brushes |
-| `projection` | screen \| surface \| uv |  | Dab projection |
+| `projection` | screen \| surface |  | How the brush is placed on the model in the 3D view: screen paints what the camera sees, as seen; surface places a round brush on the surface in 3D. Strokes in the UV editor are always in UV space. (Before 1.2.25 also uv, which painted as screen in the 3D view: still taken, as screen) |
 | `roundness` | number | 0.05 to 1 | Tip roundness: 1 round, lower squashes it to an ellipse |
 | `scatter` | number | 0 to 3 | Random sideways offset of dabs, as a share of the diameter |
 | `size` | number | 1 to 1000 | Diameter in screen pixels |
@@ -354,6 +362,7 @@ Polygon fill with the current material: mode face | uv_island | connected | mesh
 
 | argument | type | range, default | description |
 |---|---|---|---|
+| `drag_to` | array |  | [x,y] normalized viewport: with 'point', a drag from 'point' to here, as with the Fill tool: the paint material's rotation is set so its pattern runs along the drag on the surface |
 | `erase` | boolean |  | Erase the faces instead (like Alt+click with the Fill tool) |
 | `faces` | array |  | Face indices |
 | `material` | object |  | set_paint_material arguments |
@@ -1472,7 +1481,7 @@ Adds a fill layer with a library material on every channel (see list_materials),
 | `material` *(required)* | string |  | Library material id |
 | `name` | string |  | Layer name (default: the material's name) |
 | `region` | object |  | Where the layer shows: a part id from mesh_parts (slot:<name>, piece:<n>, group:<name>, region:head, region:body, selection), several parts, and parts to leave out<br>`except`: <br>`part`: <br>`parts`:  |
-| `scale` | number | 0.05 to 20 | Material scale multiplier (default 1) |
+| `scale` | number | 0.0001 to 1000000 | Material Scale: 1 = one repeat as wide as the whole UV square at the UV layout's average texel density, the same in every mapping and at any resolution; 2 = half the size. Any number above 0 |
 | `strength` | number | 0 to 1 | Layer opacity (default 1) |
 | `tint` | array |  | Color multiplier [r, g, b] (default white) |
 
@@ -1716,7 +1725,7 @@ The layers that paint the spot of the model under a viewport point (what the 3D 
 | `pin_properties` | boolean |  | (1.2.10) Pin the Properties tab (the pin above its tabs): true keeps the tab when a tool or a workspace is chosen; false (default) shows the tool's tab (Select: Step, Paint: Layer, a retopology tool: Retopology) |
 | `properties_tab` | step \| object \| layer \| texture_set \| face_sets \| retopology \| history \| notes \| console |  | (1.2.10) The Blender layout's Properties tab to show |
 | `step` | model \| uvs \| bake \| paint \| export |  | Go to this step (switches to the Guided layout; in the Blender layout, its workspace tab) |
-| `theme` | patina \| vivid_dark |  | Switch to this theme (Edit > Preferences > Display) |
+| `theme` | patina \| vivid_dark \| graphite |  | Switch to this theme (Edit > Preferences > Display) |
 
 ### `list_face_sets`
 
@@ -1788,9 +1797,18 @@ Measures how far the mesh is from mirror-symmetric across X (Blender's X): every
 | `show` | boolean |  | Switch the viewport to the Symmetry view |
 | `vertices` | boolean |  | Also list the vertex indices beyond tolerance and without a match (Blender's vertex order for meshes sent from Blender) |
 
+### `model_swatches`
+
+(1.2.25) The model's swatches: every paint material setup a stroke or a fill laid on this model (the material or flat color with all its settings, and follow_stroke), most recently used first, saved in the project. 'use' sets the paint material to one exactly as it was; 'forget' removes one. Returns the list.
+
+| argument | type | range, default | description |
+|---|---|---|---|
+| `forget` | integer | 0 to 100000, default 0 | Index of the swatch to remove |
+| `use` | integer | 0 to 100000, default 0 | Index of the swatch to paint with |
+
 ### `open_window`
 
-Opens one of Patina's windows, set up for what was asked: export (textures, with a preset), render, texel_density, symmetry (the mesh symmetry check), high_poly (bake from a high-poly mesh), bake_down (1.1: the layers onto a low-poly model), new_texture_set (a texture set from the selection), texture_set (the Texture Set panel), blender (the Blender link), preferences, shortcuts, macros, material_editor (a library material to edit or copy, or a new one with a generator), mesh_check (what is wrong with the model, and fixes), export_model (the model with its textures), reduce (fewer polygons), batch (recipes on many files), transform (units, size, turn, origin); and (0.36) a panel brought to the front: layers, properties, materials, brushes, console, history, notes, colors; about, help (shortcuts), welcome, pen_test; and (1.2.12) tutorial: Patina in 5 Minutes, the guided tutorial, in the browser (the result says which page). Only with the window open (not headless).
+Opens one of Patina's windows, set up for what was asked: export (textures, with a preset), render, texel_density, symmetry (the mesh symmetry check), high_poly (bake from a high-poly mesh), bake_down (1.1: the layers onto a low-poly model), new_texture_set (a texture set from the selection), texture_set (the Texture Set panel), blender (the Blender link), preferences, shortcuts, macros, material_editor (a library material to edit or copy, or a new one with a generator), mesh_check (what is wrong with the model, and fixes), export_model (the model with its textures), reduce (fewer polygons), batch (recipes on many files), transform (units, size, turn, origin); and (0.36) a panel brought to the front: layers, properties, materials, brushes, console, history, notes, colors; about, help (shortcuts), welcome, pen_test; and (1.2.12) tutorial: Patina in 5 Minutes, the guided tutorial, in the browser (the result says which page); and (1.2.24) uv_editor: the UV editor beside the 3D view, kept there on the Paint step of the Guided and Blender layouts until it is closed. Only with the window open (not headless).
 
 | argument | type | range, default | description |
 |---|---|---|---|
@@ -1801,7 +1819,7 @@ Opens one of Patina's windows, set up for what was asked: export (textures, with
 | `preset` | blender \| gltf \| unreal \| unity |  | export: the map layout to start with |
 | `section` | language \| http \| features \| pies \| undo |  | preferences: scrolled to this section |
 | `what` | all \| layer \| mask |  | export: all layers, only the selected layer, or its mask |
-| `window` *(required)* | export \| render \| texel_density \| symmetry \| high_poly \| bake_down \| new_texture_set \| texture_set \| blender \| preferences \| shortcuts \| macros \| retopology \| mesh_check \| export_model \| reduce \| batch \| transform \| collision \| lightmap \| material_editor \| layers \| properties \| materials \| brushes \| console \| history \| notes \| colors \| about \| help \| welcome \| pen_test \| face_sets \| tutorial |  | The window |
+| `window` *(required)* | export \| render \| texel_density \| symmetry \| high_poly \| bake_down \| new_texture_set \| texture_set \| blender \| preferences \| shortcuts \| macros \| retopology \| mesh_check \| export_model \| reduce \| batch \| transform \| collision \| lightmap \| material_editor \| layers \| properties \| materials \| brushes \| console \| history \| notes \| colors \| about \| help \| welcome \| pen_test \| face_sets \| tutorial \| uv_editor |  | The window |
 
 ### `path_trace`
 

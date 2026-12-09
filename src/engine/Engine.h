@@ -166,6 +166,52 @@ class Engine {
   std::vector<vec3> collisionLines;
   uint64_t collisionLinesKey = 0;
   void collisionViewOptions(ViewportOptions& o);
+  // (1.2.22) the paint material shown on the model before it is painted. The viewport sets `brush` each frame the
+  // Paint tool's circle is over the model (center xy and radius in the target's pixels, y up; hardness); `hold` is
+  // set by the panel while Scale or Rotation is dragged (the whole model shows it, that frame); `pinned` keeps the
+  // whole model on.
+  struct MaterialPreview {
+    bool pinned = false;
+    bool hold = false;
+    bool brushOn = false;
+    vec4 brush{0.f};
+    int face = -1;  // the face last under the Paint tool's pointer (its texel density for the Scale readout)
+    bool fill = false;  // (1.2.25) a fill being dragged: the material on its faces (Document::fillPreview)
+  };
+  MaterialPreview matPreview;
+  // (1.2.22) how a material's Scale plays out on this model and texture: the size of one repeat, the paint texels
+  // it gets, the mip level the paint reads it at and the share of its detail that keeps, and the Scale for the
+  // finest pattern the texture keeps sharp. The texel density of `faces` (the face under the pointer, a
+  // selection), else the layout's typical density.
+  struct MaterialScaleInfo {
+    bool ok = false;
+    int mapping = 0;            // as MaterialRef
+    float repeatSize = 0;       // one repeat on the model, in world units (meters)
+    float texelsPerUnit = 0;    // paint texels per world unit, where measured
+    bool atFace = false;        // measured on `faces`
+    float texelsPerRepeat = 0;  // paint texels across one repeat
+    int materialTexels = 0;     // the material's own texels across one repeat
+    float level = 0;            // the material's mip level the paint reads (0 = every detail)
+    float detailKept = 1;       // 0..1
+    float fitScale = 0;         // MaterialRef::scale for the finest pattern kept sharp (0: none to suggest)
+    float fitRepeatSize = 0;
+  };
+  static constexpr float kMaterialSharpDetail = 0.8f;  // "sharp": the level keeps this much of the detail
+  MaterialScaleInfo materialScaleInfo(const MaterialRef& ref, const std::vector<uint32_t>& faces = {});
+  float layoutTexelsPerUnit();  // (cached on the UV layout and resolution)
+  bool upgradeScale(MaterialRef& ref);  // (1.2.25) an old-style Scale to texels, against this model and view
+  // (1.2.25) the material Rotation that lays the pattern along a drag on the model: from pointer `from` (on the
+  // surface at `hit`) to pointer `to`, in viewport pixels. The pattern runs the way Material rotation lays it along
+  // a stroke. NaN when the drag is too short to give a direction.
+  // (1.2.25) a polygon fill of `faces` with the paint material, from the current view
+  bool fillFaces(const std::vector<uint32_t>& faces) {
+    painter.setView(paintView(camera, viewportSize));
+    return painter.fillFaces(doc, materials, faces);
+  }
+  float fillDragRotation(const RayHit& hit, vec2 from, vec2 to, const MaterialRef& ref) const;
+  // 0 none, 1 in the brush circle, 2 the whole model
+  int materialPreviewMode() const;
+  void materialPreviewOptions(ViewportOptions& o);
   struct BatchRun {
     std::string id, dir, job, progress, report, recipe, output;
     size_t files = 0;
@@ -262,6 +308,15 @@ class Engine {
   json toolBrushesJson() const;            // every tool's brush (the current one as painter.brush has it)
   void toolBrushesFromJson(const json& j, int slot);  // session.json: the others' brushes; `slot` = painter.brush's
   void selectMaterial(const std::string& id);
+  // (1.2.25) paint with one of the model's swatches (Document::swatches) exactly as it was: false past the end
+  bool useSwatch(size_t i) {
+    if (i >= doc.swatches.size()) return false;
+    const Document::ModelSwatch& s = doc.swatches[i];
+    painter.material = s.material;
+    painter.materialFollow = s.follow;
+    selectedMaterialId = s.material.id;
+    return true;
+  }
   bool pickAt(vec2 viewportPx, bool applyToBrush = true, json* out = nullptr);
   RayHit pick(vec2 viewportPx) const;
   // (0.43) the Island brush: the faces a dab of `radiusPx` at a viewport point takes, with their mirror images

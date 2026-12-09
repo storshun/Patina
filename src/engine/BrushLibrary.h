@@ -12,7 +12,15 @@ namespace patina {
 
 using json = nlohmann::json;
 
-enum class BrushProjection { Screen = 0, Surface = 1, UV = 2 };
+enum class BrushProjection { Screen = 0, Surface = 1, UV = 2 };  // (1.2.25: UV is only read from older files; the UV
+                                                                  // editor's strokes are in UV space whatever this is)
+// (1.2.25) Paint hidden surfaces: one setting for what the old Occlusion, Backface culling and the Surface brush's own
+// fade decided between them. No: only what the camera sees (and, on the surface, only what faces the brush). Behind
+// folds: also what lies hidden up to foldDepth brush widths behind the surface in front. Through: everything under the
+// brush, both sides.
+enum class HiddenSurfaces { No = 0, BehindFolds = 1, Through = 2 };
+const char* hiddenSurfacesName(HiddenSurfaces h);                 // "no", "behind_folds", "through"
+bool hiddenSurfacesFromName(const std::string& s, HiddenSurfaces& out);  // false: not one of those
 
 // Brush tip alpha: procedural shape or grayscale image.
 struct BrushAlpha {
@@ -48,10 +56,11 @@ struct BrushPreset {
   bool pressureFlow = false;
   bool pressureOpacity = false;
   BrushProjection projection = BrushProjection::Screen;
-  bool backfaceCulling = true;
-  bool occlusion = true;        // false = paint through to hidden surfaces
-  float angleFalloff = 0.f;     // 0 off; else cos of grazing limit (0.1 .. 0.6)
-  float lazyRadius = 0.f;       // lazy-mouse radius in pixels
+  HiddenSurfaces hidden = HiddenSurfaces::No;
+  float foldDepth = 2.f;        // Behind folds: how far behind the front surface, in brush widths
+  float angleFalloff = 0.f;     // Edge fade: 0 off; else cos of grazing limit (0.1 .. 0.6)
+  float lazyRadius = 0.f;       // Smoothing: the stroke trails the cursor by this many pixels (1.2.25: Material rotation's
+                                // rope too)
 
   json toJson() const;
   void fromJson(const json& j);

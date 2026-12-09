@@ -77,8 +77,11 @@ void App::faceSetsPanel() {
     if (ImGui::Checkbox(L_("Show by Color"), &view)) toggleViewMode(ViewMode::FaceSets);
     ImGui::SetItemTooltip("%s", T_("The Face Sets view: each set in its color on the model"));
     ImGui::SameLine();
-    ImGui::Checkbox(L_("Lock Face Sets"), &engine.painter.lockFaceSet);
-    ImGui::SetItemTooltip("%s", T_("A stroke only paints the face set it starts on"));
+    bool inside = engine.painter.limit == StrokeLimit::FaceSet;
+    if (ImGui::Checkbox(L_("Keep Strokes Inside a Face Set"), &inside))
+      engine.painter.limit = inside ? StrokeLimit::FaceSet : StrokeLimit::None;
+    ImGui::SetItemTooltip("%s", T_("A stroke only paints the face set it starts on. The same as the Brush panel's\n"
+                                   "Keep the stroke inside: Face set."));
     ImGui::SameLine();
     ImGui::BeginDisabled(!anyHidden);
     if (ImGui::SmallButton(L_("Show All"))) runCommand("use_face_set", {{"action", "show_all"}});

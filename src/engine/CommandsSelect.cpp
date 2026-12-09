@@ -350,7 +350,7 @@ void Engine::registerSelectCommands() {
            }
            if (act == "fill") {
              if (faces.empty()) throw CommandError("the face set has no faces");
-             if (!e.painter.fillFaces(d, e.materials, faces)) throw CommandError("nothing to fill: select a layer and enable a channel");
+             if (!e.fillFaces(faces)) throw CommandError("nothing to fill: select a layer and enable a channel");
              return json{{"faces", faces.size()}};
            }
            if (act == "mask") {

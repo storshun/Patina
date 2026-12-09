@@ -67,6 +67,31 @@ static PaintTool brushToolOf(ViewportTool t) {
 // rim, a hard one a solid core. One outline pixel in the tool's color with a dark ring outside keeps it readable on
 // light and dark models. (1.2.14) The dither is the stroke's opacity too, so a faint brush shows faint dots; the F /
 // Shift+F / Ctrl+F dials draw it as well.
+// (1.2.25) Smoothing (brush.lazyRadius): the paint trails the pointer on a rope that long, in screen pixels. During
+// a stroke the brush tip is drawn where the paint lands (tipAt), with the rope to the pointer; between strokes a dashed
+// ring round the pointer shows how far it can move before the paint follows, so the lag never comes as a surprise.
+void App::drawSmoothing(ImDrawList* dl, ImVec2 tipAt, ImVec2 mouse, ImU32 color) {
+  const Painter& P = engine.painter;
+  const float lazy = P.brush.lazyRadius;
+  if (!(lazy > 0.f)) return;
+  const ImU32 rope = (color & 0x00FFFFFFu) | 0xB0000000u, shade = IM_COL32(0, 0, 0, 120);
+  if (P.active()) {
+    dl->AddLine(tipAt, mouse, shade, 3.f);
+    dl->AddLine(tipAt, mouse, rope, 1.5f);
+    dl->AddCircleFilled(mouse, 3.f, shade);
+    dl->AddCircleFilled(mouse, 2.f, rope);
+    return;
+  }
+  const int n = std::clamp(int(lazy * 0.5f) * 2, 16, 64);
+  for (int i = 0; i < n; i += 2) {  // (dashes: every other step)
+    const float a0 = 6.2831853f * i / n, a1 = 6.2831853f * (i + 1) / n;
+    const ImVec2 p0(mouse.x + std::cos(a0) * lazy, mouse.y + std::sin(a0) * lazy);
+    const ImVec2 p1(mouse.x + std::cos(a1) * lazy, mouse.y + std::sin(a1) * lazy);
+    dl->AddLine(p0, p1, shade, 3.f);
+    dl->AddLine(p0, p1, rope, 1.5f);
+  }
+}
+
 void App::drawTipCursor(ImDrawList* dl, ImVec2 center, float radius, ImU32 color, float opacity) {
   const BrushPreset& b = engine.painter.brush;
   radius = std::max(radius, 1.f);
@@ -184,6 +209,93 @@ void App::applyFaceSelectionClick(uint32_t face, bool add, bool remove) {
   d.updateSelectionFlags();
 }
 
+// (1.2.25) The Fill tool. A click fills, as before; a drag from the click first turns the paint material so its
+// pattern runs along the drag on the surface, with the faces showing the material as the fill will lay it down
+// (Ctrl: steps of 15 degrees). Letting go fills; Esc or a right-click stops it and puts the Rotation back. The
+// Rotation stays at the dragged angle after the fill, so the panel shows the number it filled with.
+void App::fillDragUI(ImVec2 origin, vec2 local, bool lmbClicked, bool ctrl) {
+  Painter& P = engine.painter;
+  Document& d = engine.doc;
+  auto endPreview = [&] {
+    if (fillDrag.previewing) {
+      d.fillPreview.clear();
+      d.updateSelectionFlags();
+      engine.matPreview.fill = false;
+    }
+    fillDrag.previewing = false;
+  };
+  auto fill = [&](const std::vector<uint32_t>& faces) {
+    PaintTool keep = P.tool;
+    P.tool = PaintTool::Paint;
+    bool ok = engine.fillFaces(faces);
+    P.tool = keep;
+    return ok;
+  };
+  if (lmbClicked) {
+    endPreview();
+    fillDrag.on = false;
+    RayHit h = engine.pick(local);
+    if (h.hit) {
+      fillDrag.on = true;
+      fillDrag.hit = h;
+      fillDrag.from = local;
+      fillDrag.faces = P.facesForFill(d, h.face, P.fillMode);
+      fillDrag.keepRotation = P.material.rotationDeg;
+    } else if (P.fillMode == FillMode::Mesh || P.fillMode == FillMode::Selection) {
+      fill(P.facesForFill(d, 0, P.fillMode));  // (these need no face under the pointer)
+    }
+  }
+  if (!fillDrag.on) return;
+  if (ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+    P.material.rotationDeg = fillDrag.keepRotation;
+    endPreview();
+    fillDrag.on = false;
+    setStatus(T_("Fill canceled"));
+    return;
+  }
+  float deg = engine.fillDragRotation(fillDrag.hit, fillDrag.from, local, P.material);
+  const bool aimed = !std::isnan(deg);
+  if (aimed && ctrl) deg = std::remainder(std::round(deg / 15.f) * 15.f, 360.f);
+  if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+    if (!aimed) return;  // (still a click: no direction yet)
+    P.material.rotationDeg = deg;
+    if (!fillDrag.previewing) {
+      d.fillPreview = fillDrag.faces;
+      d.updateSelectionFlags();
+      engine.matPreview.fill = true;
+      fillDrag.previewing = true;
+    }
+    // the drag as an arrow from the press, and its angle beside the pointer
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 a(origin.x + fillDrag.from.x, origin.y + fillDrag.from.y), b(origin.x + local.x, origin.y + local.y);
+    const ImU32 ink = IM_COL32(255, 255, 255, 235), shade = IM_COL32(0, 0, 0, 150);
+    const float w = std::max(1.5f, 2.f * uiScale);
+    const vec2 dir = glm::normalize(local - fillDrag.from), side(-dir.y, dir.x);
+    const float head = 11.f * uiScale;
+    const ImVec2 h1(b.x - dir.x * head + side.x * head * 0.5f, b.y - dir.y * head + side.y * head * 0.5f);
+    const ImVec2 h2(b.x - dir.x * head - side.x * head * 0.5f, b.y - dir.y * head - side.y * head * 0.5f);
+    for (int pass = 0; pass < 2; ++pass) {
+      const ImU32 c = pass ? ink : shade;
+      const float lw = pass ? w : w + 2.f * uiScale;
+      dl->AddLine(a, b, c, lw);
+      dl->AddLine(b, h1, c, lw);
+      dl->AddLine(b, h2, c, lw);
+    }
+    dl->AddCircleFilled(a, 3.5f * uiScale, ink);
+    const std::string label = F_("Rotation %.0f°", deg);
+    const ImVec2 at(b.x + 14.f * uiScale, b.y + 10.f * uiScale);
+    dl->AddText(ImVec2(at.x + 1.f, at.y + 1.f), shade, label.c_str());
+    dl->AddText(at, ink, label.c_str());
+    return;
+  }
+  // let go: fill (a drag set the Rotation above; a click keeps it)
+  endPreview();
+  fillDrag.on = false;
+  if (fill(fillDrag.faces))
+    setStatus(aimed ? F_("Filled %zu faces, the material at %.0f°", fillDrag.faces.size(), P.material.rotationDeg)
+                    : F_("Filled %zu faces", fillDrag.faces.size()));
+}
+
 void App::drawViewport(bool fullscreen) {
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
   if (fullscreen) {
@@ -253,7 +365,8 @@ void App::drawViewport(bool fullscreen) {
                                               ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))) &&
       !viewOnly && (faceTool || edgeTool || tool == ViewportTool::Patch)) {
     hoverHit = engine.pick(local);
-    if (hoverHit.hit && faceTool) engine.viewOptions.hoverFace = hoverHit.face;
+    // (1.2.25: not while a fill is dragged, the material on its faces would be tinted)
+    if (hoverHit.hit && faceTool && !fillDrag.on) engine.viewOptions.hoverFace = hoverHit.face;
   }
   Layer* sel = engine.doc.selectedLayer();
   engine.checkViewSnap();  // (0.38) turned away from a side view: perspective again
@@ -266,6 +379,8 @@ void App::drawViewport(bool fullscreen) {
   else if (!retopoPreviewOn()) vo.retopoView = 0, vo.retopoShowQuads = false;
   engine.retopoViewOptions(vo);
   engine.collisionViewOptions(vo);
+  engine.materialPreviewOptions(vo);  // (1.2.22) the paint material in the brush circle, or on the whole model
+  engine.matPreview.hold = false;     // (the panel sets it again while Scale or Rotation is dragged)
   // (0.22.2) while a line is drawn the model doesn't change: the last picture is shown again unless the view
   // or what it shows did (the line itself is drawn over it each frame)
   uint64_t viewKey = 1469598103934665603ull;
@@ -280,6 +395,12 @@ void App::drawViewport(bool fullscreen) {
       }
     mixIn(uint64_t(pw) << 32 | uint32_t(ph)), mixIn(vo.retopoKey), mixIn(vo.retopoLinesKey), mixIn(vo.retopoQuadsKey);
     mixIn(vo.retopoLoopsKey), mixIn(uint64_t(vo.mode)), mixIn(uint64_t(vo.retopoView)), mixIn(vo.retopoShowQuads | vo.retopoQuadsOnly << 1 | vo.retopoShowMarks << 2);
+    mixIn(uint64_t(vo.matPreview));
+    for (int k = 0; k < 4; ++k) {
+      uint32_t b;
+      std::memcpy(&b, &vo.matPreviewBrush[k], 4);
+      mixIn(b);
+    }
     mixIn(vo.hoverFace), mixIn(uint64_t(vo.retopoLinesBehind)), mixIn(uint64_t(engine.doc.undo.count()) << 32 | engine.doc.undo.position());
   }
   if (!(engine.drawingStroke && viewKey == lastViewKey && viewportRT.color.id())) {
@@ -668,17 +789,24 @@ void App::drawViewport(bool fullscreen) {
       if (penEraserStroke) P.tool = toolFor(), penEraserStroke = false;
     }
   }
-  if ((lmbClicked || altFillClick) && tool == ViewportTool::Fill) {
+  if (tool == ViewportTool::Fill && !viewOnly) fillDragUI(origin, local, lmbClicked, ctrl);
+  else if (fillDrag.on) {  // (another tool mid-drag: no fill, the Rotation back)
+    P.material.rotationDeg = fillDrag.keepRotation;
+    fillDrag.on = fillDrag.previewing = false;
+    engine.doc.fillPreview.clear();
+    engine.doc.updateSelectionFlags();
+    engine.matPreview.fill = false;
+  }
+  if (altFillClick && tool == ViewportTool::Fill) {  // (Alt+click: erase the faces)
     RayHit h = engine.pick(local);
     PaintTool keep = P.tool;
-    P.tool = altFillClick ? PaintTool::Erase : PaintTool::Paint;
+    P.tool = PaintTool::Erase;
     if (h.hit) {
       auto faces = P.facesForFill(engine.doc, h.face, P.fillMode);
-      if (P.fillFaces(engine.doc, engine.materials, faces))
-        setStatus(altFillClick ? F_("Erased %zu faces", faces.size()) : F_("Filled %zu faces", faces.size()));
+      if (engine.fillFaces(faces)) setStatus(F_("Erased %zu faces", faces.size()));
     } else if (P.fillMode == FillMode::Mesh || P.fillMode == FillMode::Selection) {
       auto faces = P.facesForFill(engine.doc, 0, P.fillMode);
-      P.fillFaces(engine.doc, engine.materials, faces);
+      engine.fillFaces(faces);
     }
     P.tool = keep;
   }
@@ -749,6 +877,7 @@ void App::drawViewport(bool fullscreen) {
       seamGraph.apply(flags, wedges, !clear);
       engine.doc.applySeams(flags, label);
       engine.viewOptions.seams = true;
+      if (uvLiveUnwrap) triggerLiveUnwrap();
     };
     if (lmbClicked && hoverHit.hit) {
       if (shift && seamLastEnd != kNo && hv != kNo) {
@@ -782,6 +911,7 @@ void App::drawViewport(bool fullscreen) {
           else flags[e] ^= EdgeSeam;
           engine.doc.applySeams(flags, "Edit seam");
           engine.viewOptions.seams = true;
+          if (uvLiveUnwrap) triggerLiveUnwrap();
           // the click's end of the edge nearest the cursor is where a Shift+click continues
           seamLastEnd = seamStroke.last;
         }
@@ -826,22 +956,42 @@ void App::drawViewport(bool fullscreen) {
 
   // ---- overlays: brush cursor, hints
   ImDrawList* dl = ImGui::GetWindowDrawList();
+  engine.matPreview.brushOn = false;
   if (inside && hovered && brushTool && !alt && !radialEdit) {
     float r = std::max(1.f, P.brush.size * 0.5f * (P.brush.pressureSize ? (P.active() ? pressure : 1.f) : 1.f));
+    // (1.2.22) the paint material shows in the circle (from the next frame on) as the stroke would lay it down: only
+    // for the Paint tool between strokes, painting a layer's material (not its mask), and with the material's own
+    // mapping (a pattern that follows the stroke has no place until there is a stroke)
+    {
+      const Layer* l = engine.doc.selectedLayer();
+      if (tool == ViewportTool::Paint && !P.active() && !P.materialFollow && !engine.doc.editMask &&
+          !(l && l->masksOnly())) {
+        engine.matPreview.brushOn = true;
+        engine.matPreview.brush = vec4(local.x * fbs, (avail.y - local.y) * fbs, r * fbs, P.brush.hardness);
+        RayHit h = engine.pick(local);
+        if (h.hit) engine.matPreview.face = int(h.face);
+      }
+    }
     ImU32 col = tool == ViewportTool::Erase ? IM_COL32(120, 200, 255, 220)
               : tool == ViewportTool::Blur  ? IM_COL32(190, 140, 255, 220)
               : tool == ViewportTool::Clone ? IM_COL32(120, 255, 160, 220)
               : tool == ViewportTool::Smudge ? IM_COL32(255, 200, 120, 220)
                                             : IM_COL32(255, 255, 255, 220);
+    // (1.2.25) Smoothing: the paint trails the pointer on a rope of brush.lazyRadius pixels. During a stroke the tip
+    // is drawn where the paint lands, with the rope to the pointer; between strokes a dashed ring round the pointer
+    // shows how far it can move before the paint follows, so the lag never comes as a surprise
+    ImVec2 tipAt = mouse;
+    if (P.active() && !P.strokeInUV()) tipAt = ImVec2(origin.x + P.paintPos().x, origin.y + P.paintPos().y);
+    drawSmoothing(dl, tipAt, mouse, col);
     if (engine.features.on("tip_cursor")) {
       // (1.2.13) the tip's outline and its falloff, dithered; (1.2.14) the dither's density is the opacity, the pen's
       // pressure in it while a stroke is painted (as the size above)
       float op = P.brush.opacity * (P.brush.pressureOpacity && P.active() ? pressure : 1.f);
-      drawTipCursor(dl, mouse, r, col, op);
+      drawTipCursor(dl, tipAt, r, col, op);
     } else if (std::abs(P.brush.roundness - 1.f) > 0.01f || P.brush.alpha.shape == "square") {
       // show the dab footprint orientation
       float a = glm::radians(P.brush.angleDeg);
-      ImVec2 c = mouse;
+      ImVec2 c = tipAt;
       ImVec2 pts[4];
       vec2 ax(std::cos(a), -std::sin(a)), ay(std::sin(a), std::cos(a));
       float rx = r, ry = r * P.brush.roundness;
@@ -852,10 +1002,10 @@ void App::drawViewport(bool fullscreen) {
       }
       dl->AddPolyline(pts, 4, col, ImDrawFlags_Closed, 1.5f);
     } else {
-      dl->AddCircle(mouse, r, IM_COL32(0, 0, 0, 160), 64, 3.f);
-      dl->AddCircle(mouse, r, col, 64, 1.5f);
+      dl->AddCircle(tipAt, r, IM_COL32(0, 0, 0, 160), 64, 3.f);
+      dl->AddCircle(tipAt, r, col, 64, 1.5f);
       float inner = r * std::clamp(P.brush.hardness, 0.f, 1.f);
-      if (inner > 2) dl->AddCircle(mouse, inner, IM_COL32(255, 255, 255, 70), 48, 1.f);
+      if (inner > 2) dl->AddCircle(tipAt, inner, IM_COL32(255, 255, 255, 70), 48, 1.f);
     }
     if (P.hasLastPoint() && shift && !P.active()) {
       ImVec2 a(origin.x + P.lastPoint().pos.x, origin.y + P.lastPoint().pos.y);
@@ -897,22 +1047,35 @@ void App::drawViewport(bool fullscreen) {
   }
   axisGizmoDraw(origin, avail);
   viewPieDraw();
-  // corner info
+  // corner info (clean translucent studio HUD pill)
   {
+    const ui::Theme& th = ui::theme();
     char buf[256];
     Layer* l = engine.doc.selectedLayer();
     const bool mask = engine.doc.editMask || (l && l->masksOnly());
     if (l && l->isBaked())  // (0.41) its fixes, and the value the brush paints
-      snprintf(buf, sizeof buf, "%s %s", l->name.c_str(), F_("[fixes: paint %.2f]", P.maskValue).c_str());
+      snprintf(buf, sizeof buf, "%s  ·  %s", l->name.c_str(), F_("[fixes: paint %.2f]", P.maskValue).c_str());
     else
-      snprintf(buf, sizeof buf, mask ? "%s %s  |  %s" : "%s%s  |  %s", l ? l->name.c_str() : T_("(no layer)"), mask ? T_("[mask]") : "",
+      snprintf(buf, sizeof buf, mask ? "%s %s  ·  %s" : "%s%s  ·  %s", l ? l->name.c_str() : T_("(no layer)"), mask ? T_("[mask]") : "",
                P.material.id.empty() ? T_("flat color")
                : engine.materials.find(P.material.id) ? engine.materials.find(P.material.id)->def.name.c_str()
                                                       : P.material.id.c_str());
-    ImVec2 p(origin.x + 10, origin.y + avail.y - ImGui::GetTextLineHeight() - 8);
+    ImVec2 bts = ImGui::CalcTextSize(buf);
+    const float dotSpace = 11.f * uiScale;
+    ImVec2 p(origin.x + 12.f * uiScale + dotSpace, origin.y + avail.y - bts.y - 10.f * uiScale);
     if (!viewOnly) {
-      dl->AddText(ImVec2(p.x + 1, p.y + 1), IM_COL32(0, 0, 0, 200), buf);
-      dl->AddText(p, IM_COL32(230, 230, 230, 230), buf);
+      ImVec2 pill0(p.x - dotSpace - 7.f * uiScale, p.y - 3.5f * uiScale);
+      ImVec2 pill1(p.x + bts.x + 8.f * uiScale, p.y + bts.y + 3.5f * uiScale);
+      dl->AddRectFilled(pill0, pill1, ui::themeColor(th.plate, 0.84f), 5.f * uiScale);
+      dl->AddRect(pill0, pill1, ui::themeColor(th.border, 0.72f), 5.f * uiScale);
+      ImVec2 dotC(pill0.x + 9.f * uiScale, (pill0.y + pill1.y) * 0.5f);
+      if (mask) {
+        dl->AddCircleFilled(dotC, 3.6f * uiScale, IM_COL32(235, 238, 245, 235), 14);
+        dl->AddCircle(dotC, 3.6f * uiScale, ui::themeColor(th.accent), 14, 1.2f);
+      } else {
+        dl->AddCircleFilled(dotC, 3.6f * uiScale, ui::themeColor(th.accent), 14);
+      }
+      dl->AddText(p, ui::themeColor(th.text, 0.94f), buf);
     }
     // (0.46) a brush that would paint nothing says why, above that line (a hidden layer, no channels...)
     if (brushTool && engine.doc.hasMesh()) {
@@ -932,10 +1095,15 @@ void App::drawViewport(bool fullscreen) {
       else if (l->opacity <= 0.001f) why = T_("The selected layer's opacity is 0: strokes don't show");
       else if (!mask && !(P.channelMask & l->channelMask)) why = T_("No channel is on: switch some on in Paint channels (Properties)");
       if (!why.empty()) {
-        ImVec2 q(p.x, p.y - ImGui::GetTextLineHeight() - 6);
+        ImVec2 q(origin.x + 12.f * uiScale, p.y - ImGui::GetTextLineHeight() - 10.f * uiScale);
         ImVec2 ts = ImGui::CalcTextSize(why.c_str());
-        dl->AddRectFilled(ImVec2(q.x - 4, q.y - 2), ImVec2(q.x + ts.x + 4, q.y + ts.y + 2), IM_COL32(120, 60, 10, 220), 3.f);
-        dl->AddText(q, IM_COL32(255, 220, 170, 255), why.c_str());
+        dl->AddRectFilled(ImVec2(q.x - 7.f * uiScale, q.y - 3.f * uiScale),
+                          ImVec2(q.x + ts.x + 7.f * uiScale, q.y + ts.y + 3.f * uiScale), IM_COL32(118, 56, 12, 232),
+                          4.5f * uiScale);
+        dl->AddRect(ImVec2(q.x - 7.f * uiScale, q.y - 3.f * uiScale),
+                    ImVec2(q.x + ts.x + 7.f * uiScale, q.y + ts.y + 3.f * uiScale), IM_COL32(235, 148, 58, 185),
+                    4.5f * uiScale);
+        dl->AddText(q, IM_COL32(255, 226, 182, 255), why.c_str());
         engine.uiRects["viewport.blocked"] = {q.x, q.y, ts.x, ts.y};
       } else {
         engine.uiRects.erase("viewport.blocked");

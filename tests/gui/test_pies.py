@@ -137,10 +137,10 @@ def main():
         time.sleep(0.3)
         s.x.click(*center(s, "menu.favorite"))
         check("view.wireframe" not in favs(), "right-click the Wireframe button > Remove from Quick Favorites")
-        s.x.click(*center(s, "btn.lock_island"), b=3)
+        s.x.click(*center(s, "btn.seams_show"), b=3)
         time.sleep(0.3)
         s.x.click(*center(s, "menu.favorite"))
-        check(favs()[6] == "brush.lock_island", "a toolbar button > Add to Quick Favorites fills the empty place (%s)" % favs())
+        check(favs()[6] == "view.seams", "a toolbar button > Add to Quick Favorites fills the empty place (%s)" % favs())
         # right-click a Quick Favorite: Remove
         s.x.move(*vp(0.5, 0.55))
         time.sleep(0.3)

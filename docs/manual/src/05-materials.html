@@ -102,20 +102,64 @@ In the tile view, the <b>Size</b> slider sets how big the pictures are, and so d
 them. The tiles always fit the panel's width. Long names are cut with "...", and the tooltip shows them whole. The
 <i>Smart materials</i> tab uses the same view, and Patina remembers it.</p>
 <figure><img src="img/material_context.png" alt="Material context menu" style="max-width:340px"></figure>
+<p>Click a material to paint with it. Hover a material for two more buttons: <b>+Fill</b> adds it as a fill layer that
+covers the whole model, and <b>+Mask</b> adds it as a fill layer with a black mask, so it shows only where you then
+paint on the model. You can also drag a material onto the layer stack.</p>
+
+<h2 id="this-model">The model's swatches: This model</h2>
+<p>It is easy to paint with a material at a particular Scale and Rotation and later not be able to get the same look
+back. So Patina keeps every material setup you paint or fill with on the model (1.2.25): the material, its Pattern,
+Scale and Rotation, and whether it follows the stroke, or the flat color. They are in the material library's
+<b>This model</b> tab (in the Blender layout, <i>This model</i> at the top of the categories), newest first.</p>
+<figure><img src="img/this_model_tab.png" alt="The This model tab: each material setup with its Pattern, Scale and Rotation"></figure>
+<ul>
+  <li>Click a swatch to paint with it exactly as it was. Rest the pointer on it to see its settings.</li>
+  <li>Using the same setup again does not add a second swatch: the one there moves to the front.</li>
+  <li>Right-click a swatch to paint with it, add it as a fill layer, or forget it.</li>
+  <li>The swatches are saved with the project. A new model starts with none.</li>
+</ul>
+<p>Strokes on a mask and fills of a baked map are not kept, because they do not paint a material. Scripts and assistants
+list the swatches with <code>model_swatches</code>.</p>
 
 <h2>Material settings</h2>
 <p>When you paint, the material is projected onto the model. <i>Properties › Paint material</i> (and the same block in a
 fill layer's settings) controls how:</p>
 <table>
   <tr><th>Setting</th><th>Meaning</th></tr>
-  <tr><td>Projection</td><td><b>Tri-planar</b> (the default) projects from three directions in object space, so it is seamless and
-    ignores UVs. <b>UV</b> follows the UVs, which suits labels or anything that must follow the layout. <b>Screen</b> projects the
+  <tr><td>Pattern</td><td><b>Tri-planar</b> (the default) projects from three directions in object space, so it is seamless and
+    ignores UVs. <b>UV</b> follows the UVs, which suits labels or anything that must follow the layout. <b>From the view</b> projects the
     image from the camera, like a decal or a stencil.</td></tr>
-  <tr><td>Scale / Rotation</td><td>The pattern size and its angle.</td></tr>
+  <tr><td>Scale / Rotation</td><td>The pattern size and its angle. A larger Scale makes the pattern smaller (more
+    repeats). Since 1.2.25 a Scale is the same size on the model in all three patterns, and at any texture
+    resolution: Scale 1 is one repeat as wide as the whole UV square at the model's average texel density. Scale has
+    no upper limit: drag up to 100, or <kbd>Ctrl</kbd>+click and type any number. Projects and smart materials from
+    before 1.2.25 are converted when opened, so they look the same. See <a href="#scale-preview">How big the pattern
+    comes out</a> below.</td></tr>
   <tr><td>Tint</td><td>Multiplies the color. One rust can become many.</td></tr>
   <tr><td>Rough scale / offset</td><td>Makes the material glossier or duller.</td></tr>
   <tr><td>Height scale, Normal strength</td><td>How strong the bumps are. Set 0 to paint color without relief.</td></tr>
 </table>
+
+<h2 id="scale-preview">How big the pattern comes out</h2>
+<p>A material's pattern has to fit into the model's texture. One repeat of the pattern gets as many texels as the
+texture spends on that much of the model, and a pattern finer than those texels can hold paints as a blur. Patina
+shows you this before you paint:</p>
+<ul>
+  <li><b>In the brush circle.</b> With the Paint tool over the model, the circle shows the paint material as the
+    stroke would lay it down there: at the Scale and Rotation you set, and as sharp as the texture can hold it. If the
+    circle shows a blur, so will the stroke.</li>
+  <li><b>On the whole model.</b> While you drag <b>Scale</b> or <b>Rotation</b>, the whole model shows the material
+    until you let go. The <b>pin</b> beside them keeps it on the whole model until you click it again.</li>
+  <li><b>In numbers.</b> Under Scale, Patina says how big one repeat is on the model (in cm or m) and how many texels
+    it gets across, measured on the part of the model under the brush. It also says how much of the material's detail
+    those texels keep: green is sharp, yellow is getting soft, red paints mostly as a blur.</li>
+  <li><b>Sharpest Scale</b> sets the finest Scale the texture still keeps sharp there. Any Scale at or below it paints
+    sharp. To go finer, give the model more texels: a larger texture, or more UV space for that part
+    (<a href="uv.html">UV editing</a>).</li>
+</ul>
+<p>A fill layer's settings show the same numbers, measured over the whole UV layout (the layer itself shows on the
+model as you change it). To turn the preview off, use <i>Preferences › Features › See the paint material before
+painting</i>. Scripts and assistants read the same numbers with <code>paint_material_scale</code>.</p>
 
 <h2>Your own materials</h2>
 <h3>Import a scanned material</h3>
@@ -152,7 +196,7 @@ that folder. The same goes for Painter's own files (<code>.spsm</code> smart mat
 <code>.spp</code> projects): export the textures, or rebuild the stack with Patina's
 <a href="organizing.html#smart-materials">smart materials</a>. Patina says so when you drop one of those files.</p>
 <h3>Images and decals</h3>
-<p>Drop a single image onto the viewport and it becomes a color-only material with <i>Screen</i> projection. That makes it a
+<p>Drop a single image onto the viewport and it becomes a color-only material with the <i>From the view</i> pattern. That makes it a
 stencil: aim the view, then paint the logo or photo onto the model. Drop it onto the Brushes panel instead and it becomes
 a brush tip.</p>
 <h3>The material editor</h3>

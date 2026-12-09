@@ -14,6 +14,8 @@
 #include "mcp/ClaudeSetup.h"
 #include "engine/SmartMaterial.h"
 #include "ui/App.h"
+#include "ui/Theme.h"
+#include "ui/Widgets.h"
 
 namespace patina {
 
@@ -27,7 +29,7 @@ static void helpMarker(const char* text) {
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", text);
 }
 
-static bool colorEdit(const char* label, vec3& c) { return ImGui::ColorEdit3(label, &c.x, ImGuiColorEditFlags_NoInputs); }
+static bool colorEdit(const char* label, vec3& c) { return ui::propColorEdit3(label, &c.x); }
 
 // (1.2.3) Tiles that fit the panel: as many columns as the width inside the scrolling child really holds. A tile is its
 // picture with the button's frame padding on both sides, and tiles have the item spacing between them. (The panels
@@ -56,7 +58,7 @@ static std::string fitText(const std::string& s, float w) {
 
 // (1.2.3) A name under a tile: its words on at most `maxLines` lines as wide as the tile, the rest cut with "...". (A
 // word longer than the tile made it wider and pushed the row off the side.)
-static void tileName(const std::string& name, float width, int maxLines = 2) {
+static void tileName(const std::string& name, float width, bool selected = false, int maxLines = 2) {
   std::vector<std::string> lines;
   std::string cur;
   size_t i = 0;
@@ -73,37 +75,30 @@ static void tileName(const std::string& name, float width, int maxLines = 2) {
       lines.push_back(cur), cur = word;
   }
   if (!cur.empty()) lines.push_back(cur);
-  for (auto& l : lines) ImGui::TextUnformatted(fitText(l, width).c_str());
+  const ui::Theme& th = ui::theme();
+  ImGui::PushStyleColor(ImGuiCol_Text, selected ? th.accentLight : ImVec4(th.text.x, th.text.y, th.text.z, 0.86f));
+  const float baseX = ImGui::GetCursorPosX();
+  for (auto& l : lines) {
+    std::string fit = fitText(l, width);
+    float tw = ImGui::CalcTextSize(fit.c_str()).x;
+    if (tw < width) ImGui::SetCursorPosX(baseX + std::floor((width - tw) * 0.5f));
+    ImGui::TextUnformatted(fit.c_str());
+  }
+  ImGui::PopStyleColor();
 }
 
 // ------------------------------------------------------------------ menus
 
 // a menu of the menu bar; where it is goes in uiRects as menu.<key> (tests and the manual's screenshots)
-static bool gMenuStepLines = true;  // (1.2.7) not in the Blender layout (drawMenuBar)
-
 bool menuHeader(Engine& engine, const char* key, const char* label) {
-  ImGuiWindow* bar = ImGui::GetCurrentWindow();
   bool open = ImGui::BeginMenu(label);
   ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
   engine.uiRects[std::string("menu.") + key] = {a.x, a.y, b.x - a.x, b.y - a.y};
-  // (0.47) a line under the menus of the work, in the color of their step
-  std::string k = key;
-  App::GuidedStep s = k == "mesh" || k == "retopology" ? App::GuidedStep::Model
-                    : k == "uv"                        ? App::GuidedStep::UVs
-                    : k == "bake"                      ? App::GuidedStep::Bake
-                    : k == "blender"                   ? App::GuidedStep::Export
-                                                       : App::GuidedStep::Count;
-  if (s != App::GuidedStep::Count && engine.features.on("guided_layout") && gMenuStepLines) {
-    float t = std::max(1.f, std::round(2.f * ImGui::GetFontSize() / 15.f)), pad = ImGui::GetStyle().FramePadding.x;
-    bar->DrawList->AddRectFilled(ImVec2(a.x + pad, b.y - t - 1.f), ImVec2(b.x - pad, b.y - 1.f),
-                                 App::mixColor(App::stepColor(s), App::stepColor(s), 0.f, 0.85f), t * 0.5f);
-  }
   return open;
 }
 
 void App::drawMenuBar() {
   if (!ImGui::BeginMainMenuBar()) return;
-  gMenuStepLines = !blenderOn();
   Document& d = engine.doc;
   if (menuHeader(engine, "file", L_("File"))) {
     if (ImGui::BeginMenu(L_("New"))) {
@@ -276,6 +271,11 @@ void App::drawMenuBar() {
   // (0.47) the menus of the work in the order of the Guided layout's steps: Mesh and Retopology (Model), UV, Bake,
   // Blender (Export)
   if (menuHeader(engine, "uv", L_("UV"))) {
+    // (1.2.24) the Guided and Blender layouts: the UV editor beside the 3D view on the Paint step too
+    if (guidedOn() || blenderOn()) {
+      ImGui::MenuItem(L_("Keep the UV Editor While Painting"), nullptr, &uvBesideView);
+      ImGui::Separator();
+    }
     // (1.2.7) the same menu as the UV editor's More button and right-click menu (UVEditor.cpp)
     uvOpsMenu(UVMenuFrom::Bar);
     ImGui::EndMenu();
@@ -354,7 +354,11 @@ void App::drawMenuBar() {
 void App::menuBarBlenderButtons() {
   const bool linked = engine.doc.bridge.active;
   const float s = uiScale;
-  ImGui::SameLine(0, 10.f * s);
+  const ui::Theme& th = ui::theme();
+  ImGui::SameLine(0, 8.f * s);
+  ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, std::round(4.f * s));
+  ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(std::round(7.f * s), std::round(2.f * s)));
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(std::round(3.f * s), 0.f));
   ImGui::BeginDisabled(!linked);
   auto rect = [&](const char* key) {
     ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
@@ -371,21 +375,23 @@ void App::menuBarBlenderButtons() {
     ImGui::SetTooltip("%s", linked ? F_("Send the textures to Blender (%s)", keyLabel("blender.send")).c_str() : unlinked);
   const bool autoOn = engine.autoPushToBlender;
   if (autoOn) {
-    ImGui::PushStyleColor(ImGuiCol_Button, ui::theme().accentDeep);
-    ImGui::PushStyleColor(ImGuiCol_Text, ui::theme().onAccent);
+    ImGui::PushStyleColor(ImGuiCol_Button, th.accentDeep);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, th.accent);
+    ImGui::PushStyleColor(ImGuiCol_Text, th.onAccent);
   }
   if (ImGui::Button(L_("Auto-Send"))) {
     engine.autoPushToBlender = !engine.autoPushToBlender;
     setStatus(engine.autoPushToBlender ? T_("The textures go to Blender after every change")
                                        : T_("The textures go to Blender only when you send them"));
   }
-  if (autoOn) ImGui::PopStyleColor(2);
+  if (autoOn) ImGui::PopStyleColor(3);
   rect("menubar.blender_auto");
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     ImGui::SetTooltip("%s", !linked ? unlinked
                             : autoOn ? T_("On: the textures go to Blender after every change. Click to turn it off.")
                                      : T_("Off: click to send the textures to Blender after every change."));
   ImGui::EndDisabled();
+  ImGui::PopStyleVar(3);
 }
 
 void App::handleShortcuts() {
@@ -505,10 +511,7 @@ void App::handleShortcuts() {
     if (!P.material.id.empty()) P.material.id.clear(), engine.selectedMaterialId.clear();
     setStatus(T_("Swapped primary and secondary color"));
   }
-  if (keyPressed("brush.lock_topology")) {
-    engine.painter.lockTopology = !engine.painter.lockTopology;
-    setStatus(engine.painter.lockTopology ? T_("Topology lock on: strokes stay on the part they start on") : T_("Topology lock off"));
-  }
+  if (keyPressed("brush.lock_topology")) toggleStrokeLimit(StrokeLimit::Connected);
   if (engine.features.on("macro_recorder")) {
     if (keyPressed("macro.record")) {
       if (engine.macro.recording) engine.macro.recording = false;
@@ -520,10 +523,7 @@ void App::handleShortcuts() {
   } else {
     engine.macro.recording = false;
   }
-  if (keyPressed("brush.lock_set") && engine.features.on("texture_set_tools")) {
-    engine.painter.lockSet = !engine.painter.lockSet;
-    setStatus(engine.painter.lockSet ? T_("Set lock on: strokes stay inside the texture set (material slot) they start on") : T_("Set lock off"));
-  }
+  if (keyPressed("brush.lock_set") && engine.features.on("texture_set_tools")) toggleStrokeLimit(StrokeLimit::TextureSet);
   if (keyPressed("view.isolate_set") && engine.features.on("texture_set_tools")) {
     engine.viewOptions.isolateSet = !engine.viewOptions.isolateSet;
     setStatus(engine.viewOptions.isolateSet ? T_("Showing only the current texture set") : T_("Showing every texture set"));
@@ -532,10 +532,7 @@ void App::handleShortcuts() {
     engine.viewOptions.retopoPreview = !engine.viewOptions.retopoPreview;
     setStatus(engine.viewOptions.retopoPreview ? T_("Retopology preview on") : T_("Retopology preview off"));
   }
-  if (keyPressed("brush.lock_island")) {
-    engine.painter.lockIsland = !engine.painter.lockIsland;
-    setStatus(engine.painter.lockIsland ? T_("Island lock on: strokes stay inside the UV island they start on") : T_("Island lock off"));
-  }
+  if (keyPressed("brush.lock_island")) toggleStrokeLimit(StrokeLimit::Island);
   if (keyPressed("sym.x")) {
     engine.painter.symmetry[0] = !engine.painter.symmetry[0];
     setStatus(engine.painter.symmetry[0] ? T_("X mirror on") : T_("X mirror off"));
@@ -545,212 +542,113 @@ void App::handleShortcuts() {
       if (ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_1 + k)) && k < (int)ViewMode::Count) engine.viewOptions.mode = (ViewMode)k;
 }
 
-// ------------------------------------------------------------------ properties (brush + material)
-
-void App::drawProperties() {
-  beginPanel(L_("Properties"));
-  Painter& P = engine.painter;
-  BrushPreset& b = P.brush;
-  bool brushOpen = ImGui::CollapsingHeader(L_("Brush"), ImGuiTreeNodeFlags_DefaultOpen);
-  {
-    ImVec2 ra = ImGui::GetItemRectMin(), rb = ImGui::GetItemRectMax();
-    engine.uiRects["props.brush_header"] = {ra.x, ra.y, rb.x - ra.x, rb.y - ra.y};  // (the manual's screenshots)
-  }
-  if (brushOpen) {
-    if (engine.features.on("tool_brushes")) {  // (1.2.13) whose brush this is
-      static const char* kSlotTools[] = {N_("Paint"), N_("Erase"), N_("Blur"), N_("Clone"), N_("Smudge")};
-      ImGui::TextColored(ui::theme().accentLight, "%s",
-                         F_("The %s tool's brush", T_(kSlotTools[std::clamp(engine.brushSlot, 0, 4)])).c_str());
-      ImGui::SetItemTooltip("%s", T_("Each brush tool keeps its own brush (Preferences > Features > A brush for each tool)"));
-    }
-    ImGui::Text(T_("Preset: %s"), engine.selectedBrushId.c_str());
-    GLuint prev = engine.brushes.previewTexture(b);
-    ImGui::Image(texId(prev), ImVec2(56, 56) * uiScale);
-    if (!prev && !b.alpha.image.empty()) ui::loadingSpinner(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-    ImGui::SameLine();
-    ImGui::BeginGroup();
-    auto shapes = engine.brushes.shapes();
-    int si = (int)(std::find(shapes.begin(), shapes.end(), b.alpha.shape) - shapes.begin());
-    ImGui::SetNextItemWidth(130 * uiScale);
-    if (ImGui::BeginCombo(L_("Tip"), b.alpha.image.empty() ? b.alpha.shape.c_str() : T_("image"))) {
-      for (int i = 0; i < (int)shapes.size(); ++i)
-        if (ImGui::Selectable(shapes[i].c_str(), i == si)) b.alpha.shape = shapes[i], b.alpha.image.clear();
-      ImGui::EndCombo();
-    }
-    ImGui::SetNextItemWidth(130 * uiScale);
-    ImGui::DragFloat(L_("Seed"), &b.alpha.seed, 0.1f, 0.f, 100.f);
-    if (ImGui::SmallButton(L_("Image tip..."))) openFileDialog(DialogPurpose::BrushImage);
-    ImGui::EndGroup();
-    ImGui::SliderFloat(L_("Size"), &b.size, 1.f, 1000.f, T_("%.0f px"), ImGuiSliderFlags_Logarithmic);
-    ImGui::SliderFloat(L_("Hardness"), &b.hardness, 0.f, 1.f);
-    ImGui::SliderFloat(L_("Opacity"), &b.opacity, 0.f, 1.f);
-    ImGui::SliderFloat(L_("Flow"), &b.flow, 0.01f, 1.f);
-    ImGui::SliderFloat(L_("Spacing"), &b.spacing, 0.01f, 3.f, "%.2f", ImGuiSliderFlags_Logarithmic);
-    ImGui::SliderFloat(L_("Angle"), &b.angleDeg, -180.f, 180.f);
-    ImGui::SliderFloat(L_("Roundness"), &b.roundness, 0.05f, 1.f);
-    if (tool == ViewportTool::Blur) ImGui::SliderFloat(L_("Blur radius"), &engine.painter.blurRadius, 1.f, 32.f, T_("%.0f texels"));
-    if (tool == ViewportTool::Blur || tool == ViewportTool::Smudge) {
-      ImGui::Checkbox(L_("Across UV seams"), &engine.painter.seamAware);
-      helpMarker(T_("Blur and smudge carry on over UV seams onto the matching side of the neighboring island"));
-    }
-    if (tool == ViewportTool::Clone) {
-      ImGui::Checkbox(L_("Aligned clone"), &engine.painter.cloneAligned);
-      if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", T_("Aligned: the source keeps its offset across strokes.\nOff: every stroke starts sampling at the source point."));
-      if (engine.painter.hasCloneSource)
-        ImGui::TextDisabled(T_("Source UV %.3f, %.3f (Ctrl+click to move)"), engine.painter.cloneSourceUV.x, engine.painter.cloneSourceUV.y);
-      else
-        ImGui::TextColored(ImVec4(1, 0.7f, 0.3f, 1), "%s", T_("Ctrl+click on the model or UV view to set the source"));
-    }
-    if (ImGui::TreeNode(L_("Dynamics"))) {
-      ImGui::Checkbox(L_("Follow path"), &b.followPath);
-      ImGui::SliderFloat(L_("Angle jitter"), &b.angleJitter, 0.f, 1.f);
-      ImGui::SliderFloat(L_("Size jitter"), &b.sizeJitter, 0.f, 1.f);
-      ImGui::SliderFloat(L_("Flow jitter"), &b.flowJitter, 0.f, 1.f);
-      ImGui::SliderFloat(L_("Scatter"), &b.scatter, 0.f, 3.f);
-      ImGui::SliderFloat(L_("Lazy mouse"), &b.lazyRadius, 0.f, 100.f, T_("%.0f px"));
-      ImGui::Checkbox(L_("Pressure: size"), &b.pressureSize);
-      ImGui::SameLine();
-      ImGui::Checkbox(L_("flow"), &b.pressureFlow);
-      ImGui::SameLine();
-      ImGui::Checkbox(L_("opacity"), &b.pressureOpacity);
-      ImGui::Checkbox(L_("Pen tilt turns the tip"), &b.tiltAngle);
-      if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", T_("The tip points the way the pen leans (pens with tilt: Wacom Pro Pen, most Huion and XP-Pen pens)"));
-      if (ImGui::SmallButton(L_("Pen tablet settings..."))) showPenTest = true;
-      ImGui::TreePop();
-    }
-    if (ImGui::TreeNode(L_("Projection"))) {
-      int pj = (int)b.projection;
-      if (ImGui::Combo(L_("Mode"), &pj, Z_("Screen (view)\0Surface 3D sphere\0UV space\0"))) b.projection = (BrushProjection)pj;
-      ImGui::Checkbox(L_("Backface culling"), &b.backfaceCulling);
-      ImGui::Checkbox(L_("Occlusion (visible surfaces only)"), &b.occlusion);
-      helpMarker(T_("Off = paint through the model onto hidden surfaces behind the cursor"));
-      ImGui::SliderFloat(L_("Angle falloff"), &b.angleFalloff, 0.f, 0.8f);
-      helpMarker(T_("Fades paint on surfaces seen at grazing angles (0 = off)"));
-      ImGui::TreePop();
-    }
-    static std::string newId;
-    ImGui::SetNextItemWidth(140 * uiScale);
-    ImGui::InputTextWithHint("##presetid", T_("preset name"), &newId);
-    ImGui::SameLine();
-    if (ImGui::Button(L_("Save preset")) && !newId.empty()) {
-      BrushPreset p = b;
-      p.id = "user_" + paths::sanitizeFileName(newId);
-      p.name = newId;
-      p.category = "User";
-      std::string err;
-      if (engine.brushes.saveUserPreset(p, &err)) setStatus(F_("Saved brush preset %s", newId.c_str()));
-      else setStatus(err);
-    }
-  }
-  drawStencilSection();
-  if (ImGui::CollapsingHeader(L_("Paint material"), ImGuiTreeNodeFlags_DefaultOpen)) {
-    MaterialRef& m = P.material;
-    auto* e = m.id.empty() ? nullptr : engine.materials.find(m.id);
-    if (e) {
-      GLuint th = engine.materials.thumbnail(*e, engine.env, false);
-      // (1.2.16) the ball turns as the Rotation turns the pattern (drawn again when either changes)
-      if (th && std::abs(m.rotationDeg) > 0.05f && e->def.type != MaterialType::Flat) {
-        char key[160];
-        std::snprintf(key, sizeof key, "%s|%.1f|%d|%u", e->def.id.c_str(), m.rotationDeg, e->gpu.bakedSize,
-                      e->gpu.color.id());
-        if (paintBallKey != key && engine.materials.turnedThumbnail(*e, engine.env, m.rotationDeg, paintBallTurned)) {
-          std::snprintf(key, sizeof key, "%s|%.1f|%d|%u", e->def.id.c_str(), m.rotationDeg, e->gpu.bakedSize,
-                        e->gpu.color.id());  // (the bake it made, if any)
-          paintBallKey = key;
-        }
-        if (paintBallTurned.valid()) th = paintBallTurned.id();
-      }
-      ImGui::Image(texId(th), ImVec2(56, 56) * uiScale);
-      {
-        ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-        engine.uiRects["props.material_ball"] = {a.x, a.y, b.x - a.x, b.y - a.y};  // (for tests)
-      }
-      if (!th) ui::loadingSpinner(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-      ImGui::SameLine();
-      ImGui::BeginGroup();
-      ImGui::Text("%s", e->def.name.c_str());
-      ImGui::TextDisabled("%s", e->def.category.c_str());
-      if (ImGui::SmallButton(L_("Use flat color instead"))) m.id.clear();
-      ImGui::EndGroup();
-    } else {
-      ImGui::TextDisabled("%s", T_("Flat values (pick a library material to paint textures)"));
-    }
-    if (!e || e->def.type == MaterialType::Flat) {
-      colorEdit(L_("Base color"), m.flat.color);
-      ImGui::SliderFloat(L_("Roughness"), &m.flat.roughness, 0.f, 1.f);
-      ImGui::SliderFloat(L_("Metallic"), &m.flat.metallic, 0.f, 1.f);
-      ImGui::SliderFloat(L_("Height"), &m.flat.height, 0.f, 1.f);
-      colorEdit(L_("Emissive"), m.flat.emissive);
-    }
-    int mp = m.mapping;
-    if (ImGui::Combo(L_("Projection##mat"), &mp, Z_("Tri-planar (object)\0UV\0Screen (planar)\0"))) m.mapping = mp;
-    helpMarker(T_("Tri-planar ignores UV layout entirely; Screen projects the material from the camera like a decal"));
-    ImGui::SliderFloat(L_("Scale##mat"), &m.scale, 0.05f, 20.f, "%.2f", ImGuiSliderFlags_Logarithmic);
-    ImGui::SliderFloat(L_("Rotation##mat"), &m.rotationDeg, -180.f, 180.f);
-    {
-      // (1.2.16) the material follows the stroke: laid along its path on screen, turning where it turns
-      ImGui::Checkbox(L_("Follow the stroke##mat"), &P.materialFollow);
-      ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-      engine.uiRects["props.material_follow"] = {a.x, a.y, b.x - a.x, b.y - a.y};  // (for tests)
-      ImGui::SetItemTooltip("%s", T_("The material is laid along the stroke and turns where the stroke turns on screen,\n"
-                                     "like a ribbon. The stroke trails the cursor on a rope (a lazy mouse) so the turns\n"
-                                     "are smooth. Rotation turns it on top. With the Paint tool, in every projection mode\n"
-                                     "(Screen, Surface 3D sphere, UV space) and in the UV editor."));
-      if (P.materialFollow) {
-        ImGui::SliderFloat(L_("Rope##mat"), &P.followLag, 0.f, 200.f, T_("%.0f px"));
-        ImGui::SetItemTooltip("%s", T_("How far the stroke trails the cursor: longer is smoother"));
-      }
-    }
-    if (ImGui::TreeNode(L_("Adjust"))) {
-      colorEdit(L_("Tint"), m.tint);
-      ImGui::SliderFloat(L_("Rough scale"), &m.roughnessScale, 0.f, 2.f);
-      ImGui::SliderFloat(L_("Rough offset"), &m.roughnessOffset, -1.f, 1.f);
-      ImGui::SliderFloat(L_("Metal override"), &m.metallicOverride, -1.f, 1.f, m.metallicOverride < 0 ? T_("off") : "%.2f");
-      ImGui::SliderFloat(L_("Height scale"), &m.heightScale, 0.f, 4.f);
-      ImGui::SliderFloat(L_("Height offset"), &m.heightOffset, -0.5f, 0.5f);
-      ImGui::SliderFloat(L_("Normal strength"), &m.normalStrength, 0.f, 4.f);
-      ImGui::SliderFloat(L_("Emissive strength"), &m.emissiveStrength, 0.f, 4.f);
-      ImGui::SliderFloat(L_("Tri-planar blend"), &m.triplanarSharpness, 1.f, 16.f);
-      {
-        static const char* modes[] = {N_("Smooth cross-fade"), N_("By height (crisp)")};
-        const char* shown[] = {T_(modes[0]), T_(modes[1])};
-        ImGui::Combo(L_("Tri-planar seams"), &m.triplanarBlend, shown, 2);
-        if (ImGui::IsItemHovered())
-          ImGui::SetTooltip("%s", T_("Where the three projections meet on curved surfaces.\n"
-                                     "By height: the raised parts of one projection win, so patterns don't show through\n"
-                                     "each other (no ghosting). Smooth: a soft cross-fade, which can show a double pattern."));
-      }
-      ImGui::TreePop();
-    }
-  }
-  if (ImGui::CollapsingHeader(L_("Paint channels"), ImGuiTreeNodeFlags_DefaultOpen)) {
-    for (int c = 0; c < kChannelCount; ++c) {
-      if (isExtraChannel(c) && !engine.features.on("more_channels")) continue;
-      bool on = P.channelMask & (1 << c);
-      if (c % 3) ImGui::SameLine();
-      if (ImGui::Checkbox(L_((std::string(channelInfo((Channel)c).label) + "##pc").c_str()), &on))
-        P.channelMask = on ? P.channelMask | (1 << c) : P.channelMask & ~(1 << c);
-    }
-    if (ImGui::SmallButton(L_("All"))) P.channelMask = kAllChannels;
-    ImGui::SameLine();
-    if (ImGui::SmallButton(L_("Color only"))) P.channelMask = 1;
-    ImGui::SameLine();
-    if (ImGui::SmallButton(L_("Height only"))) P.channelMask = 8;
-    ImGui::SameLine();
-    if (ImGui::SmallButton(L_("Rough+Metal"))) P.channelMask = 6;
-    ImGui::SetNextItemWidth(120 * uiScale);
-    ImGui::Combo(L_("Height mode"), &P.heightMode, Z_("Replace\0Add\0Max\0"));
-    if (const Layer* sl = engine.doc.selectedLayer(); sl && sl->isBaked())
-      ImGui::SliderFloat(L_("Map value"), &P.maskValue, 0.f, 1.f);  // (0.41) the value a baked map's fixes get
-    else if (engine.doc.editMask || (sl && sl->masksOnly()))
-      ImGui::SliderFloat(L_("Mask value"), &P.maskValue, 0.f, 1.f);
-  }
-  endPanel();
-}
+// (1.2.25) the Brush panel (App::drawProperties) is in BrushPanel.cpp
 
 // ------------------------------------------------------------------ library panels
+
+// (1.2.25) The model's swatches: each material setup a stroke or a fill laid on this model, newest first, as a tile
+// with the material's picture turned by its Rotation (or the color), its name, and its Pattern, Scale and Rotation
+// under it. A click paints with it exactly as it was; the menu adds it as a fill layer or forgets it.
+void App::drawModelSwatches() {
+  Document& d = engine.doc;
+  Painter& P = engine.painter;
+  const ui::Theme& th = ui::theme();
+  if (!d.hasMesh()) {
+    ImGui::TextDisabled("%s", T_("Open a model first."));
+    return;
+  }
+  ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+  ImGui::TextWrapped("%s", T_("Every material and color painted or filled on this model, with its settings. Click one to paint with it again."));
+  ImGui::PopStyleColor();
+  ImGui::Separator();
+  if (d.swatches.empty()) {
+    ImGui::TextWrapped("%s", T_("Nothing yet. Each stroke or fill you paint adds its material here, with the Pattern, Scale, "
+                                "Rotation and other settings it had, and the project keeps them."));
+    return;
+  }
+  const float cell = std::round(materialTile * uiScale), tileW = cell + 2.f * ImGui::GetStyle().FramePadding.x;
+  ImGui::BeginChild("##model_swatches", ImVec2(0, 0));
+  materialTileZoom();
+  forgetRects(engine.uiRects, "swatches.tile:");
+  const int cols = tileColumns(tileW);
+  static const char* kMapping[] = {N_("Tri-planar"), N_("UV"), N_("From the view")};
+  int pictures = 0;
+  long forget = -1;
+  for (size_t i = 0; i < d.swatches.size(); ++i) {
+    const Document::ModelSwatch& s = d.swatches[i];
+    const MaterialRef& m = s.material;
+    if (i % cols) ImGui::SameLine();
+    ImGui::PushID(int(i));
+    ImGui::BeginGroup();
+    const ImVec2 a = ImGui::GetCursorScreenPos();
+    const bool clicked = ImGui::InvisibleButton("##sw", ImVec2(tileW, tileW));
+    const bool hov = ImGui::IsItemHovered();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 pa = a + ImGui::GetStyle().FramePadding, pb = pa + ImVec2(cell, cell);
+    auto* e = m.id.empty() ? nullptr : engine.materials.find(m.id);
+    if (e) {
+      // the picture turned as the pattern lies (made on screen only, one a frame)
+      char key[160];
+      std::snprintf(key, sizeof key, "%s|%.1f", m.id.c_str(), m.rotationDeg);
+      Texture2D& pic = swatchPics[key];
+      if (!pic.valid() && ImGui::IsItemVisible() && pictures < 1) {
+        engine.materials.turnedThumbnail(*e, engine.env, m.rotationDeg, pic);
+        ++pictures;
+      }
+      GLuint t = pic.valid() ? pic.id() : e->gpu.thumbnail.id();
+      if (t) dl->AddImage(texId(t), pa, pb, ImVec2(0, 0), ImVec2(1, 1), ImGui::ColorConvertFloat4ToU32(ImVec4(m.tint.x, m.tint.y, m.tint.z, 1.f)));
+      else ui::loadingSpinner(pa, pb);
+    } else {
+      const vec3 c = m.flat.color;
+      dl->AddRectFilled(pa, pb, ImGui::ColorConvertFloat4ToU32(ImVec4(c.x, c.y, c.z, 1.f)), ImGui::GetStyle().FrameRounding);
+    }
+    const bool same = m.id == P.material.id && Document::ModelSwatch{P.material, P.materialFollow && !m.id.empty(), ""}.same(s);
+    dl->AddRect(a, a + ImVec2(tileW, tileW), same ? ui::themeColor(th.accent) : hov ? ui::themeColor(th.accentDim) : ui::themeColor(th.border, 0.85f),
+                ImGui::GetStyle().FrameRounding, 0, same ? 2.f : 1.f);
+    engine.uiRects["swatches.tile:" + std::to_string(i)] = {a.x, a.y, tileW, tileW};  // (for tests)
+    std::string how = e ? F_("%s  %.3g  %.0f°", T_(kMapping[std::clamp(m.mapping, 0, 2)]), m.scale, m.rotationDeg) : std::string(T_("Flat color"));
+    if (e && s.follow) how = F_("%s  %.3g  follows the stroke", T_(kMapping[std::clamp(m.mapping, 0, 2)]), m.scale);
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + tileW);
+    ImGui::TextUnformatted(fitText(s.name, tileW).c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::SetWindowFontScale(0.85f);
+    ImGui::TextUnformatted(fitText(how, tileW / 0.85f).c_str());
+    ImGui::SetWindowFontScale(1.f);
+    ImGui::PopStyleColor();
+    ImGui::EndGroup();
+    if (clicked) {
+      engine.useSwatch(i);
+      setStatus(F_("Painting with %s as it was on this model", s.name.c_str()));
+    }
+    if (hov) {
+      std::string tip = s.name + "\n";
+      if (e) {
+        tip += F_("Pattern: %s\nScale: %.4g\nRotation: %.1f°", T_(kMapping[std::clamp(m.mapping, 0, 2)]), m.scale, m.rotationDeg);
+        if (s.follow) tip += std::string("\n") + T_("Follows the stroke");
+        if (m.tint != vec3(1.f)) tip += "\n" + F_("Tint: %.2f %.2f %.2f", m.tint.x, m.tint.y, m.tint.z);
+      } else {
+        tip += F_("Roughness %.2f  Metallic %.2f", m.flat.roughness, m.flat.metallic);
+      }
+      tip += std::string("\n\n") + T_("Click to paint with it exactly as it was. Right-click for more.");
+      ImGui::SetTooltip("%s", tip.c_str());
+    }
+    if (ImGui::BeginPopupContextItem("##swmenu")) {
+      ImGui::TextDisabled("%s", s.name.c_str());
+      ImGui::Separator();
+      if (ImGui::MenuItem(L_("Paint with This"))) engine.useSwatch(i);
+      if (ImGui::MenuItem(L_("Add as Fill Layer"))) d.addFillLayer(m, s.name);
+      if (ImGui::MenuItem(L_("Forget This One"))) forget = long(i);
+      ImGui::EndPopup();
+    }
+    ImGui::PopID();
+  }
+  if (forget >= 0) {
+    d.swatches.erase(d.swatches.begin() + forget);
+    d.dirty = true;
+  }
+  ImGui::EndChild();
+}
 
 void App::drawMaterials() {
   beginPanel(L_("Materials"));
@@ -766,22 +664,67 @@ void App::drawMaterials() {
       if (tip && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip);
       if (open) tab = k, ImGui::EndTabItem();
     };
-    item(L_("Materials"), 0, "materials.tab:materials", T_("Click one to paint with it, or drag it onto a fill layer or into the layer stack."));
+    item(L_("Materials"), 0, "materials.tab:materials", T_("Click one to paint with it, use +Fill / +Mask on hover, or drag onto the layer stack."));
     item(L_("Smart materials"), 1, "materials.tab:smart", T_("Ready-made layer stacks. Click one to add it, or drag it into the layer stack."));
     item(L_("Smart masks"), 2, "materials.tab:masks", T_("Masks that follow the model's shape. Click one to give it to the selected layer,\nor drag it onto a layer."));
+    item(L_("Swatches"), 3, "materials.tab:colors", T_("Flat colors, recent colors, and saved color swatches for brush or fill painting."));
+    item(L_("This model"), 4, "materials.tab:model",
+         T_("Every material and color painted or filled on this model, with the settings it had.\nClick one to paint with it again exactly."));
     ImGui::EndTabBar();
+  }
+  if (tab == 4 || (tab == 0 && materialsTabShown >= 0 && modelSwatchesShown)) {
+    drawModelSwatches();
+    endPanel();
+    return;
   }
   if (tab == 1) drawSmartMaterialTiles();
   if (tab == 2) drawSmartMaskTiles();
+  if (tab == 3) {
+    ImGui::PushID("##mat_swatches");
+    Painter& P = engine.painter;
+    MaterialRef& mr = P.material;
+    auto setPrim = [&](vec3 c) {
+      if (!mr.id.empty()) mr.id.clear(), engine.selectedMaterialId.clear();
+      mr.flat.color = c;
+    };
+    vec3 col = mr.flat.color;
+    if (ui::propColorEdit3(L_("Active color"), &col.x, 0)) setPrim(col);
+    ImGui::SameLine();
+    if (ImGui::SmallButton(L_("+ Color Fill Layer"))) {
+      setPrim(mr.flat.color);
+      addFillLayerUI(-1.f);
+    }
+    const float sw = ImGui::GetFrameHeight() * 1.15f;
+    const int sCols = std::max(1, int(ImGui::GetContentRegionAvail().x / (sw + 5.f * uiScale)));
+    ImGui::TextDisabled("%s", T_("Swatches & Recent"));
+    int k = 0;
+    for (size_t si = 0; si < swatches.size(); ++si, ++k) {
+      if (k % sCols) ImGui::SameLine(0, 4.f * uiScale);
+      ImGui::PushID((int)si);
+      vec3 sc = swatches[si];
+      if (ImGui::ColorButton("##msw", ImVec4(sc.x, sc.y, sc.z, 1.f), 0, ImVec2(sw, sw))) setPrim(sc);
+      ImGui::PopID();
+    }
+    if (k % sCols) ImGui::SameLine(0, 4.f * uiScale);
+    if (ImGui::Button("+##addsw", ImVec2(sw, sw))) swatches.push_back(mr.flat.color);
+    for (size_t ri = 0; ri < recentColors.size(); ++ri) {
+      ImGui::SameLine(0, 4.f * uiScale);
+      ImGui::PushID(2000 + (int)ri);
+      vec3 rc = recentColors[ri];
+      if (ImGui::ColorButton("##mrc", ImVec4(rc.x, rc.y, rc.z, 1.f), 0, ImVec2(sw, sw))) setPrim(rc);
+      ImGui::PopID();
+    }
+    ImGui::PopID();
+  }
   if (tab != 0) {
     endPanel();
     return;
   }
-  ImGui::SetNextItemWidth(160 * uiScale);
+  ImGui::SetNextItemWidth(150 * uiScale);
   ImGui::InputTextWithHint("##search", T_("search"), &materialFilter);
   ImGui::SameLine();
   if (materialsTabShown < 0) {  // (the shelf lists the categories itself)
-    ImGui::SetNextItemWidth(140 * uiScale);
+    ImGui::SetNextItemWidth(135 * uiScale);
     if (ImGui::BeginCombo("##cat", materialCategory.empty() ? T_("All categories") : materialCategory.c_str())) {
       if (ImGui::Selectable(L_("All categories"), materialCategory.empty())) materialCategory.clear();
       for (auto& c : engine.materials.categories())
@@ -805,8 +748,17 @@ void App::drawMaterials() {
     editMaterialDirty = true;
     showMaterialEditor = true;
   }
+  {
+    const float viewW = (materialList ? 0.f : 128.f * uiScale + ImGui::GetStyle().ItemSpacing.x) +
+                        2.f * ImGui::GetFrameHeight() + 6.f * uiScale;
+    const float rightEdge = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    if (ImGui::GetItemRectMax().x + 10.f * uiScale + viewW <= rightEdge) {
+      ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - viewW);
+    }
+  }
   materialViewControls();
   ImGui::Separator();
+  const ui::Theme& th = ui::theme();
   const bool list = materialList;
   const float cell = std::round(materialTile * uiScale), tileW = cell + 2.f * ImGui::GetStyle().FramePadding.x;
   ImGui::BeginChild("##matgrid", ImVec2(0, 0), ImGuiChildFlags_None,
@@ -858,9 +810,63 @@ void App::drawMaterials() {
       dl->AddText(top + ImVec2(0, lh), ImGui::GetColorU32(ImGuiCol_TextDisabled), fitText(sub, room).c_str());
     } else {
       ImGui::BeginGroup();
-      if (sel) ImGui::PushStyleColor(ImGuiCol_Button, ui::theme().accentDeep);
-      if (ImGui::ImageButton("##t", texId(t), ImVec2(cell, cell))) engine.selectMaterial(e.def.id);
-      if (sel) ImGui::PopStyleColor();
+      ImGui::PushStyleColor(ImGuiCol_Button, sel ? ImVec4(th.accentDeep.x * 0.35f + th.child.x * 0.65f,
+                                                          th.accentDeep.y * 0.35f + th.child.y * 0.65f,
+                                                          th.accentDeep.z * 0.35f + th.child.z * 0.65f, 1.f)
+                                                 : th.child);
+      ImGui::PushStyleColor(ImGuiCol_ButtonHovered, th.frameHovered);
+      ImGui::PushStyleColor(ImGuiCol_ButtonActive, th.frameActive);
+      const bool tileClicked = ImGui::ImageButton("##t", texId(t), ImVec2(cell, cell));
+      ImGui::PopStyleColor(3);
+      int hoverAction = 0;  // 0 paint, 1 +Fill, 2 +Mask
+      {
+        ImVec2 ta = ImGui::GetItemRectMin(), tb = ImGui::GetItemRectMax();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const float r = ImGui::GetStyle().FrameRounding;
+        const bool tileHov = ImGui::IsItemHovered() && !ImGui::GetDragDropPayload();
+        if (tileHov && cell >= 56.f * uiScale && engine.doc.hasMesh()) {
+          const float barH = std::round(17.f * uiScale);
+          const ImVec2 ba(ta.x + 2.f * uiScale, tb.y - barH - 2.f * uiScale);
+          const ImVec2 bb(tb.x - 2.f * uiScale, tb.y - 2.f * uiScale);
+          const float midX = std::round((ba.x + bb.x) * 0.5f);
+          const ImVec2 mp = ImGui::GetIO().MousePos;
+          if (mp.y >= ba.y && mp.y <= bb.y && mp.x >= ba.x && mp.x <= bb.x) {
+            hoverAction = mp.x < midX ? 1 : 2;
+          }
+          const ImRect fRect(ba, ImVec2(midX - 1.f, bb.y));
+          const ImRect mRect(ImVec2(midX + 1.f, ba.y), bb);
+          dl->AddRectFilled(fRect.Min, fRect.Max,
+                            hoverAction == 1 ? ui::themeColor(th.accentDeep, 0.96f) : ui::themeColor(th.plate, 0.90f),
+                            2.5f * uiScale);
+          dl->AddRectFilled(mRect.Min, mRect.Max,
+                            hoverAction == 2 ? ui::themeColor(th.accentDeep, 0.96f) : ui::themeColor(th.plate, 0.90f),
+                            2.5f * uiScale);
+          ImGui::SetWindowFontScale(0.78f);
+          const char* fLbl = T_("+Fill");
+          const char* mLbl = T_("+Mask");
+          const ImVec2 fs = ImGui::CalcTextSize(fLbl), ms = ImGui::CalcTextSize(mLbl);
+          dl->AddText(ImVec2(std::round((fRect.Min.x + fRect.Max.x - fs.x) * 0.5f),
+                             std::round((fRect.Min.y + fRect.Max.y - fs.y) * 0.5f)),
+                      hoverAction == 1 ? ui::themeColor(th.onAccent) : ui::themeColor(th.text, 0.92f), fLbl);
+          dl->AddText(ImVec2(std::round((mRect.Min.x + mRect.Max.x - ms.x) * 0.5f),
+                             std::round((mRect.Min.y + mRect.Max.y - ms.y) * 0.5f)),
+                      hoverAction == 2 ? ui::themeColor(th.onAccent) : ui::themeColor(th.text, 0.92f), mLbl);
+          ImGui::SetWindowFontScale(1.f);
+        }
+        dl->AddRect(ta, tb, sel ? ui::themeColor(th.accent) : ui::themeColor(th.border, 0.85f), r, 0, sel ? 2.f : 1.f);
+      }
+      if (tileClicked) {
+        engine.selectMaterial(e.def.id);
+        if (hoverAction == 1) {
+          addFillLayerUI(-1.f);
+          setStatus(F_("Added Fill layer: %s", e.def.name.c_str()));
+        } else if (hoverAction == 2) {
+          addFillLayerUI(0.f);
+          engine.painter.maskValue = 1.f;
+          if (tool != ViewportTool::Paint) selectTool(ViewportTool::Paint);
+          setStatus(F_("Added %s with a black mask: paint on the model to show it", e.def.name.c_str()));
+        }
+      }
       if (!t && onScreen) ui::loadingSpinner(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     }
     if (ImGui::IsItemVisible()) {
@@ -880,13 +886,13 @@ void App::drawMaterials() {
       dropHint.clear();
       ImGui::EndDragDropSource();
     }
-    if (e.def.builtin && !list) {
-      // "P" badge: part of the shipped Patina default library (ids patina_*)
-      ImVec2 a = ImGui::GetItemRectMin() + ImVec2(5, 5) * uiScale;
-      ImVec2 sz = ImGui::CalcTextSize("P") + ImVec2(6, 2) * uiScale;
+    if (!e.def.builtin && !list) {
+      // Subtle badge only for custom user materials (keeping the 80 built-in tiles clean)
+      ImVec2 a = ImGui::GetItemRectMin() + ImVec2(4, 4) * uiScale;
+      ImVec2 sz = ImGui::CalcTextSize("U") + ImVec2(6, 2) * uiScale;
       ImDrawList* dl = ImGui::GetWindowDrawList();
-      dl->AddRectFilled(a, a + sz, IM_COL32(200, 112, 36, 230), 3.f * uiScale);
-      dl->AddText(a + ImVec2(3, 1) * uiScale, IM_COL32(255, 255, 255, 255), "P");
+      dl->AddRectFilled(a, a + sz, ui::themeColor(th.accentDeep, 0.88f), 3.f * uiScale);
+      dl->AddText(a + ImVec2(3, 1) * uiScale, ui::themeColor(th.onAccent), "U");
     }
     if (ImGui::IsItemHovered() && !ImGui::GetDragDropPayload())
       ImGui::SetTooltip(T_("%s\n%s  |  %s\n%s\nid: %s\n\nClick to paint with it. Drag it onto a fill layer to use it there."), e.def.name.c_str(),
@@ -934,7 +940,7 @@ void App::drawMaterials() {
       ImGui::EndPopup();
     }
     if (!list) {
-      tileName(e.def.name, tileW);
+      tileName(e.def.name, tileW, sel);
       ImGui::EndGroup();
     }
     ImGui::PopID();
@@ -963,10 +969,22 @@ void App::drawMaterials() {
 // (0.22.5) the smart materials as tiles: click to add one above the selection, or drag it into the stack
 void App::drawSmartMaterialTiles() {
   Document& d = engine.doc;
+  const ui::Theme& th = ui::theme();
   ImGui::SetNextItemWidth(160 * uiScale);
   ImGui::InputTextWithHint("##smartsearch", T_("search"), &materialFilter);
-  ImGui::SameLine();
-  ImGui::TextDisabled("%s", T_("Click to add one above the selected layer, or drag it to where you want it in the stack."));
+  {
+    const float viewW = (materialList ? 0.f : 128.f * uiScale + ImGui::GetStyle().ItemSpacing.x) +
+                        2.f * ImGui::GetFrameHeight() + 6.f * uiScale;
+    const char* hint = T_("Click to add one above the selected layer, or drag it to where you want it in the stack.");
+    const float rightEdge = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    if (ImGui::GetItemRectMax().x + 24.f * uiScale + ImGui::CalcTextSize(hint).x + viewW <= rightEdge) {
+      ImGui::SameLine();
+      ImGui::TextDisabled("%s", hint);
+    }
+    if (ImGui::GetItemRectMax().x + 10.f * uiScale + viewW <= rightEdge) {
+      ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - viewW);
+    }
+  }
   materialViewControls();
   ImGui::Separator();
   std::string filter = materialFilter;
@@ -1018,7 +1036,15 @@ void App::drawSmartMaterialTiles() {
                   fitText(m.builtin ? T_("Patina default library") : T_("your library"), room).c_str());
     } else {
       ImGui::BeginGroup();
+      ImGui::PushStyleColor(ImGuiCol_Button, th.child);
+      ImGui::PushStyleColor(ImGuiCol_ButtonHovered, th.frameHovered);
+      ImGui::PushStyleColor(ImGuiCol_ButtonActive, th.frameActive);
       clicked = t ? ImGui::ImageButton("##t", texId(t), ImVec2(cell, cell)) : ImGui::Button("##t", ImVec2(tileW, cell + 2.f * ImGui::GetStyle().FramePadding.y));
+      ImGui::PopStyleColor(3);
+      {
+        ImVec2 ta = ImGui::GetItemRectMin(), tb = ImGui::GetItemRectMax();
+        ImGui::GetWindowDrawList()->AddRect(ta, tb, ui::themeColor(th.border, 0.85f), ImGui::GetStyle().FrameRounding, 0, 1.f);
+      }
       if (waiting) ui::loadingSpinner(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     }
     if (ImGui::IsItemVisible()) {
@@ -1026,11 +1052,11 @@ void App::drawSmartMaterialTiles() {
       engine.uiRects["smart.tile:" + m.id] = {a.x, a.y, b.x - a.x, b.y - a.y};  // (for tests)
     }
     if (!list) {
-      ImVec2 a = ImGui::GetItemRectMin() + ImVec2(5, 5) * uiScale;
+      ImVec2 a = ImGui::GetItemRectMin() + ImVec2(4, 4) * uiScale;
       ImVec2 sz = ImGui::CalcTextSize("S") + ImVec2(6, 2) * uiScale;
       ImDrawList* dl = ImGui::GetWindowDrawList();
-      dl->AddRectFilled(a, a + sz, m.builtin ? IM_COL32(200, 112, 36, 230) : IM_COL32(60, 140, 190, 230), 3.f * uiScale);
-      dl->AddText(a + ImVec2(3, 1) * uiScale, IM_COL32(255, 255, 255, 255), "S");
+      dl->AddRectFilled(a, a + sz, m.builtin ? ui::themeColor(th.accentDeep, 0.88f) : IM_COL32(60, 140, 190, 230), 3.f * uiScale);
+      dl->AddText(a + ImVec2(3, 1) * uiScale, ui::themeColor(th.onAccent), "S");
     }
     if (contextMenus() && ImGui::BeginPopupContextItem("##smartctx")) {
       ImGui::TextDisabled("%s", m.name.c_str());
@@ -1158,12 +1184,13 @@ void App::materialViewControls() {
     materialList = true;
   if (!materialList) {
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(150 * uiScale);
+    ImGui::SetNextItemWidth(124 * uiScale);
     ImGui::SliderFloat("##tilesize", &materialTile, 48.f, 192.f, T_("Size %.0f"));
     {
       ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
       engine.uiRects["materials.tile_size"] = {a.x, a.y, b.x - a.x, b.y - a.y};  // (for tests)
     }
+    ui::drawSliderFill((materialTile - 48.f) / (192.f - 48.f));
     ImGui::SetItemTooltip("%s", T_("How big the pictures are (Ctrl+mouse wheel over them does it too)"));
   }
 }
@@ -1212,20 +1239,20 @@ void App::materialEditorBody() {
   MaterialDef& m = editMaterial;
   ProcParams& p = m.proc;
   bool ch = false;
-  ImGui::InputText(L_("Id"), &m.id);
-  ImGui::InputText(L_("Name"), &m.name);
-  ImGui::InputText(L_("Category"), &m.category);
+  ui::propInputText(L_("Id"), &m.id);
+  ui::propInputText(L_("Name"), &m.name);
+  ui::propInputText(L_("Category"), &m.category);
   bool labeled = engine.features.on("more_procedural");
   if (labeled) editorPreview(m, 120.f);  // at the top, where it stays in view
   auto gens = generatorNames();
   const GeneratorInfo& gi = generatorInfo(p.generator);
   if (!labeled) {
-    if (ImGui::BeginCombo(L_("Generator"), gens[std::clamp(p.generator, 0, (int)gens.size() - 1)].c_str())) {
+    if (ui::propBeginCombo(L_("Generator"), gens[std::clamp(p.generator, 0, (int)gens.size() - 1)].c_str())) {
       for (int i = 0; i < (int)gens.size(); ++i)
         if (ImGui::Selectable(gens[i].c_str(), i == p.generator)) p.generator = i, ch = true;
       ImGui::EndCombo();
     }
-  } else if (ImGui::BeginCombo(L_("Generator"), T_(gi.name), ImGuiComboFlags_HeightLarge)) {
+  } else if (ui::propBeginCombo(L_("Generator"), T_(gi.name), ImGuiComboFlags_HeightLarge)) {
     // grouped, by name
     std::vector<std::string> groups;
     for (int i = 0; i < (int)gens.size(); ++i)
@@ -1261,17 +1288,17 @@ void App::materialEditorBody() {
   for (int k = 0; k < 3; ++k)
     if (colorUsed[k]) {
       ImGui::PushID(k);
-      ch |= ImGui::ColorEdit3(colorFor[k].c_str(), &cols[k]->x);
+      ch |= ui::propColorEdit3(colorFor[k].c_str(), &cols[k]->x);
       ImGui::PopID();
     }
-  ch |= ImGui::SliderFloat2(L_("Roughness A/B"), &p.roughness.x, 0.f, 1.f);
-  ch |= ImGui::SliderFloat2(L_("Metallic A/B"), &p.metallic.x, 0.f, 1.f);
-  ch |= ImGui::SliderFloat(L_("Pattern scale"), &p.scale, 1.f, 32.f, "%.0f");
-  ch |= ImGui::SliderFloat(L_("Detail"), &p.detail, 1.f, 8.f, "%.0f");
-  ch |= ImGui::SliderFloat(L_("Seed"), &p.seed, 0.f, 100.f);
-  ch |= ImGui::SliderFloat(L_("Height"), &p.heightAmp, 0.f, 1.f);
-  ch |= ImGui::SliderFloat(L_("Variation"), &p.variation, 0.f, 1.f);
-  ch |= ImGui::SliderFloat(L_("Normal strength"), &p.normalStrength, 0.f, 4.f);
+  ch |= ui::propSliderFloat2(L_("Roughness A/B"), &p.roughness.x, 0.f, 1.f);
+  ch |= ui::propSliderFloat2(L_("Metallic A/B"), &p.metallic.x, 0.f, 1.f);
+  ch |= ui::propSliderFloat(L_("Pattern scale"), &p.scale, 1.f, 32.f, "%.0f");
+  ch |= ui::propSliderFloat(L_("Detail"), &p.detail, 1.f, 8.f, "%.0f");
+  ch |= ui::propSliderFloat(L_("Seed"), &p.seed, 0.f, 100.f);
+  ch |= ui::propSliderFloat(L_("Height"), &p.heightAmp, 0.f, 1.f);
+  ch |= ui::propSliderFloat(L_("Variation"), &p.variation, 0.f, 1.f);
+  ch |= ui::propSliderFloat(L_("Normal strength"), &p.normalStrength, 0.f, 4.f);
   if (!labeled) {
     ch |= ImGui::SliderFloat4(L_("Extra"), &p.extra.x, 0.f, 4.f);
     helpMarker(T_("Generator specific: rust/chipped paint x = coverage; tiles x = mortar, y = aspect, z = brick offset;\n"
@@ -1295,7 +1322,7 @@ void App::materialEditorBody() {
           a = b + 1;
         }
         int cur = std::clamp((int)std::floor(v + 0.5f), 0, (int)opts.size() - 1);
-        if (ImGui::BeginCombo(L_(st.label), opts[cur].c_str())) {
+        if (ui::propBeginCombo(L_(st.label), opts[cur].c_str())) {
           for (int i = 0; i < (int)opts.size(); ++i)
             if (ImGui::Selectable(opts[i].c_str(), i == cur)) v = (float)i, ch = true;
           ImGui::EndCombo();
@@ -1305,7 +1332,7 @@ void App::materialEditorBody() {
         char fmt[48];
         if (st.def > 0.f && v == 0.f) std::snprintf(fmt, sizeof fmt, T_("default (%g)"), st.def);
         else std::snprintf(fmt, sizeof fmt, "%%.%df", st.hi - st.lo > 3.f ? 1 : 2);
-        ch |= ImGui::SliderFloat(L_(st.label), &v, st.lo, st.hi, fmt);
+        ch |= ui::propSliderFloat(L_(st.label), &v, st.lo, st.hi, fmt);
       }
       if (st.help) ImGui::SetItemTooltip("%s", T_(st.help));
       {
@@ -1315,15 +1342,15 @@ void App::materialEditorBody() {
       ImGui::PopID();
     }
     ImGui::SeparatorText(T_("Wear and wobble"));
-    ch |= ImGui::SliderFloat(L_("Grime"), &p.grime, 0.f, 1.f);
+    ch |= ui::propSliderFloat(L_("Grime"), &p.grime, 0.f, 1.f);
     ImGui::SetItemTooltip("%s", T_("Dirt settles in the low parts: grout, gaps, grooves, cracks"));
-    if (p.grime > 0.f) ch |= ImGui::ColorEdit3(L_("Grime color"), &p.grimeColor.x);
-    ch |= ImGui::SliderFloat(L_("Worn edges"), &p.wear, 0.f, 1.f);
+    if (p.grime > 0.f) ch |= ui::propColorEdit3(L_("Grime color"), &p.grimeColor.x);
+    ch |= ui::propSliderFloat(L_("Worn edges"), &p.wear, 0.f, 1.f);
     ImGui::SetItemTooltip("%s", T_("Raised edges wear to a lighter color and get a little smoother"));
-    if (p.wear > 0.f) ch |= ImGui::ColorEdit3(L_("Edge color"), &p.wearColor.x);
-    ch |= ImGui::SliderFloat(L_("Warp"), &p.warp, 0.f, 1.f);
+    if (p.wear > 0.f) ch |= ui::propColorEdit3(L_("Edge color"), &p.wearColor.x);
+    ch |= ui::propSliderFloat(L_("Warp"), &p.warp, 0.f, 1.f);
     ImGui::SetItemTooltip("%s", T_("Wobbles the pattern: wavy stripes, uneven bricks, hand-drawn lines"));
-    if (p.warp > 0.f) ch |= ImGui::SliderFloat(L_("Warp size"), &p.warpScale, 1.f, 16.f, "%.0f");
+    if (p.warp > 0.f) ch |= ui::propSliderFloat(L_("Warp size"), &p.warpScale, 1.f, 16.f, "%.0f");
     ImGui::Separator();
   }
   if (engine.features.on("more_channels")) {
@@ -1336,17 +1363,17 @@ void App::materialEditorBody() {
         engine.uiRects["editor.cutout"] = {a.x, a.y, b.x - a.x, b.y - a.y};  // (for tests)
       }
     }
-    ch |= ImGui::SliderFloat(L_("Opacity"), &p.opacity, 0.f, 1.f);
+    ch |= ui::propSliderFloat(L_("Opacity"), &p.opacity, 0.f, 1.f);
     ImGui::SetItemTooltip("%s", T_("1 is solid; lower lets what is behind show through (chiffon, glass, ghosts)"));
-    ch |= ImGui::SliderFloat(L_("Sheen"), &p.sheen, 0.f, 1.f);
+    ch |= ui::propSliderFloat(L_("Sheen"), &p.sheen, 0.f, 1.f);
     ImGui::SetItemTooltip("%s", T_("A soft light at grazing angles: velvet, satin, fur, peach skin"));
-    ch |= ImGui::SliderFloat(L_("Clearcoat"), &p.coat, 0.f, 1.f);
+    ch |= ui::propSliderFloat(L_("Clearcoat"), &p.coat, 0.f, 1.f);
     ImGui::SetItemTooltip("%s", T_("A smooth varnish on top: car paint, lacquered wood, nail polish"));
-    ch |= ImGui::SliderFloat(L_("Subsurface"), &p.subsurface, 0.f, 1.f);
+    ch |= ui::propSliderFloat(L_("Subsurface"), &p.subsurface, 0.f, 1.f);
     ImGui::SetItemTooltip("%s", T_("Light that goes in and comes out softer: skin, wax, leaves, marble"));
   }
-  ch |= ImGui::ColorEdit3(L_("Emissive"), &p.emissive.x);
-  ch |= ImGui::SliderFloat(L_("Default scale"), &m.defaultScale, 0.05f, 10.f, "%.2f", ImGuiSliderFlags_Logarithmic);
+  ch |= ui::propColorEdit3(L_("Emissive"), &p.emissive.x);
+  ch |= ui::propSliderFloat(L_("Default scale"), &m.defaultScale, 0.05f, 10.f, "%.2f", ImGuiSliderFlags_Logarithmic);
   if (ch) editMaterialDirty = true;  // (the preview at the top catches up next frame)
   if (!engine.features.on("more_procedural")) editorPreview(m, 160.f);
   if (ImGui::Button(L_("Save to library"))) {
@@ -1365,6 +1392,7 @@ void App::materialEditorBody() {
 
 void App::drawBrushes() {
   beginPanel(L_("Brushes"));
+  const ui::Theme& th = ui::theme();
   // (1.2) brushes of your own: images or Photoshop .abr files, copied into your brushes folder
   if (ImGui::SmallButton(L_("Import brushes..."))) openFileDialog(DialogPurpose::ImportBrushes);
   ImGui::SetItemTooltip("%s", T_("Brush images (PNG, JPEG, TGA, PSD...) or Photoshop brushes (.abr): each becomes a brush.\n"
@@ -1389,20 +1417,34 @@ void App::drawBrushes() {
     ImGui::PushID(p.id.c_str());
     ImGui::BeginGroup();
     bool sel = engine.selectedBrushId == p.id;
-    if (sel) ImGui::PushStyleColor(ImGuiCol_Button, ui::theme().accentDeep);
+    ImGui::PushStyleColor(ImGuiCol_Button, sel ? ImVec4(th.accentDeep.x * 0.30f + th.child.x * 0.70f,
+                                                        th.accentDeep.y * 0.30f + th.child.y * 0.70f,
+                                                        th.accentDeep.z * 0.30f + th.child.z * 0.70f, 1.f)
+                                               : th.child);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, th.frameHovered);
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, th.frameActive);
     // (1.2.15) only the tiles on screen ask for their pictures, which are read on worker threads (a spinner till then):
     // every tip's image was read at once, in one frame, and a folder of hundreds held the window for seconds
     const bool onScreen = ImGui::IsRectVisible(ImVec2(tileW, tileH + 2.f * ImGui::GetTextLineHeightWithSpacing()));
     const GLuint prev = onScreen ? engine.brushes.previewTexture(p) : 0;
     if (prev ? ImGui::ImageButton("##b", texId(prev), ImVec2(cell, cell)) : ImGui::Button("##b", ImVec2(tileW, tileH)))
       engine.selectBrush(p.id);
-    if (sel) ImGui::PopStyleColor();
+    ImGui::PopStyleColor(3);
+    {
+      ImVec2 ta = ImGui::GetItemRectMin(), tb = ImGui::GetItemRectMax();
+      ImGui::GetWindowDrawList()->AddRect(ta, tb, sel ? ui::themeColor(th.accent) : ui::themeColor(th.border, 0.85f),
+                                          ImGui::GetStyle().FrameRounding, 0, sel ? 2.f : 1.f);
+    }
     if (!prev && onScreen) ui::loadingSpinner(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (ImGui::IsItemVisible()) {
       ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-      engine.uiRects["brushes.tile:" + p.id] = {a.x, a.y, b.x - a.x, b.y - a.y};  // (for tests)
+      ImVec2 cMin = ImGui::GetWindowDrawList()->GetClipRectMin(), cMax = ImGui::GetWindowDrawList()->GetClipRectMax();
+      if (a.y >= cMin.y - 2.f && b.y <= cMax.y + 2.f) {
+        engine.uiRects["brushes.tile:" + p.id] = {a.x, a.y, b.x - a.x, b.y - a.y};  // (for tests)
+      }
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", p.name.c_str());
+    if (ImGui::IsItemHovered())
+      ImGui::SetTooltip("%s  (%.0f px · %.0f%%)", p.name.c_str(), p.size, p.flow * 100.f);
     if (contextMenus() && ImGui::BeginPopupContextItem("##brushctx")) {
       ImGui::TextDisabled("%s", p.name.c_str());
       ImGui::Separator();
@@ -1412,7 +1454,7 @@ void App::drawBrushes() {
       brushesEmptyMenu();
       ImGui::EndPopup();
     }
-    tileName(p.name, tileW);
+    tileName(p.name, tileW, sel);
     ImGui::EndGroup();
     ImGui::PopID();
     ++i;
@@ -1428,22 +1470,36 @@ void App::drawBrushes() {
 // layout's Model step
 void App::textureSetupUI() {
   Document& d = engine.doc;
+  ImGui::PushID("##tex_setup");
   const int sizes[] = {512, 1024, 2048, 4096};
+  const char* sizeLabels[] = {"512", "1024", "2048", "4096"};
   int cur = 2;
   for (int i = 0; i < 4; ++i)
     if (sizes[i] == d.tileRes()) cur = i;
-  if (ImGui::Combo(L_("Resolution"), &cur, "512\0001024\0002048\0004096\0")) {
-    std::string why;
-    if (!Document::atlasFits(sizes[cur], d.mesh.tiles.grid, &why)) {
-      setStatus(why);
-    } else {
-      d.changeResolution(sizes[cur]);
-      setStatus(d.mesh.tiles.active() ? F_("Texture set resolution: %d per tile", sizes[cur])
-                                      : F_("Texture set resolution: %d", sizes[cur]));
+
+  // 1-click segmented resolution pills (512 | 1024 | 2048 | 4096)
+  {
+    ui::propBegin(L_("Resolution"));
+    const float sp = std::round(3.f * uiScale);
+    const float avail = ImGui::GetContentRegionAvail().x;
+    const float pw = std::max(28.f, std::floor((avail - sp * 3.f) / 4.f));
+    for (int i = 0; i < 4; ++i) {
+      if (i) ImGui::SameLine(0, sp);
+      if (ui::pillButton(sizeLabels[i], cur == i, ImVec2(pw, 0)) && cur != i) {
+        std::string why;
+        if (!Document::atlasFits(sizes[i], d.mesh.tiles.grid, &why)) {
+          setStatus(why);
+        } else {
+          d.changeResolution(sizes[i]);
+          setStatus(d.mesh.tiles.active() ? F_("Texture set resolution: %d px per tile", sizes[i])
+                                          : F_("Texture set resolution: %d × %d px", sizes[i], sizes[i]));
+        }
+      }
+      if (d.mesh.tiles.active() && ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", T_("Each texture set / UDIM tile gets this resolution"));
     }
   }
-  if (d.mesh.tiles.active() && ImGui::IsItemHovered())
-    ImGui::SetTooltip("%s", T_("Each texture set / UDIM tile gets this resolution"));
+
   // ---- texture tiles: a texture set per material slot, UDIM tiles
   {
     const TileLayout& tl = d.mesh.tiles;
@@ -1451,8 +1507,7 @@ void App::textureSetupUI() {
     static const char* cmdModes[] = {"single", "material_slots", "udim", "material_slots_udim"};
     const char* shownModes[] = {T_(modes[0]), T_(modes[1]), T_(modes[2]), T_(modes[3])};
     int m = tl.mode & 3;
-    ImGui::SetNextItemWidth(ImGui::CalcItemWidth());
-    if (ImGui::Combo(L_("Texture sets"), &m, shownModes, 4) && d.hasMesh()) {
+    if (ui::propCombo(L_("Texture space"), &m, shownModes, 4) && d.hasMesh()) {
       json r;
       if (runCommand("texture_tiles", {{"mode", cmdModes[m]}}, &r))
         setStatus(m == 0   ? std::string(T_("One texture for the whole model"))
@@ -1460,58 +1515,64 @@ void App::textureSetupUI() {
                            : F_("%d texture sets, %d px each", d.mesh.tiles.count(), d.tileRes()));
     }
     if (ImGui::IsItemHovered())
-      ImGui::SetTooltip("%s", T_("One texture: every face shares one texture.\n"
-                                 "Per material slot: each Blender material gets its own textures and its own 0-1 UV space\n"
-                                 "(body, clothes, hair...). UDIM tiles: UVs beyond 0-1 (1001, 1002...) each get a texture.\n"
-                                 "One layer stack paints all of them; strokes cross from one to the next.\n"
-                                 "Switching keeps the paint and clears the undo history."));
-    bool hasSel = d.hasMesh() && !d.selectedFaces().empty();
-    if (ImGui::Button(L_("New set from selection...")) && d.hasMesh()) openNewTextureSet();
+      ImGui::SetTooltip("%s", T_("One texture: every face shares one 0-1 texture space.\n"
+                                 "Per material slot: each Blender material gets its own 0-1 texture space\n"
+                                 "(body, clothes, hair...). UDIM tiles: UVs beyond 0-1 (1001, 1002...) each get a tile.\n"
+                                 "One layer stack paints seamlessly across all sets."));
+
+    // Concise live texture space summary + New Set action on one row
+    const int setCount = tl.active() ? tl.count() : 1;
+    ImGui::TextDisabled(setCount > 1 ? T_("%d sets × %d px") : T_("%d set · %d × %d px"),
+                        setCount, d.tileRes(), d.tileRes());
+    ImGui::SameLine();
+    const bool hasSel = d.hasMesh() && !d.selectedFaces().empty();
+    const float btnW = ImGui::CalcTextSize(T_("Split Selection to Set...")).x + ImGui::GetStyle().FramePadding.x * 2.f;
+    if (ImGui::GetContentRegionAvail().x > btnW)
+      ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - btnW);
+    if (ImGui::SmallButton(L_("Split Selection to Set...")) && d.hasMesh()) openNewTextureSet();
     if (ImGui::IsItemHovered())
-      ImGui::SetTooltip("%s", hasSel ? T_("A texture of their own for the selected faces, such as one for the head and one for the body")
-                                     : T_("Select the faces first (Select tool, or the UV editor), or pick the head in the window that opens"));
+      ImGui::SetTooltip("%s", hasSel ? T_("Give the selected faces their own dedicated texture space (e.g. Head vs Body)")
+                                     : T_("Open the New Texture Set dialog to split a mesh part or selection into its own texture set"));
+
     if (tl.active() && engine.features.on("texture_set_tools")) {
-      // 0.10: pick the current set; isolate it; keep strokes inside it
-      int& cur = engine.uvOptions.tile;
-      cur = std::clamp(cur, 0, tl.count() - 1);
-      ImGui::SetNextItemWidth(ImGui::CalcItemWidth());
-      if (ImGui::BeginCombo(L_("Current set"), tl.tiles[cur].name.c_str())) {
+      int& curTile = engine.uvOptions.tile;
+      curTile = std::clamp(curTile, 0, tl.count() - 1);
+      if (ui::propBeginCombo(L_("Active set"), tl.tiles[curTile].name.c_str())) {
         for (int t = 0; t < tl.count(); ++t)
-          if (ImGui::Selectable(tl.tiles[t].name.c_str(), t == cur)) cur = t;
+          if (ImGui::Selectable(tl.tiles[t].name.c_str(), t == curTile)) curTile = t;
         ImGui::EndCombo();
       }
-      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T_("The texture set the UV editor shows, and the one Isolate keeps"));
-      ImGui::Checkbox(L_("Isolate"), &engine.viewOptions.isolateSet);
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T_("The texture set shown in the UV editor and isolated in 3D"));
+      if (ui::pillButton(L_("Isolate in 3D"), engine.viewOptions.isolateSet))
+        engine.viewOptions.isolateSet = !engine.viewOptions.isolateSet;
       if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", T_("Draws the other texture sets as dim ghosts in the viewport, and strokes only paint the current one"));
-      ImGui::SameLine();
-      ImGui::Checkbox(L_("Set lock"), &engine.painter.lockSet);
-      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T_("A stroke only paints the texture set it starts on"));
-      ImGui::SameLine();
-      if (ImGui::SmallButton(L_("Select faces"))) {
+        ImGui::SetTooltip("%s", T_("Dims other texture sets in 3D and restricts strokes to the active set"));
+      ImGui::SameLine(0, 4.f * uiScale);
+      if (ImGui::SmallButton(L_("Select Faces"))) {
         d.faceSelection.assign(d.mesh.faceCount(), 0);
-        for (uint32_t f = 0; f < d.mesh.faceCount(); ++f) d.faceSelection[f] = d.mesh.faceTile(f) == cur;
+        for (uint32_t f = 0; f < d.mesh.faceCount(); ++f) d.faceSelection[f] = d.mesh.faceTile(f) == curTile;
         d.updateSelectionFlags();
-        setStatus(F_("Selected the faces of %s", tl.tiles[cur].name.c_str()));
+        setStatus(F_("Selected the faces of %s", tl.tiles[curTile].name.c_str()));
       }
-      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T_("Selects every face of the current set (fill with 'Selection' to fill it)"));
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T_("Select all faces belonging to the active texture set"));
     } else if (tl.active()) {
       std::string names;
       for (int t = 0; t < tl.count() && t < 6; ++t) names += (t ? ", " : "") + tl.tiles[t].name;
       if (tl.count() > 6) names += ", ...";
       ImGui::TextDisabled("%d: %s", tl.count(), names.c_str());
     } else if (d.hasMesh()) {
-      static uint64_t sugKey = 0;  // the check rasterizes the UVs: once per layout
+      static uint64_t sugKey = 0;
       static uint8_t sug = 0;
       uint64_t key = uv::uvHash(d.mesh) ^ d.mesh.faceMaterial.size();
       if (key != sugKey) sugKey = key, sug = Document::detectTileMode(d.mesh);
       if (sug) {
-        ImGui::TextColored(ImVec4(1, 0.72f, 0.35f, 1), "%s", (sug & TileBySlot) ? T_("Material slots overlap in UV space")
-                                                                               : T_("The UVs use several UDIM tiles"));
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip(T_("They share texels now. Choose '%s' above."), T_(modes[sug & 3]));
+        ImGui::TextColored(ImVec4(1, 0.72f, 0.35f, 1), "%s",
+                           (sug & TileBySlot) ? T_("! Material slots overlap in the UV square. Set Texture space to 'Per material slot'")
+                                              : T_("! The UVs reach into more than one UDIM tile. Set Texture space to 'UDIM tiles'"));
       }
     }
   }
+  ImGui::PopID();
 }
 
 // (0.46) the base material under every layer and the 3D view's lighting: the Texture Set panel and the Guided layout's
@@ -1521,26 +1582,26 @@ void App::baseMaterialUI() {
   bool ch = false;
   ImGui::SeparatorText(T_("Base material (below all layers)"));
   ch |= colorEdit(L_("Base color"), d.tex.base.color);
-  ch |= ImGui::SliderFloat(L_("Roughness"), &d.tex.base.roughness, 0.f, 1.f);
-  ch |= ImGui::SliderFloat(L_("Metallic"), &d.tex.base.metallic, 0.f, 1.f);
+  ch |= ui::propSliderFloat(L_("Roughness"), &d.tex.base.roughness, 0.f, 1.f);
+  ch |= ui::propSliderFloat(L_("Metallic"), &d.tex.base.metallic, 0.f, 1.f);
   if (engine.features.on("more_channels")) {
-    ch |= ImGui::SliderFloat(L_("Opacity"), &d.tex.base.opacity, 0.f, 1.f);
-    ch |= ImGui::SliderFloat(L_("Sheen"), &d.tex.base.sheen, 0.f, 1.f);
-    ch |= ImGui::SliderFloat(L_("Clearcoat"), &d.tex.base.coat, 0.f, 1.f);
-    ch |= ImGui::SliderFloat(L_("Subsurface"), &d.tex.base.subsurface, 0.f, 1.f);
+    ch |= ui::propSliderFloat(L_("Opacity"), &d.tex.base.opacity, 0.f, 1.f);
+    ch |= ui::propSliderFloat(L_("Sheen"), &d.tex.base.sheen, 0.f, 1.f);
+    ch |= ui::propSliderFloat(L_("Clearcoat"), &d.tex.base.coat, 0.f, 1.f);
+    ch |= ui::propSliderFloat(L_("Subsurface"), &d.tex.base.subsurface, 0.f, 1.f);
   }
-  ch |= ImGui::SliderFloat(L_("Height->normal"), &d.tex.heightNormalStrength, 0.f, 30.f);
+  ch |= ui::propSliderFloat(L_("Height->normal"), &d.tex.heightNormalStrength, 0.f, 30.f);
   ch |= ImGui::Checkbox(L_("Dilate seams (gutter fill)"), &d.tex.dilate);
   if (ch) d.markComposite();
 }
 
 void App::lightingUI() {
   ImGui::SeparatorText(T_("Lighting"));
-  ImGui::SliderFloat(L_("Intensity"), &engine.env.intensity, 0.f, 4.f);
+  ui::propSliderFloat(L_("Intensity"), &engine.env.intensity, 0.f, 4.f);
   float rot = glm::degrees(engine.env.rotation);
-  if (ImGui::SliderFloat(L_("Rotation"), &rot, -180.f, 180.f)) engine.env.rotation = glm::radians(rot);
-  ImGui::SliderFloat(L_("Exposure"), &engine.env.exposure, 0.1f, 4.f);
-  ImGui::SliderFloat(L_("Background blur"), &engine.viewOptions.backgroundBlur, 0.f, 5.f);
+  if (ui::propSliderFloat(L_("Rotation"), &rot, -180.f, 180.f)) engine.env.rotation = glm::radians(rot);
+  ui::propSliderFloat(L_("Exposure"), &engine.env.exposure, 0.1f, 4.f);
+  ui::propSliderFloat(L_("Background blur"), &engine.viewOptions.backgroundBlur, 0.f, 5.f);
   if (ImGui::Button(L_("Load HDR..."))) openFileDialog(DialogPurpose::LoadHDR);
   ImGui::SameLine();
   if (ImGui::Button(L_("Studio"))) engine.env.initStudio();
@@ -1553,7 +1614,7 @@ void App::drawTextureSet() {
   textureSetupUI();
   baseMaterialUI();
   ImGui::SeparatorText(T_("Mesh maps"));
-  ImGui::SliderInt(L_("AO samples"), &d.aoSamples, 8, 512);
+  ui::propSliderInt(L_("AO samples"), &d.aoSamples, 8, 512);
   if (ImGui::Button(L_("Bake AO"))) {
     d.tex.bakeAO(d.mesh, d.gpu, d.aoSamples);
     d.markComposite();
@@ -1563,6 +1624,7 @@ void App::drawTextureSet() {
     d.tex.bakeCurvature(d.mesh, d.gpu, &d.bvh);
     d.markComposite();
   }
+  ui::propSliderInt(L_("rays##thick"), &d.thicknessRays, 8, 128);
   if (ImGui::Button(L_("Bake thickness"))) {
     d.tex.bakeThickness(d.mesh, d.bvh, d.thicknessRays);
     d.markComposite();
@@ -1571,9 +1633,6 @@ void App::drawTextureSet() {
     ImGui::SetTooltip(T_("How thick the model is under each texel (casts %d rays per texel).\n"
                          "Thin parts (ears, fins, cloth) for the Thin parts smart mask, subsurface and translucency."),
                       d.thicknessRays);
-  ImGui::SameLine();
-  ImGui::SetNextItemWidth(90 * uiScale);
-  ImGui::SliderInt(L_("rays##thick"), &d.thicknessRays, 8, 128);
   ImGui::TextDisabled(T_("AO + bent normals: %s   Curvature: %s%s   Thickness: %s"), d.tex.hasAO() ? T_("baked") : "-",
                       d.tex.hasCurvature() ? T_("baked") : "-", d.tex.curvatureHasDetail() ? T_(" (+ normal map)") : "",
                       d.tex.hasThickness() ? T_("baked") : "-");
@@ -1586,7 +1645,7 @@ void App::drawTextureSet() {
   ImGui::SeparatorText(T_("Mesh"));
   if (d.hasMesh()) {
     ImGui::Text("%s", d.mesh.name.c_str());
-    ImGui::Text(T_("%zu verts  %u faces  %zu tris  %u UV islands"), d.mesh.positions.size(), d.mesh.faceCount(), d.mesh.tris.size(),
+    ImGui::Text(T_("%zu vertices  %u faces  %zu triangles  %u UV islands"), d.mesh.positions.size(), d.mesh.faceCount(), d.mesh.tris.size(),
                 d.mesh.islandCount);
     ImGui::TextDisabled(T_("Undo memory: %.0f MB on the graphics card, %.0f MB compressed"), d.undo.bytes() / 1048576.0,
                         d.undo.ramBytes() / 1048576.0);
@@ -1732,19 +1791,24 @@ void App::drawExportDialog() {
   }
   Document& d = engine.doc;
   if (exportDir.empty()) exportDir = (paths::homeDir() / "patina_export").string();
-  ImGui::InputText(L_("Folder"), &exportDir);
-  ImGui::SameLine();
-  if (ImGui::Button("...")) openFileDialog(DialogPurpose::ExportDir);
-  ImGui::InputTextWithHint("$mesh", d.mesh.name.c_str(), &exportBaseName);
+  {
+    std::string fid = ui::propBegin(L_("Folder"));
+    const float btnW = ImGui::CalcTextSize("...").x + ImGui::GetStyle().FramePadding.x * 2.f + ImGui::GetStyle().ItemSpacing.x;
+    ImGui::SetNextItemWidth(std::max(80.f, ImGui::GetContentRegionAvail().x - btnW));
+    ImGui::InputText(fid.c_str(), &exportDir);
+    ImGui::SameLine();
+    if (ImGui::Button("...")) openFileDialog(DialogPurpose::ExportDir);
+  }
+  ui::propInputTextWithHint("$mesh", d.mesh.name.c_str(), &exportBaseName);
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T_("Value of $mesh in the file names (empty = the mesh name)"));
-  ImGui::Combo(L_("Preset"), &exportPresetIdx, Z_("Blender (Principled BSDF)\0glTF (metallicRoughness)\0Unreal (ORM, DirectX normal)\0Unity (MaskMap)\0"));
-  ImGui::Combo(L_("Format"), &exportFormatIdx, Z_("PNG\0Layered PSD (Photoshop, Krita, GIMP)\0"));
+  ui::propCombo(L_("Preset"), &exportPresetIdx, Z_("Blender (Principled BSDF)\0glTF (metallicRoughness)\0Unreal (ORM, DirectX normal)\0Unity (MaskMap)\0"));
+  ui::propCombo(L_("Format"), &exportFormatIdx, Z_("PNG\0Layered PSD (Photoshop, Krita, GIMP)\0"));
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("%s", T_("Layered PSD: one file per map (base color, roughness, metallic, height, normal, emission),\n"
                                "with a layer per Patina layer, its mask, opacity and blend mode. At the texture set size.\n"
                                "Texture sets and UDIM tiles get a set of files each, named like the PNG maps."));
   ImGui::BeginDisabled(exportFormatIdx == 1);
-  ImGui::Combo(L_("Size"), &exportSizeIdx, Z_("Texture set\0" "512\0" "1024\0" "2048\0" "4096\0" "8192\0" "16384\0" "32768\0"));
+  ui::propCombo(L_("Size"), &exportSizeIdx, Z_("Texture set\0" "512\0" "1024\0" "2048\0" "4096\0" "8192\0" "16384\0" "32768\0"));
   ImGui::EndDisabled();
   {
     const int szs[] = {0, 512, 1024, 2048, 4096, 8192, 16384, 32768};
@@ -1772,7 +1836,7 @@ void App::drawExportDialog() {
   std::string selName = sel ? sel->name : std::string(T_("(none)"));
   std::string whatItems = std::string(T_("All layers")) + '\0' + F_("Only the selected layer: %s", selName.c_str()) + '\0' +
                           T_("The selected layer's mask") + '\0' + '\0';
-  ImGui::Combo(L_("Export##what"), &exportWhat, whatItems.c_str());  // (not "Export": the button below)
+  ui::propCombo(L_("Export##what"), &exportWhat, whatItems.c_str());  // (not "Export": the button below)
   if (exportWhat == 1) ImGui::TextDisabled("%s", T_("Exports the maps as they look with this layer (or folder) soloed."));
   if (exportWhat == 2 && (!sel || !sel->mask)) ImGui::TextColored(ImVec4(1, 0.7f, 0.3f, 1), "%s", T_("The selected layer has no painted mask."));
   // (1.2) a scene: the active object's maps, or every object's (each set named after its object)
@@ -1784,11 +1848,16 @@ void App::drawExportDialog() {
     ImGui::SetItemTooltip("%s", T_("A set of maps for each object shown, named after it ($mesh is the object's name)"));
     exportAllObjects = all == 1;
   }
-  ImGui::InputText(L_("File names"), &exportTemplate);
-  if (ImGui::IsItemHovered())
-    ImGui::SetTooltip("%s", T_("Tokens: $mesh  $project  $map  $size  $preset  $layer\nExample: T_$mesh_$map  or  $project/$layer_$map is not allowed (no folders)"));
-  ImGui::SameLine();
-  if (ImGui::SmallButton(L_("default"))) exportTemplate = "$mesh_$map";
+  {
+    std::string tid = ui::propBegin(L_("File names"));
+    const float btnW = ImGui::CalcTextSize(T_("default")).x + ImGui::GetStyle().FramePadding.x * 2.f + ImGui::GetStyle().ItemSpacing.x;
+    ImGui::SetNextItemWidth(std::max(80.f, ImGui::GetContentRegionAvail().x - btnW));
+    ImGui::InputText(tid.c_str(), &exportTemplate);
+    if (ImGui::IsItemHovered())
+      ImGui::SetTooltip("%s", T_("Tokens: $mesh  $project  $map  $size  $preset  $layer\nExample: T_$mesh_$map  or  $project/$layer_$map is not allowed (no folders)"));
+    ImGui::SameLine();
+    if (ImGui::SmallButton(L_("default"))) exportTemplate = "$mesh_$map";
+  }
   {
     // live preview of the first file name
     const int sz[] = {0, 512, 1024, 2048, 4096, 8192, 16384, 32768};
@@ -2017,42 +2086,116 @@ void App::drawHelp() {
 
 void App::drawStatusBar() {
   ImGuiViewport* vp = ImGui::GetMainViewport();
+  const ui::Theme& th = ui::theme();
   float h = ImGui::GetFrameHeight();
   ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x, vp->WorkPos.y + vp->WorkSize.y - h));
   ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x, h));
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 2));
+  ImGui::PushStyleColor(ImGuiCol_WindowBg, th.menuBar);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(std::round(10.f * uiScale), std::round((h - ImGui::GetTextLineHeight()) * 0.5f)));
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
   ImGui::Begin("##status", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings |
                    ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav);
-  ImGui::PopStyleVar();
+  ImGui::PopStyleVar(2);
+  ImGui::PopStyleColor();
+
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImVec2 wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
+  dl->AddLine(wp, ImVec2(wp.x + ws.x, wp.y), ui::themeColor(th.border, 0.85f), 1.f);
+
   Document& d = engine.doc;
   ImGui::Text("%s%s", d.projectPath.empty() ? T_("untitled") : fs::path(d.projectPath).filename().string().c_str(),
               engine.sceneDirty() ? " *" : "");
-  ImGui::SameLine(0, 20);
   if (engine.objectCount() > 1) {  // (1.2) the object painted
-    ImGui::TextColored(ImVec4(0.95f, 0.66f, 0.35f, 1), T_("%s (%d of %d objects)"), d.displayName().c_str(), engine.activeObject() + 1,
+    ImGui::SameLine(0, 14.f * uiScale);
+    ImGui::TextColored(th.accentLight, T_("%s (%d of %d objects)"), d.displayName().c_str(), engine.activeObject() + 1,
                        engine.objectCount());
-    ImGui::SameLine(0, 20);
   }
-  if (d.mesh.tiles.active())
-    ImGui::TextDisabled((d.mesh.tiles.mode & TileBySlot) ? T_("%dpx x %d sets | %zu layers | %.0f fps")
-                                                         : T_("%dpx x %d tiles | %zu layers | %.0f fps"),
-                        d.tileRes(), d.mesh.tiles.count(), d.layers.size(), ImGui::GetIO().Framerate);
-  else
-    ImGui::TextDisabled(T_("%dpx | %zu layers | %.0f fps"), d.tileRes(), d.layers.size(), ImGui::GetIO().Framerate);
-  ImGui::SameLine(0, 20);
-  if (d.bridge.active) ImGui::TextColored(ImVec4(0.5f, 0.8f, 1, 1), T_("Blender: %s"), d.bridge.object.c_str());
-  else ImGui::TextDisabled("%s", T_("Blender: not linked"));
   if (engine.macro.recording) {
-    ImGui::SameLine(0, 20);
+    ImGui::SameLine(0, 14.f * uiScale);
     bool blink = std::fmod(nowSeconds(), 1.0) < 0.6;
     ImGui::TextColored(ImVec4(1, blink ? 0.3f : 0.55f, 0.3f, 1), T_("REC macro: %zu steps"), engine.macroSteps().size());
     if (ImGui::IsItemClicked()) showMacros = true;
   }
-  if (!statusText.empty() && nowSeconds() - statusTime < 8.0) {
-    ImGui::SameLine(0, 20);
-    ImGui::TextColored(ImVec4(1, 0.8f, 0.5f, 1), "%s", statusText.c_str());
+
+  // Build right-aligned telemetry string first so middle hints/status know how much horizontal space remains
+  std::string rightInfo;
+  if (d.mesh.tiles.active()) {
+    rightInfo = F_((d.mesh.tiles.mode & TileBySlot) ? T_("%dpx x %d sets | %zu layers | %.0f fps")
+                                                    : T_("%dpx x %d tiles | %zu layers | %.0f fps"),
+                   d.tileRes(), d.mesh.tiles.count(), d.layers.size(), ImGui::GetIO().Framerate);
+  } else {
+    rightInfo = F_(T_("%dpx | %zu layers | %.0f fps"), d.tileRes(), d.layers.size(), ImGui::GetIO().Framerate);
   }
+  std::string blenderInfo = d.bridge.active ? F_(T_("Blender: %s"), d.bridge.object.c_str())
+                                            : std::string(T_("Blender: not linked"));
+  const float rightGap = 14.f * uiScale;
+  const float rightTotalW = ImGui::CalcTextSize(blenderInfo.c_str()).x + rightGap +
+                            ImGui::CalcTextSize(rightInfo.c_str()).x + 12.f * uiScale;
+  const float leftUsedX = ImGui::GetItemRectMax().x - wp.x;
+  const float midAvailW = ws.x - rightTotalW - leftUsedX - 24.f * uiScale;
+
+  if (midAvailW > 100.f * uiScale) {
+    ImGui::SameLine(0, 16.f * uiScale);
+    if (!statusText.empty() && nowSeconds() - statusTime < 8.0) {
+      std::string msg = fitText(statusText, midAvailW);
+      ImGui::TextColored(th.accentLight, "%s", msg.c_str());
+    } else {
+      // what the chosen tool does with the mouse; keys that the keymap sets come from it (Patina and Blender keys differ)
+      auto key = [&](const char* id, const char* text) {
+        const char* k = keyLabel(id);
+        return k && k[0] ? F_("  ·  %s: %s", k, text) : std::string();
+      };
+      std::string hint;
+      switch (tool) {
+        case ViewportTool::Paint:
+        case ViewportTool::Erase:
+        case ViewportTool::Blur:
+        case ViewportTool::Smudge:
+          hint = std::string(T_("Drag to paint  ·  Shift+click: a straight line from the last stroke  ·  Ctrl+wheel or Ctrl+right-drag: size")) +
+                 key("color.sample", T_("take the color under the pointer"));
+          break;
+        case ViewportTool::Clone:
+          hint = T_("Ctrl+click: where to copy from  ·  Drag to paint the copy  ·  Ctrl+wheel: size");
+          break;
+        case ViewportTool::Fill:
+          hint = T_("Click: fill  ·  Drag: fill with the pattern running along the drag  ·  Alt+click: erase the fill");
+          break;
+        case ViewportTool::Picker:
+          hint = T_("Click: take the material or color under the pointer");
+          break;
+        case ViewportTool::SelectFaces:
+          hint = std::string(T_("Click or drag: select faces  ·  Ctrl: deselect")) + key("select.all", T_("all or none"));
+          break;
+        case ViewportTool::Seams:
+          hint = T_("Drag along edges: mark a seam  ·  Shift+click: continue from the last seam  ·  Ctrl: clear seams");
+          break;
+        case ViewportTool::Island:
+          hint = std::string(T_("Paint over the faces for one island  ·  Ctrl: unpaint")) + key("island.make", T_("make the island"));
+          break;
+        case ViewportTool::Note:
+          hint = T_("Click the model: pin a note  ·  Click a pin: edit it");
+          break;
+        case ViewportTool::Object:
+          hint = T_("Drag the handles  ·  G: move  ·  R: turn  ·  S: scale  ·  X, Y or Z: one axis only");
+          break;
+        default:
+          break;
+      }
+      if (!hint.empty()) {
+        std::string fit = fitText(hint, midAvailW);
+        ImGui::TextDisabled("%s", fit.c_str());
+      }
+    }
+  }
+
+  // Right-aligned Blender status + project telemetry
+  const float rightStartX = std::max(leftUsedX + 16.f * uiScale, ws.x - rightTotalW);
+  ImGui::SameLine(rightStartX);
+  if (d.bridge.active) ImGui::TextColored(ImVec4(0.45f, 0.82f, 1.f, 1.f), "%s", blenderInfo.c_str());
+  else ImGui::TextDisabled("%s", blenderInfo.c_str());
+  ImGui::SameLine(0, rightGap);
+  ImGui::TextDisabled("%s", rightInfo.c_str());
   ImGui::End();
 }
 

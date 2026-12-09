@@ -92,7 +92,7 @@ def main():
         check(s("layout")["step"] == "paint", "the paint tool's key (B) goes to the Paint step (%s)" % s("layout")["step"])
         check(found(s, "window.Layers") and found(s, "window.Materials") and found(s, "window.Brushes"),
               "the Paint step shows the layers and the library shelf")
-        check(found(s, "toolbar.slider:size"), "and the brush sliders")
+        check(not found(s, "toolbar.slider:size"), "and no brush sliders in the bar across the top (1.2.25)")
         # ---- Bake: its button bakes; Next goes on to Paint
         click(s, "guided.step.bake")
         s.settle(5)

@@ -263,11 +263,11 @@ void Engine::registerAssistantCommands() {
          "texel_density, symmetry (the mesh symmetry check), high_poly (bake from a high-poly mesh), bake_down (1.1: the layers onto a low-poly model), "
          "new_texture_set (a texture set from the selection), texture_set (the Texture Set panel), blender (the "
          "Blender link), preferences, shortcuts, macros, material_editor (a library material to edit or copy, or a "
-         "new one with a generator), mesh_check (what is wrong with the model, and fixes), export_model (the model with its textures), reduce (fewer polygons), batch (recipes on many files), transform (units, size, turn, origin); and (0.36) a panel brought to the front: layers, properties, materials, brushes, console, history, notes, colors; about, help (shortcuts), welcome, pen_test; and (1.2.12) tutorial: Patina in 5 Minutes, the guided tutorial, in the browser (the result says which page). Only with the window open (not headless).",
+         "new one with a generator), mesh_check (what is wrong with the model, and fixes), export_model (the model with its textures), reduce (fewer polygons), batch (recipes on many files), transform (units, size, turn, origin); and (0.36) a panel brought to the front: layers, properties, materials, brushes, console, history, notes, colors; about, help (shortcuts), welcome, pen_test; and (1.2.12) tutorial: Patina in 5 Minutes, the guided tutorial, in the browser (the result says which page); and (1.2.24) uv_editor: the UV editor beside the 3D view, kept there on the Paint step of the Guided and Blender layouts until it is closed. Only with the window open (not headless).",
          schema({{"window", propEnum({"export", "render", "texel_density", "symmetry", "high_poly", "bake_down", "new_texture_set",
                                       "texture_set", "blender", "preferences", "shortcuts", "macros", "retopology", "mesh_check", "export_model", "reduce", "batch", "transform", "collision", "lightmap",
                                       "material_editor", "layers", "properties", "materials", "brushes", "console",
-                                      "history", "notes", "colors", "about", "help", "welcome", "pen_test", "face_sets", "tutorial"},
+                                      "history", "notes", "colors", "about", "help", "welcome", "pen_test", "face_sets", "tutorial", "uv_editor"},
                                      "The window")},
                  {"preset", propEnum({"blender", "gltf", "unreal", "unity"}, "export: the map layout to start with")},
                  {"what", propEnum({"all", "layer", "mask"}, "export: all layers, only the selected layer, or its mask")},
@@ -306,7 +306,7 @@ void Engine::registerAssistantCommands() {
          schema({{"mode", propEnum({"guided", "full", "blender"}, "Switch to this layout")},
                  {"step", propEnum({"model", "uvs", "bake", "paint", "export"},
                                    "Go to this step (switches to the Guided layout; in the Blender layout, its workspace tab)")},
-                 {"theme", propEnum({"patina", "vivid_dark"}, "Switch to this theme (Edit > Preferences > Display)")},
+                 {"theme", propEnum({"patina", "vivid_dark", "graphite"}, "Switch to this theme (Edit > Preferences > Display)")},
                  {"properties_tab", propEnum({"step", "object", "layer", "texture_set", "face_sets", "retopology", "history", "notes", "console"},
                                              "(1.2.10) The Blender layout's Properties tab to show")},
                  {"pin_properties", prop("boolean", "(1.2.10) Pin the Properties tab (the pin above its tabs): true keeps the "
@@ -324,7 +324,7 @@ void Engine::registerAssistantCommands() {
                  {"name", prop("string", "Layer name (default: the material's name)")},
                  {"strength", propNum("Layer opacity (default 1)", 0, 1)},
                  {"mapping", propEnum({"triplanar", "uv"}, "Projection (default triplanar)")},
-                 {"scale", propNum("Material scale multiplier (default 1)", 0.05, 20)},
+                 {"scale", json{{"type", "number"}, {"minimum", 0.0001}, {"maximum", 1000000}, {"description", "Material Scale: 1 = one repeat as wide as the whole UV square at the UV layout's average texel density, the same in every mapping and at any resolution; 2 = half the size. Any number above 0"}}},
                  {"tint", propColor("Color multiplier [r, g, b] (default white)")},
                  {"region", regionSchema()},
                  {"mask", maskSchema()}},
@@ -342,7 +342,7 @@ void Engine::registerAssistantCommands() {
            MaterialRef ref;
            ref.id = entry->def.id;
            ref.mapping = a.value("mapping", std::string("triplanar")) == "uv" ? 1 : 0;
-           ref.scale = std::clamp(a.value("scale", 1.f), 0.05f, 20.f);
+           ref.scale = std::max(a.value("scale", 1.f), 1e-4f);
            if (a.contains("tint") && a["tint"].is_array() && a["tint"].size() == 3)
              ref.tint = vec3(a["tint"][0].get<float>(), a["tint"][1].get<float>(), a["tint"][2].get<float>());
            Layer& l = d.addFillLayer(ref, name);

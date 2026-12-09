@@ -15,7 +15,8 @@ layout(location = 1) out vec2 oRibbon;  // (1.2.16) the material follows the str
 layout(location = 2) out float oRibbonDist;  // (1.2.17) ... and how far the texel is from that place on the path
 
 #define MAX_STAMPS 64
-uniform int uMode;            // 0 screen projection, 1 3D surface sphere, 2 UV space, 3 face-flag fill
+uniform int uMode;            // 0 screen projection, 1 3D surface sphere, 2 UV space, 3 face-flag fill, 4 mirror copies
+                              // on the surface (1.2.25)
 uniform int uStampCount;
 uniform vec4 uStampA[MAX_STAMPS];  // screen/uv: xy center, z radius, w angle | surface: xyz center, w radius
 uniform vec4 uStampB[MAX_STAMPS];  // x flow, y roundness, z angle (surface), w unused
@@ -33,9 +34,13 @@ uniform float uNear;
 uniform float uFar;
 uniform int uOrtho;
 uniform float uPixelWorld;    // world size of one pixel at distance 1 (persp) or absolute (ortho)
-uniform int uBackfaceCull;
-uniform int uOcclusion;       // 1 = only paint visible surfaces
-uniform float uAngleFalloff;  // 0 = none; otherwise cos of the grazing limit
+// (1.2.25) Paint hidden surfaces, the same for the Screen and Surface brushes: uCamTests 1 = surfaces hidden from the
+// camera by more than uFoldDepth take no paint (object units). 0: only what it sees, and nothing turned away from it;
+// more = Behind folds, both sides within that depth. 0 = Through: everything under the brush. A surface stroke's mirror copies the camera
+// can't see have no camera tests: they keep to the surfaces facing their own brush normal.
+uniform int uCamTests;
+uniform float uFoldDepth;
+uniform float uAngleFalloff;  // Edge fade: 0 = none; otherwise cos of the grazing limit
 uniform uint uFillFlag;
 uniform uint uLockFlag;       // != 0: only faces with this loop flag (topology / island lock)
 uniform int uRibbon;          // (1.2.16) 1: oRibbon gets the texel's place on the stroke
@@ -47,6 +52,27 @@ float linearDepth(float d) {
   if (uOrtho == 1) return uNear + d * (uFar - uNear);
   float z = d * 2.0 - 1.0;
   return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear));
+}
+
+// the camera tests of a surface point (object space): the weight it takes (Edge fade), < 0 when it takes no paint
+float cameraWeight(vec3 pos, vec3 N) {
+  vec4 clip = uViewProj * vec4(pos, 1.0);
+  if (clip.w <= 0.0) return -1.0;
+  vec3 ndc = clip.xyz / clip.w;
+  vec3 V = uOrtho == 1 ? normalize(uCamPos) : normalize(uCamPos - pos);
+  float ndv = dot(N, V);
+  float w = 1.0;
+  if (uAngleFalloff > 0.0) w = smoothstep(uAngleFalloff, min(uAngleFalloff + 0.25, 1.0), abs(ndv));
+  if (uCamTests == 0) return w;
+  // only what the camera sees: nothing turned away from it. Behind folds: a fold's far side is turned away (the half of
+  // a pleat that leans back), so both sides, within the depth
+  if (uFoldDepth <= 0.0 && ndv <= 0.0) return -1.0;
+  if (any(greaterThan(abs(ndc.xy), vec2(1.0)))) return w;  // (off screen: nothing there hides it)
+  float sceneD = linearDepth(texture(uDepth, ndc.xy * 0.5 + 0.5).r);
+  float selfD = linearDepth(ndc.z * 0.5 + 0.5);
+  float footprint = (uOrtho == 1 ? uPixelWorld : uPixelWorld * selfD) * 3.0 / max(abs(ndv), 0.15);
+  if (selfD > sceneD + max(footprint, selfD * 0.002) + uFoldDepth) return -1.0;
+  return w;
 }
 
 float dab(vec2 d, float angle, float roundness) {
@@ -86,7 +112,7 @@ void ribbon(vec3 q) {
   bool have = cur.x < 1e29;
   float bestD = have ? texelFetch(uRibbonDistPrev, at, 0).r : 1e30;
   for (int i = 0; i < uStampCount; ++i) {
-    bool surface = uMode == 1;
+    bool surface = uMode == 1 || uMode == 4;
     vec3 b = surface ? uStampA[i].xyz : vec3(uStampA[i].xy, 0.0);
     float radius = surface ? uStampA[i].w : uStampA[i].z;
     vec3 a = uStampP[i].xyz;
@@ -129,8 +155,15 @@ void main() {
       keep *= 1.0 - clamp(dab(d, A.w, B.y) * B.x, 0.0, 1.0);
     }
     s = 1.0 - keep;
-  } else if (uMode == 1) {
+  } else if (uMode == 1 || uMode == 4) {
+    // (1.2.25) 1: the Surface brush, under the camera tests as the Screen brush is; 4: a screen or surface stroke's
+    // mirror copies on the surface the camera may not see: only the surfaces facing their own brush normal
     vec3 N = normalize(vNormal);
+    float camW = 1.0;
+    if (uMode == 1) {
+      camW = cameraWeight(vPos, N);
+      if (camW <= 0.0) discard;
+    }
     float keep = 1.0;
     for (int i = 0; i < uStampCount; ++i) {
       vec4 A = uStampA[i];
@@ -140,16 +173,16 @@ void main() {
       float r = A.w;
       if (dot(off, off) > r * r) continue;
       float facing = dot(N, bn);
-      if (facing <= 0.05) continue;
+      if (uMode == 4 && facing <= 0.05) continue;
       // brush plane frame
       vec3 up = abs(bn.y) < 0.99 ? vec3(0, 1, 0) : vec3(1, 0, 0);
       vec3 tx = normalize(cross(up, bn));
       vec3 ty = cross(bn, tx);
       vec2 d = vec2(dot(off, tx), dot(off, ty)) / r;
-      float a = dab(d, B.z, B.y) * smoothstep(0.05, 0.35, facing);
+      float a = dab(d, B.z, B.y) * (uMode == 4 ? smoothstep(0.05, 0.35, facing) : 1.0);
       keep *= 1.0 - clamp(a * B.x, 0.0, 1.0);
     }
-    s = 1.0 - keep;
+    s = (1.0 - keep) * camW;
   } else {
     vec4 clip = uViewProj * vec4(vPos, 1.0);
     if (clip.w <= 0.0) discard;
@@ -157,18 +190,9 @@ void main() {
     if (any(greaterThan(abs(ndc.xy), vec2(1.02)))) discard;
     vec2 sp = (ndc.xy * 0.5 + 0.5) * uViewport;
     rq = vec3(sp, 0.0);
-    // facing
-    vec3 N = normalize(vNormal);
-    vec3 V = uOrtho == 1 ? normalize(uCamPos) : normalize(uCamPos - vPos);
-    float ndv = dot(N, V);
-    if (uBackfaceCull == 1 && ndv <= 0.0) discard;
-    float facingW = 1.0;
-    if (uAngleFalloff > 0.0) facingW = smoothstep(uAngleFalloff, min(uAngleFalloff + 0.25, 1.0), abs(ndv));
-    // visibility against the viewport depth buffer
-    float sceneD = linearDepth(texture(uDepth, ndc.xy * 0.5 + 0.5).r);
-    float selfD = linearDepth(ndc.z * 0.5 + 0.5);
-    float footprint = (uOrtho == 1 ? uPixelWorld : uPixelWorld * selfD) * 3.0 / max(abs(ndv), 0.15);
-    if (uOcclusion == 1 && selfD > sceneD + max(footprint, selfD * 0.002)) discard;
+    // facing, visibility against the viewport depth buffer, Edge fade
+    float facingW = cameraWeight(vPos, normalize(vNormal));
+    if (facingW <= 0.0) discard;
     // 2x2 supersampling inside the texel footprint for clean edges
     vec2 dx = dFdx(sp) * 0.25, dy = dFdy(sp) * 0.25;
     if (length(dx) + length(dy) > 4.0) {
@@ -181,5 +205,5 @@ void main() {
   }
   if (s <= 0.0) discard;
   oMask = vec4(s);
-  if (uRibbon == 1) ribbon(uMode == 1 ? vPos : uMode == 2 ? vec3(vUV, 0.0) : rq);
+  if (uRibbon == 1) ribbon(uMode == 1 || uMode == 4 ? vPos : uMode == 2 ? vec3(vUV, 0.0) : rq);
 }

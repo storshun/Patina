@@ -107,6 +107,16 @@ size_t App::overlappingIslandCount() {
 void App::openWindowByName(const std::string& w, const json& a) {
   // (0.46) in the Guided layout a docked panel is in a step: that step comes up (the Paint step's side tabs: the one
   // asked for); the panels it has no room for are in the Full layout
+  if (w == "uv_editor") {  // (1.2.24) beside the 3D view: on the Paint step it stays there, else the UVs step
+    uvBesideView = true;
+    if (guidedOn() || blenderOn()) {
+      if (guidedStep != GuidedStep::Paint && guidedStep != GuidedStep::UVs)
+        blenderOn() ? setBlenderStep(GuidedStep::UVs) : setGuidedStep(GuidedStep::UVs);
+    } else {
+      focusWindowNext = "UV Editor";
+    }
+    return;
+  }
   if (blenderOn() && blenderOpenWindow(w)) return;  // (1.2.7) the Blender layout: its tab
   if (guidedOn()) {
     if (w == "layers" || w == "materials" || w == "brushes" || w == "properties" || w == "colors" || w == "history") {

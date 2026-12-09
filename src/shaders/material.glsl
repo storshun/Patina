@@ -49,17 +49,59 @@ struct MatTap {
   vec4 extra;
 };
 
-MatTap matTap(vec2 uv) {
-  uv = rot2(uMatRotation) * uv + uMatOffset;
+// (1.2.22) How much of the surface one texel covers, for the material's mip level. dx / dy: the object-space step
+// to the next texel across and up; uvx / uvy: the same steps in the coordinate sampleMaterial gets as meshUV (atlas
+// UV). Paint, fill layers and mask effects run over the texture texel by texel, and the GPU's own derivatives are
+// undefined beside texels that skip the work (outside a stroke, a polygon fill or a UV island): a texel there read
+// the material at its sharpest level and kept the full pattern as speckles along the edge. Every tap takes its
+// level from these steps instead (textureGrad), the same way at every texel.
+struct MatFootprint {
+  vec3 dx, dy;
+  vec2 uvx, uvy;
+};
+
+bool matCovered(sampler2D posMap, ivec2 q) {
+  ivec2 size = textureSize(posMap, 0);
+  return all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, size)) && texelFetch(posMap, q, 0).w > 0.5;
+}
+// the step to the neighbor along d, the shorter of the two sides (a step into another island is a jump), one side
+// at an island's border; zero when neither neighbor is on the surface
+vec3 matTexelStep(sampler2D posMap, ivec2 p, ivec2 d) {
+  vec3 P = texelFetch(posMap, p, 0).xyz;
+  bool a = matCovered(posMap, p + d), b = matCovered(posMap, p - d);
+  vec3 f = a ? texelFetch(posMap, p + d, 0).xyz - P : vec3(0);
+  vec3 g = b ? P - texelFetch(posMap, p - d, 0).xyz : vec3(0);
+  if (a && b) return dot(f, f) <= dot(g, g) ? f : g;
+  return a ? f : g;
+}
+// the footprint of texel p of a position map; uvPerTexel: how far meshUV moves per texel
+MatFootprint matFootprint(sampler2D posMap, ivec2 p, vec2 uvPerTexel) {
+  MatFootprint f;
+  f.dx = matTexelStep(posMap, p, ivec2(1, 0));
+  f.dy = matTexelStep(posMap, p, ivec2(0, 1));
+  // a sliver one texel wide: the other step stands in for the missing one
+  if (dot(f.dx, f.dx) <= 0.0) f.dx = f.dy;
+  if (dot(f.dy, f.dy) <= 0.0) f.dy = f.dx;
+  f.uvx = vec2(uvPerTexel.x, 0.0);
+  f.uvy = vec2(0.0, uvPerTexel.y);
+  return f;
+}
+
+// uv: the plane position; gx / gy: how far it moves over one texel (or pixel) across and up
+MatTap matTap(vec2 uv, vec2 gx, vec2 gy) {
+  mat2 R = rot2(uMatRotation);
+  uv = R * uv + uMatOffset;
+  gx = R * gx;
+  gy = R * gy;
   MatTap t;
-  t.color = texture(uMatColorTex, uv).rgb;
-  t.rmh = texture(uMatRMHTex, uv).rgb;
-  vec3 n = decodeNormal(texture(uMatNormalTex, uv).rgb);
-  n.xy = transpose(rot2(uMatRotation)) * n.xy;  // back into the unrotated plane frame
+  t.color = textureGrad(uMatColorTex, uv, gx, gy).rgb;
+  t.rmh = textureGrad(uMatRMHTex, uv, gx, gy).rgb;
+  vec3 n = decodeNormal(textureGrad(uMatNormalTex, uv, gx, gy).rgb);
+  n.xy = transpose(R) * n.xy;  // back into the unrotated plane frame
   n.xy *= uMatNormalStrength;
   t.n = normalize(n);
-  t.emissive = texture(uMatEmissiveTex, uv).rgb;
-  t.extra = texture(uMatExtraTex, uv);
+  t.emissive = textureGrad(uMatEmissiveTex, uv, gx, gy).rgb;
+  t.extra = textureGrad(uMatExtraTex, uv, gx, gy);
   return t;
 }
 
@@ -75,9 +117,9 @@ vec2 atlasToMeshUV(vec2 a) {
 }
 
 // the material at a plane position (UV and screen mappings, and the follow-the-stroke ribbon)
-MatSample sampleMaterialPlanar(vec2 uv) {
+MatSample sampleMaterialPlanar(vec2 uv, vec2 gx, vec2 gy) {
   MatSample s;
-  MatTap t = matTap(uv);
+  MatTap t = matTap(uv, gx, gy);
   s.color = t.color;
   s.rough = t.rmh.r;
   s.metal = t.rmh.g;
@@ -88,8 +130,16 @@ MatSample sampleMaterialPlanar(vec2 uv) {
   return s;
 }
 
-// pos/normal: object space; T/sign: mesh tangent frame; meshUV: texture coordinate
-MatSample sampleMaterial(vec3 pos, vec3 N, vec4 T, vec2 meshUV) {
+// the screen mapping's plane position of an object-space point
+vec2 matScreenUV(vec3 pos) {
+  vec4 c = uMatScreenVP * vec4(pos, 1.0);
+  vec2 ndc = c.xy / max(c.w, 1e-6);
+  // centered on the view, image aspect preserved: scale 1 = image fills the view height
+  return vec2(ndc.x * uMatScreenAspect / max(uMatImageAspect, 1e-3), ndc.y) * 0.5 * uMatScale + 0.5;
+}
+
+// pos/normal: object space; T/sign: mesh tangent frame; meshUV: texture coordinate; fp: the texel's footprint
+MatSample sampleMaterial(vec3 pos, vec3 N, vec4 T, vec2 meshUV, MatFootprint fp) {
   MatSample s;
   s.normal = vec3(0, 0, 1);
   if (uMatHasTex == 0) {
@@ -100,25 +150,28 @@ MatSample sampleMaterial(vec3 pos, vec3 N, vec4 T, vec2 meshUV) {
     s.emissive = uMatFlatEmissive;
     s.extra = uMatFlatExtra;
   } else if (uMatMapping == 1 || uMatMapping == 2) {
-    vec2 uv;
+    vec2 uv, gx, gy;
     if (uMatMapping == 1) {
       uv = atlasToMeshUV(meshUV) * uMatScale;
+      float g = float(max(uAtlasGrid, 1));  // (each atlas cell is a whole UV tile)
+      gx = fp.uvx * g * uMatScale;
+      gy = fp.uvy * g * uMatScale;
     } else {
-      vec4 c = uMatScreenVP * vec4(pos, 1.0);
-      vec2 ndc = c.xy / max(c.w, 1e-6);
-      // centered on the view, image aspect preserved: scale 1 = image fills the view height
-      uv = vec2(ndc.x * uMatScreenAspect / max(uMatImageAspect, 1e-3), ndc.y) * 0.5 * uMatScale + 0.5;
+      uv = matScreenUV(pos);
+      gx = matScreenUV(pos + fp.dx) - uv;
+      gy = matScreenUV(pos + fp.dy) - uv;
     }
-    s = sampleMaterialPlanar(uv);
+    s = sampleMaterialPlanar(uv, gx, gy);
   } else {
     vec3 w = pow(abs(N), vec3(uMatTriSharpness));
     w /= max(w.x + w.y + w.z, 1e-5);
     vec3 p = pos * uMatScale;
-    // Skip planes with negligible weight (saves texture taps)
+    vec3 ex = fp.dx * uMatScale, ey = fp.dy * uMatScale;
+    // Skip planes with negligible weight (saves texture taps; the explicit gradients keep that safe)
     MatTap zero = MatTap(vec3(0), vec3(0), vec3(0, 0, 1), vec3(0), vec4(0));
-    MatTap tx = w.x > 0.001 ? matTap(p.zy) : zero;
-    MatTap ty = w.y > 0.001 ? matTap(p.xz) : zero;
-    MatTap tz = w.z > 0.001 ? matTap(p.xy) : zero;
+    MatTap tx = w.x > 0.001 ? matTap(p.zy, ex.zy, ey.zy) : zero;
+    MatTap ty = w.y > 0.001 ? matTap(p.xz, ex.xz, ey.xz) : zero;
+    MatTap tz = w.z > 0.001 ? matTap(p.xy, ex.xy, ey.xy) : zero;
     if (uMatTriBlend == 1) {
       // Where two projections meet, a cross-fade shows both patterns at part strength (ghosting,
       // worst with sharp repeating patterns such as tread plate or tiles). Here each point takes

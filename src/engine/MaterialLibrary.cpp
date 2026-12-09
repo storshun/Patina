@@ -347,6 +347,7 @@ json MaterialRef::toJson() const {
                     {"sheen", flat.sheen}, {"coat", flat.coat}, {"subsurface", flat.subsurface}}},
           {"mapping", mapping},
           {"scale", scale},
+          {"scale_unit", legacyScale ? "legacy" : "texel"},
           {"rotation", rotationDeg},
           {"offset", {offset.x, offset.y}},
           {"triplanar_sharpness", triplanarSharpness},
@@ -376,7 +377,11 @@ void MaterialRef::fromJson(const json& j) {
     flat.subsurface = f.value("subsurface", flat.subsurface);
   }
   mapping = j.value("mapping", mapping);
-  scale = j.value("scale", scale);
+  if (j.contains("scale")) {
+    scale = std::max(j.value("scale", scale), 1e-4f);  // (1.2.25: no upper bound; only above 0)
+    // (1.2.25) a Scale written before it was in texels (no unit) is read against the model it is laid on
+    legacyScale = j.value("scale_unit", std::string("legacy")) != "texel";
+  }
   rotationDeg = j.value("rotation", rotationDeg);
   offset = v2(j.value("offset", json()), offset);
   triplanarSharpness = j.value("triplanar_sharpness", triplanarSharpness);
@@ -911,7 +916,36 @@ void MaterialLibrary::renderThumbnail(Texture2D& out, MaterialType type, const M
   drawFullscreenTriangle();
 }
 
-void MaterialLibrary::bind(const Shader& s, const MaterialRef& ref, int u, const mat4& screenVP, float screenAspect) {
+float MaterialLibrary::defaultScaleOf(const std::string& id) const {
+  if (id.empty()) return 1.f;
+  const Entry* e = const_cast<MaterialLibrary*>(this)->find(id);  // (find reads only; it knows renamed ids)
+  return e ? std::max(e->def.defaultScale, 1e-4f) : 1.f;
+}
+
+// (1.2.25) one repeat covers kScaleTexels / (Scale x default scale) texels at the layout's density, whatever the mapping:
+// tri-planar repeats per object unit = texels per unit / texels per repeat; UV per tile = tile texels / texels per
+// repeat; the screen mapping per view height = the view's texels / texels per repeat
+float MaterialLibrary::shaderScale(const MaterialRef& ref, const MatScaleContext& c) const {
+  const float k = std::max(ref.scale * defaultScaleOf(ref.id), 1e-6f);
+  if (ref.legacyScale || !c.valid()) return k;  // (a legacy Scale, or no model: the old meaning)
+  const float perRepeat = kScaleTexels / k;
+  if (ref.mapping == 1) return c.tileRes / perRepeat;
+  if (ref.mapping == 2) return c.viewHeight * c.texelsPerUnit / perRepeat;
+  return c.texelsPerUnit / perRepeat;
+}
+
+bool MaterialLibrary::upgradeScale(MaterialRef& ref, const MatScaleContext& c) const {
+  if (!ref.legacyScale || !c.valid()) return false;
+  const float d = defaultScaleOf(ref.id);
+  const float oldShader = std::max(ref.scale * d, 1e-6f);  // the old uMatScale
+  const float texels = ref.mapping == 1 ? c.tileRes : ref.mapping == 2 ? c.viewHeight * c.texelsPerUnit : c.texelsPerUnit;
+  ref.scale = oldShader * kScaleTexels / std::max(texels, 1e-6f) / d;
+  ref.legacyScale = false;
+  return true;
+}
+
+void MaterialLibrary::bind(const Shader& s, const MaterialRef& ref, int u, const MatScaleContext& ctx, const mat4& screenVP,
+                           float screenAspect) {
   ensureDefaults();
   Entry* e = ref.id.empty() ? nullptr : find(ref.id);
   bool hasTex = e && e->def.type != MaterialType::Flat && ensureBaked(*e, bakeSize);
@@ -929,8 +963,7 @@ void MaterialLibrary::bind(const Shader& s, const MaterialRef& ref, int u, const
       if (loc >= 0) glProgramUniform2fv(s.id(), loc, kMaxTiles, &o[0].x);
     }
   }
-  float scale = ref.scale * (e ? e->def.defaultScale : 1.f);
-  s.set("uMatScale", scale);
+  s.set("uMatScale", shaderScale(ref, ctx));
   s.set("uMatRotation", glm::radians(ref.rotationDeg));
   s.set("uMatOffset", ref.offset);
   s.set("uMatTriSharpness", ref.triplanarSharpness);
@@ -997,6 +1030,42 @@ FlatValues MaterialLibrary::averageValues(Entry& e) {
   f.height = r.z;
   f.emissive = vec3(em);
   return f;
+}
+
+const std::vector<float>& MaterialLibrary::detailCurve(Entry& e) {
+  static const std::vector<float> none;
+  if (e.def.type == MaterialType::Flat || !ensureBaked(e, bakeSize)) return none;
+  MaterialGpu& g = e.gpu;
+  if (!g.detail.empty()) return g.detail;
+  // the spread (standard deviation) of luminance and of height at each level; a level keeps the share of the
+  // full texture's spread that is left once its texels average the finer ones together
+  auto spreads = [](const Texture2D& t, int ch, bool lum) {
+    std::vector<float> out;
+    for (int l = 0; l < t.levels(); ++l) {
+      Image i = t.download(4, l);
+      size_t n = size_t(i.width) * i.height;
+      if (!n) break;
+      double s = 0, s2 = 0;
+      for (size_t k = 0; k < n; ++k) {
+        const float* p = &i.pixels[k * 4];
+        double v = lum ? 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2] : p[ch];
+        s += v, s2 += v * v;
+      }
+      double m = s / double(n);
+      out.push_back(float(std::sqrt(std::max(0.0, s2 / double(n) - m * m))));
+    }
+    return out;
+  };
+  std::vector<float> c = spreads(g.color, 0, true), h = spreads(g.rmh, 2, false);
+  size_t L = std::max(c.size(), h.size());
+  for (size_t l = 0; l < L; ++l) {
+    float k = 0, w = 0;
+    if (l < c.size() && c[0] > 1e-3f) k += c[l] / c[0], w += 1;
+    if (l < h.size() && h[0] > 1e-3f) k += h[l] / h[0], w += 1;
+    g.detail.push_back(w > 0 ? std::clamp(k / w, 0.f, 1.f) : 1.f);
+  }
+  if (!g.detail.empty()) g.detail[0] = 1.f;
+  return g.detail;
 }
 
 }  // namespace patina

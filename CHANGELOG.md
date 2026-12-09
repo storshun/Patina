@@ -3,6 +3,131 @@
 What changed in each version, newest first. The manual (Help › Manual, or `docs/manual`) explains how to use each
 feature, and [docs/ROADMAP.md](docs/ROADMAP.md) lists every feature with the version it came in.
 
+## 1.2.25 (2026-12-09)
+
+### Added
+
+- **Aim a fill by dragging.** With the Fill tool, press on the model and drag: the material turns so its pattern runs
+  along the drag, and the faces show the material exactly as the fill will lay it down while you drag. Let go to fill.
+  Hold Ctrl to turn in steps of 15°, and press Esc or right-click to stop without filling. A plain click fills as
+  before. This works with every Pattern (UV, Tri-planar and From the view).
+- **You can see Smoothing on the cursor.** With Smoothing on, the paint trails the pointer, and the cursor used to stay
+  on the pointer, so the paint seemed to lag for no reason. Now, between strokes, a dashed ring round the pointer shows
+  the Smoothing distance. During a stroke the brush circle sits where the paint actually lands, with a line from it to
+  the pointer, like a rope you pull. This works in the 3D view and in the UV editor.
+- **The model's swatches.** Every material setup you paint or fill with is kept with the model: the material, its
+  Pattern, Scale, Rotation and whether it follows the stroke, or the flat color. They are in the material library's
+  new **This model** tab, newest first. Click one to paint with it exactly as it was, or right-click it to add it as a
+  fill layer or forget it. The same setup used again moves to the front instead of being added twice. The swatches are
+  saved with the project.
+- **Five steps in the Guided layout.** The steps are now Model, UVs, **Texture & Bake**, Paint and Export. *Texture &
+  Bake* is where you choose the texture size and whether each material slot or UDIM tile gets its own texture, then
+  bake the surface maps. In the Paint step the brushes and every brush setting are on the left, the materials along
+  the bottom and the layers on the right.
+- **The UV Toolkit.** The UVs step (and the UV Toolkit panel in the other layouts) has every UV tool in four sections:
+  *Cut & Seams*, *Unwrap & Flatten*, *Orient, Align & Pins* and *Pack & Texel Density*, with a summary at the top (the
+  islands, the seams, how much of the square is used, overlaps and faces without UVs). New tools line islands up
+  (left, right, top, bottom, center) and space them out evenly across or down.
+- **Handles in the UV editor.** Turn on *Handles* to move, turn and scale the selected islands by dragging, with a
+  readout of the change. Ctrl turns in steps of 15°, and right-click or Esc cancels.
+- **The Blender layout's left side panel.** A side panel on the left has tabs for the Brush Studio, Colors, the scene
+  and lighting, the Blender link and the material editor.
+- **+Fill and +Mask on the materials.** Hover a material in the library to add it as a fill layer or as a mask in one
+  click.
+- **The status bar shows the shortcuts** for the tool you are using, and the tool strip can show only the tools for
+  the step you are on in the Blender layout (right-click the strip and choose *Only the Tools for This Step*).
+- **The Graphite theme**, a neutral charcoal theme with a blue accent (Edit › Preferences › Display › Theme).
+
+### Changed
+
+- **Every brush setting is in one place.** Settings that change how the brush paints used to be spread over the bar
+  above the 3D view, the tool strip and several parts of Properties, and some of them overlapped. Now they are all in
+  one brush panel, in the order you need them: *Brush*, *Size and strength*, *Material*, *Rotation*, *Where it paints*,
+  *Symmetry*, *Channels*, *Pen and smoothing* and *Stencil*. The panel is **Properties** in the Full layout, **Brush
+  Studio** on the left in the Blender layout, and the left column of the Paint step in the Guided layout. It also has
+  the brush presets at the top, so picking a brush and setting it up happen in the same place. The bar above the 3D
+  view keeps only the chosen tool's own controls, Solo, the view mode and the overlays. Hover over a setting to see
+  what it does.
+- **Brush rotation and Material rotation, side by side.** *Follow path* is now **Brush rotation** (the tip turns along
+  the stroke) and *Follow the stroke* is now **Material rotation** (the material's pattern is laid along the stroke).
+  They sit next to each other in the *Rotation* section, each with its angle, and each explains itself on hover.
+  Material rotation's *Rope* and the brush's *Lazy mouse* were the same thing; they are now one setting, **Smoothing**.
+- **Where the brush paints is three plain questions.** *Projection* is **From the view** or **On the surface** (the UV
+  projection was the same as painting in the UV editor and is gone from the 3D view; older presets that used it paint
+  from the view). **Paint hidden surfaces** replaces *Occlusion* and *Backface culling*: **No**, **Behind folds** (also
+  surfaces just behind the one in front, up to **Fold depth** brush widths, such as the inside of pleats) or **All the
+  way through**. **Keep the stroke inside** replaces the topology, island, texture set and face set locks, which could
+  be on together and fight: it holds one choice, the part, the UV island, the texture set or the face set.
+- **A stroke kept inside a UV island paints the whole island.** Other mesh in front of the island no longer blocks the
+  brush or takes paint: the stroke stays on the first island the brush hits, even where more of the model is in front.
+- **One Scale for every pattern.** A material's Scale used to mean repeats per object unit in Tri-planar, per UV square
+  in UV and per view height when projected from the view, so the same number gave three different sizes. Now Scale 1
+  is one repeat as wide as the whole UV square at the model's average texel density, in all three, and a pattern keeps
+  its size when the texture resolution changes. Scale has no upper limit any more: drag up to 100 or Ctrl+click and type
+  any number. Projects, smart materials and presets from before are converted when they are opened, so they look the
+  same as before, and the conversion is not an undo step.
+- **The layer and mask panels use the same words.** Their *Projection* (Tri-planar, UV, Screen) is now *Pattern*
+  (Tri-planar, UV, From the view), as in Properties.
+
+### Fixed
+
+- A fill with the From the view Pattern used the view of the last brush stroke instead of the current view, so its
+  pattern could come out fanned or stretched.
+
+### MCP
+
+- `set_brush`: `hidden_surfaces` (`no`, `behind_folds`, `through`), `fold_depth`, and `keep_inside` (`none`,
+  `connected`, `island`, `texture_set`, `face_set`). The old `occlusion` and `lock_*` arguments still
+  work and map onto these; replies still include `lock_topology`, `lock_island`, `lock_set` and `lock_face_set`.
+  `projection` is `screen` or `surface` (`uv` is read as `screen`). `lazy_radius` is the Smoothing.
+- `set_paint_material`: `scale` is in the new meaning and has no upper limit. `follow_rope` sets the brush's
+  Smoothing.
+- New brush preset `behind_folds`; the `uv_brush` preset is gone.
+- `fill`: `drag_to` [x, y] (with `point`) aims the fill as a drag from `point` to `drag_to` does, and the reply gives the
+  `rotation` it used.
+- New `model_swatches`: lists the model's swatches; `use` paints with one and `forget` removes one.
+
+## 1.2.24 (2026-12-07)
+
+### Changed
+
+- **The UV editor stays open while you paint.** In the Guided and Blender layouts, picking a paint tool after a UV
+  tool used to take the UV editor away. Now it stays beside the 3D view on the Paint step, so you can watch the
+  texture while you paint on the model. A small close button in its top right corner takes it away; *UV › Keep the UV
+  Editor While Painting* brings it back, and Patina remembers your choice. MCP: `open_window {window: "uv_editor"}`.
+
+## 1.2.23 (2026-12-07)
+
+### Fixed
+
+- **Stretched burst in a polygon fill after a Follow Stroke stroke.** With the paint material set to follow the
+  stroke, a polygon fill made after a paint stroke laid the material along that stroke's path wherever the stroke had
+  been, so a burst of hyper-stretched pattern showed in the middle of an otherwise even fill. A fill has no path: it
+  now lays the material the way its mapping says, everywhere.
+
+## 1.2.22 (2026-12-06)
+
+### Added
+
+- **See the paint material before you paint.** With the Paint tool over the model, the brush circle shows the paint
+  material as the stroke would lay it down there: its pattern at the Scale and Rotation you set, and only as sharp as
+  the texture can hold it. A pattern too fine for the texture shows as the blur it would paint as. While you drag
+  **Scale** or **Rotation**, the whole model shows it until you let go, and the new **pin** beside them keeps it on
+  the whole model. Under Scale, a readout says how big one repeat of the pattern is on the model, how many texels of
+  the texture it gets (measured under the brush) and how much of the material's detail those keep. **Sharpest
+  Scale** sets the finest Scale the texture still keeps sharp. A fill layer's settings show the same numbers. On by
+  default (Preferences › Features: *See the paint material before painting*). MCP: `paint_material_scale {faces,
+  selection, fit}` reads the numbers (and with `fit` sets the Scale), and `set_paint_material {preview_on_model}`
+  pins the preview, so `render_view` shows it.
+
+### Fixed
+
+- **Speckled lines along stroke, fill and island edges with a fine pattern.** Paint, fill layers and mask effects
+  picked the material's level of detail from the GPU's own derivatives, which are undefined beside texels that skip
+  the work. Along the edge of a stroke, a polygon fill or a UV island, a texel could then read the pattern at full
+  detail inside an even blur, which left a dotted streak. Each texel now takes its level of detail from its own
+  footprint on the surface, so the edge looks like the inside.
+
 ## 1.2.21 (2026-11-30)
 
 ### Added

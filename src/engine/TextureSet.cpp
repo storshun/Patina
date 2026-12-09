@@ -880,7 +880,7 @@ const Texture2D& TextureSet::evalMaskStack(const Layer& L, const AABB& bounds) {
   // patterns: bake their materials first (baking uses framebuffers and texture units of its own)
   for (auto& e : L.maskEffects)
     if (e.enabled && e.type == MaskEffect::Pattern && materials && !e.pattern.id.empty())
-      if (auto* en = materials->find(e.pattern.id)) materials->ensureBaked(*en, materials->bakeSize);
+      if (auto* en = materials->find(e.pattern.id)) materials->ensureBaked(*en, materials->bakeSizeOf(*en));
   // (a baked map layer's own smart masks read the bakes: the views are what it makes)
   auto map = [&](int k) -> const Texture2D& { return L.isBaked() ? bakedRaw(k) : bakedView(k); };
   auto bindMaps = [&](Shader& s) {

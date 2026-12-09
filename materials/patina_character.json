@@ -388,6 +388,47 @@
    ]
   },
   {
+   "id": "patina_hair_neutral",
+   "name": "Hair Neutral",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair",
+   "description": "Neutral gray brown hair: fine strands along V, loose locks, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#585858",
+    "roughness": [
+     0.4,
+     0.6
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.25,
+    "variation": 0.15,
+    "extra": [
+     0.5,
+     0,
+     0,
+     0
+    ],
+    "seed": 3,
+    "sheen": 0.3
+   },
+   "tags": [
+    "hair",
+    "neutral",
+    "realistic",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
    "id": "patina_hair_blonde",
    "name": "Hair Blonde",
    "category": "Character",
@@ -502,6 +543,47 @@
    ]
   },
   {
+   "id": "patina_hair_anime_neutral",
+   "name": "Hair Anime Neutral",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair",
+   "description": "Neutral gray anime hair: two clean tones and a zig-zag highlight ring, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#545454",
+    "roughness": [
+     0.55,
+     0.7
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 4,
+    "detail": 4,
+    "height": 0.08,
+    "variation": 0.0,
+    "extra": [
+     0.3,
+     1,
+     1,
+     0
+    ],
+    "seed": 2
+   },
+   "tags": [
+    "anime",
+    "hair",
+    "neutral",
+    "stylized",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
    "id": "patina_hair_anime_blue",
    "name": "Hair Anime Navy",
    "category": "Character",
@@ -538,6 +620,606 @@
     "stylized",
     "anime"
    ]
+  },
+  {
+   "id": "patina_hair_strands_black",
+   "name": "Hair Strands Black",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Straight black hair drawn strand by strand, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#1c1a19",
+    "color_b": "#4a4440",
+    "color_c": "#070606",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     0,
+     0.4,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "straight"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_dark_brown",
+   "name": "Hair Strands Dark Brown",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Straight dark brown hair drawn strand by strand, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#3b2416",
+    "color_b": "#6e4a30",
+    "color_c": "#120a06",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     0,
+     0.5,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "straight"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_straight_neutral",
+   "name": "Hair Strands Straight Neutral",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Neutral gray straight hair drawn strand by strand, roots toward V = 1, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#5b5b5b",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     0,
+     0.5,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "neutral",
+    "realistic",
+    "straight",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_hair_strands_chestnut_wavy",
+   "name": "Hair Strands Chestnut Wavy",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Wavy chestnut hair: strands in locks that sway together, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#5e3420",
+    "color_b": "#9a5e3a",
+    "color_c": "#1e0f08",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 5,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     1,
+     0.5,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "wavy"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_wavy_neutral",
+   "name": "Hair Strands Wavy Neutral",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Neutral gray wavy hair in locks that sway together, roots toward V = 1, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#505050",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 5,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     1,
+     0.5,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "neutral",
+    "realistic",
+    "tintable",
+    "wavy"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_hair_strands_auburn_wavy",
+   "name": "Hair Strands Auburn Wavy",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Wavy auburn hair: strands in locks that sway together, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#7a3418",
+    "color_b": "#b85a32",
+    "color_c": "#2a0e05",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 5,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     1,
+     0.5,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35,
+    "seed": 7
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "wavy"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_honey_blonde_wavy",
+   "name": "Hair Strands Honey Blonde Wavy",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Wavy honey blonde hair with sun-lightened ends, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b08a55",
+    "color_b": "#e8d2a0",
+    "color_c": "#5a4022",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 5,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     1,
+     0.5,
+     0.3,
+     0.0
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "wavy"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_platinum",
+   "name": "Hair Strands Platinum",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Straight platinum blonde hair drawn strand by strand, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#d0c9ba",
+    "color_b": "#ece7dc",
+    "color_c": "#7e786c",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     0,
+     0.4,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "straight"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_salt_and_pepper",
+   "name": "Hair Strands Salt and Pepper",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Graying dark hair: white strands scattered through it, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#3a3633",
+    "color_b": "#b8b6b2",
+    "color_c": "#141210",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     0.3,
+     0.5,
+     0.0,
+     0.7
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "gray"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_ombre",
+   "name": "Hair Strands Ombre",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Dark brown hair fading to blonde at the ends (lay V along the hair once), roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#2c1c12",
+    "color_b": "#d8b98a",
+    "color_c": "#0e0805",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 5,
+    "detail": 4,
+    "height": 0.35,
+    "variation": 0.5,
+    "extra": [
+     1,
+     0.5,
+     0.9,
+     0.0
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "wavy"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_red_curly",
+   "name": "Hair Strands Red Curly",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Curly red hair: spiral ringlets with a little frizz, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#7a3418",
+    "color_b": "#c0663a",
+    "color_c": "#2a0e05",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 10,
+    "detail": 4,
+    "height": 0.45,
+    "variation": 0.5,
+    "extra": [
+     2,
+     0.5,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "curly"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_brown_curly",
+   "name": "Hair Strands Brown Curly",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Curly brown hair: spiral ringlets with a little frizz, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#4a2c1a",
+    "color_b": "#80553a",
+    "color_c": "#160c06",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 10,
+    "detail": 4,
+    "height": 0.45,
+    "variation": 0.5,
+    "extra": [
+     2,
+     0.5,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35,
+    "seed": 11
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "curly"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_curly_neutral",
+   "name": "Hair Strands Curly Neutral",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Neutral gray curly hair: spiral ringlets with a little frizz, roots toward V = 1, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#808080",
+    "color_b": "#b2b2b2",
+    "color_c": "#565656",
+    "roughness": [
+     0.42,
+     0.62
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 10,
+    "detail": 4,
+    "height": 0.45,
+    "variation": 0.5,
+    "extra": [
+     2,
+     0.5,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.35,
+    "seed": 11
+   },
+   "tags": [
+    "curly",
+    "hair",
+    "neutral",
+    "realistic",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_hair_strands_black_coily",
+   "name": "Hair Strands Black Coily",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Coily black hair: tight coils under a soft halo of frizz, roots toward V = 1",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#1c1410",
+    "color_b": "#4a3a30",
+    "color_c": "#050403",
+    "roughness": [
+     0.55,
+     0.7
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 14,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.5,
+    "extra": [
+     3,
+     0.4,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.3
+   },
+   "tags": [
+    "hair",
+    "realistic",
+    "coily"
+   ]
+  },
+  {
+   "id": "patina_hair_strands_coily_neutral",
+   "name": "Hair Strands Coily Neutral",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_strands",
+   "description": "Neutral gray coily hair: tight coils under a soft halo of frizz, roots toward V = 1, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#696969",
+    "roughness": [
+     0.55,
+     0.7
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 14,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.5,
+    "extra": [
+     3,
+     0.4,
+     0.0,
+     0.0
+    ],
+    "sheen": 0.3
+   },
+   "tags": [
+    "coily",
+    "hair",
+    "neutral",
+    "realistic",
+    "tintable"
+   ],
+   "neutral": true
   },
   {
    "id": "patina_satin_red",
@@ -652,6 +1334,47 @@
     "cloth",
     "silk"
    ]
+  },
+  {
+   "id": "patina_silk_satin_neutral",
+   "name": "Silk Satin Neutral",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "twill",
+   "description": "Neutral gray ivory satin (wedding dress, shirts), made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a5a5a5",
+    "color_c": "#000000",
+    "roughness": [
+     0.25,
+     0.42
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 16,
+    "detail": 4,
+    "height": 0.06,
+    "variation": 0.03,
+    "extra": [
+     2,
+     0,
+     0,
+     1
+    ],
+    "seed": 4,
+    "sheen": 0.5
+   },
+   "tags": [
+    "cloth",
+    "neutral",
+    "silk",
+    "tintable"
+   ],
+   "neutral": true
   },
   {
    "id": "patina_school_skirt_plaid",
@@ -844,6 +1567,48 @@
    }
   },
   {
+   "id": "patina_hair_card_neutral",
+   "name": "Hair Card Neutral",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_cards",
+   "description": "Neutral gray brown strands for hair cards (use UV mapping), made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "card",
+    "hair",
+    "neutral",
+    "see-through",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#808080",
+    "color_b": "#b2b2b2",
+    "color_c": "#515151",
+    "roughness": [
+     0.45,
+     0.7
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 1,
+    "detail": 5,
+    "height": 0.4,
+    "variation": 0.15,
+    "extra": [
+     48,
+     0.5,
+     0.35,
+     0.3
+    ],
+    "sheen": 0.4,
+    "cutout": true
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_hair_card_black",
    "name": "Hair Card Black",
    "category": "Character",
@@ -881,6 +1646,129 @@
     "sheen": 0.5,
     "cutout": true
    }
+  },
+  {
+   "id": "patina_hair_card_fine_brown",
+   "name": "Hair Card Fine Brown",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_cards",
+   "description": "Fine brown strands for hair cards, twice as many and finer (use UV mapping)",
+   "default_scale": 1.0,
+   "tags": [
+    "hair",
+    "see-through",
+    "card"
+   ],
+   "params": {
+    "color_a": "#4a2e1a",
+    "color_b": "#8a6440",
+    "color_c": "#000000",
+    "roughness": [
+     0.45,
+     0.7
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 1,
+    "detail": 5,
+    "height": 0.4,
+    "variation": 0.15,
+    "extra": [
+     96,
+     0.5,
+     0.35,
+     0.3
+    ],
+    "sheen": 0.4,
+    "cutout": true
+   },
+   "bake_size": 2048
+  },
+  {
+   "id": "patina_hair_card_fine_neutral",
+   "name": "Hair Card Fine Neutral",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_cards",
+   "description": "Neutral gray fine brown strands for hair cards, twice as many and finer (use UV mapping), made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "card",
+    "hair",
+    "neutral",
+    "see-through",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#808080",
+    "color_b": "#b2b2b2",
+    "color_c": "#515151",
+    "roughness": [
+     0.45,
+     0.7
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 1,
+    "detail": 5,
+    "height": 0.4,
+    "variation": 0.15,
+    "extra": [
+     96,
+     0.5,
+     0.35,
+     0.3
+    ],
+    "sheen": 0.4,
+    "cutout": true
+   },
+   "bake_size": 2048,
+   "neutral": true
+  },
+  {
+   "id": "patina_hair_card_fine_blonde",
+   "name": "Hair Card Fine Blonde",
+   "category": "Character",
+   "type": "procedural",
+   "generator": "hair_cards",
+   "description": "Fine blonde strands for hair cards, twice as many and finer (use UV mapping)",
+   "default_scale": 1.0,
+   "tags": [
+    "hair",
+    "see-through",
+    "card"
+   ],
+   "params": {
+    "color_a": "#b89458",
+    "color_b": "#ecd8a0",
+    "color_c": "#000000",
+    "roughness": [
+     0.45,
+     0.7
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 1,
+    "detail": 5,
+    "height": 0.4,
+    "variation": 0.15,
+    "extra": [
+     96,
+     0.5,
+     0.35,
+     0.5
+    ],
+    "sheen": 0.4,
+    "cutout": true
+   },
+   "bake_size": 2048
   },
   {
    "id": "patina_hair_card_anime_pink",

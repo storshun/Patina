@@ -80,6 +80,12 @@ struct MaterialDef {
   bool builtin = false;
   std::string sourcePath;    // json file
   std::vector<std::string> tags;
+  // (1.2.26) A neutral material is gray, made to be tinted: its Tint is the color it comes out (on average),
+  // whatever its own gray level. MaterialLibrary::bind divides the Tint by the material's average brightness.
+  bool neutral = false;
+  // (1.2.26) the size it bakes at when painted with, if more than the library's (fine cloth and hair: 2048, so
+  // each yarn or strand keeps its fibers); 0 the library's size
+  int bakeSize = 0;
 
   json toJson() const;
   static bool fromJson(const json& j, MaterialDef& out, const std::string& baseDir, std::string* err);
@@ -122,6 +128,8 @@ struct MaterialGpu {
   // (1.2.22) how much of the pattern's detail each mip level keeps (level 0 = 1): the contrast of its color and
   // height left at that level against the full texture's. Measured once per bake (detailCurve).
   std::vector<float> detail;
+  // (1.2.26) a neutral material's average brightness (sRGB, over its opaque parts); < 0 not measured yet
+  float neutralLevel = -1.f;
 };
 
 class MaterialLibrary {
@@ -138,6 +146,13 @@ class MaterialLibrary {
   void loadDir(const std::string& dir, bool builtin);
   const std::vector<std::unique_ptr<Entry>>& entries() const { return entries_; }
   Entry* find(const std::string& id);
+  // (1.2.26) true for a neutral material (made to be tinted: its Tint is the color it comes out)
+  bool isNeutral(const std::string& id) {
+    Entry* e = id.empty() ? nullptr : find(id);
+    return e && e->def.neutral;
+  }
+  // The Tint a shader multiplies by: the ref's Tint, divided by a neutral material's average brightness.
+  vec3 shaderTint(Entry* e, const MaterialRef& ref);
   static const std::string& currentId(const std::string& id);  // (0.36) an id renamed for American spelling: its new one
   std::vector<std::string> categories() const;
 
@@ -198,6 +213,8 @@ class MaterialLibrary {
   const std::vector<float>& detailCurve(Entry& e);
 
   int bakeSize = 1024;
+  // the size a material bakes at to be painted with (the library's, or the material's own when larger)
+  int bakeSizeOf(const Entry& e) const { return std::max(bakeSize, e.def.bakeSize); }
 
  private:
   std::vector<std::unique_ptr<Entry>> entries_;

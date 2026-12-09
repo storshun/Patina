@@ -8,7 +8,7 @@ Every feature, with the version it came in where that helps. The [README](../REA
   (projected through the camera and depth-tested), so strokes cross UV seams,
   mirrored/overlapping islands and differently scaled islands without breaks.
   Materials are projected tri-planar in object space (or by UV / from the view).
-* **Material painting.** The Patina default library: 270 built-in `patina_*` materials from 74 procedural generators (brushed /
+* **Material painting.** The Patina default library: 351 built-in `patina_*` materials from 76 procedural generators (brushed /
   scratched metal, rust, chipped paint, concrete, wood, stone, leather, fabric,
   tiles, marble, carbon fiber, car paint, diamond plate, hammered, corrugated,
   perforated, sci-fi panels, terrazzo, sand, moss, asphalt, bark, wicker, camo,

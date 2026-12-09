@@ -33,7 +33,7 @@ Blender, and any MCP agent can drive it.
 ## What it does
 
 - **Paint materials, not colors.** One stroke lays down color, roughness, metal, height and normal at once, straight
-  across UV seams. Pick from 270 materials made by 74 procedural generators and 22 smart materials, or use your own
+  across UV seams. Pick from 351 materials made by 76 procedural generators and 22 smart materials, or use your own
   scans. Tablet pressure works on both systems.
 - **Layers and smart masks.** Paint, fill and adjustment layers, folders and blend modes. Masks come from the shape of
   the model: worn edges, dirty cavities, dust on top. Every step can be undone, and the History panel jumps back to
@@ -55,7 +55,7 @@ Blender, and any MCP agent can drive it.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/paint.jpg" alt="Paint materials, not colors: 270 materials, 22 smart materials, tablet pressure"></td>
+    <td width="50%"><img src="docs/readme/paint.jpg" alt="Paint materials, not colors: 351 materials, 22 smart materials, tablet pressure"></td>
     <td width="50%"><img src="docs/readme/develop.jpg" alt="Develop textures like photos: a scan as captured and developed"></td>
   </tr>
 </table>
@@ -266,7 +266,30 @@ On Windows, use `patina-cli.exe` for these. It is the same program as a console 
 The full list of changes is in [CHANGELOG.md](CHANGELOG.md), and *Help › What's New* shows it in the app.
 
 <!-- changelog: filled from CHANGELOG.md by scripts/readme_changelog.py -->
-### 1.2.25 (2026-12-09)
+### 1.2.26 (2026-12-09)
+
+#### Added
+
+- **Cotton and wool, yarn by yarn.** A new cloth generator draws woven and knitted fabric one yarn at a time: plain
+  weave, oxford, twill, herringbone, hopsack, felt, jersey knit and rib knit, with the twist of each yarn, a brushed nap
+  and heathered flecks. Nineteen new materials use it: cotton poplin, muslin, oxford, chambray, twill, duck canvas,
+  flannel, jersey and rib knit, and wool suiting, flannel, herringbone and Donegal tweed, melton, felt and merino
+  jersey.
+- **Hair, strand by strand.** A new hair generator draws each strand, in locks: straight, wavy, curly (spiral
+  ringlets) and coily (tight coils with frizz), with lighter ends and evenly scattered gray strands. Eleven new hair
+  materials use it (black, dark brown, platinum, chestnut, auburn, honey blonde, salt and pepper, ombre, red and brown
+  curls, black coils), and two fine hair cards have twice the strands.
+- **Neutral materials: the exact color you pick.** 49 materials now come in a gray Neutral version made to be
+  colored: 40 fabrics, the hair, the hair cards and satin. With a Neutral material, the paint material settings show
+  **Color** at the top instead of Tint, and the material comes out the color you pick, on average, with its own
+  light and dark parts around it. Patina measures each material's brightness and makes up for it, so ordinary colors
+  match within a few levels out of 255. Very light colors come out a little darker than picked.
+- **Sharper fine materials.** A material can bake at a larger size than the library's usual 1024 pixels. The new
+  cloth and hair materials bake at 2048, so the yarns and strands stay sharp.
+- **MCP:** `create_material` takes `neutral` (show Color and match it) and `bake_size` (up to 4096).
+
+<details>
+<summary><b>1.2.25 (2026-12-09)</b></summary>
 
 #### Added
 
@@ -349,6 +372,8 @@ The full list of changes is in [CHANGELOG.md](CHANGELOG.md), and *Help › What'
 - `fill`: `drag_to` [x, y] (with `point`) aims the fill as a drag from `point` to `drag_to` does, and the reply gives the
   `rotation` it used.
 - New `model_swatches`: lists the model's swatches; `use` paints with one and `forget` removes one.
+
+</details>
 
 <details>
 <summary><b>1.2.24 (2026-12-07)</b></summary>

@@ -7,7 +7,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Patina 1.2.25\n"
+"Project-Id-Version: Patina 1.2.26\n"
 "Report-Msgid-Bugs-To: \n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
@@ -61,7 +61,7 @@ msgstr ""
 msgid "Opacity"
 msgstr ""
 
-#: src/engine/Channels.h:32 src/engine/MaterialLibrary.cpp:107
+#: src/engine/Channels.h:32 src/engine/MaterialLibrary.cpp:109
 #: src/ui/Panels.cpp:1368 src/ui/Panels.cpp:1589 src/ui/UVEditor.cpp:19
 #: src/ui/Viewport3D.cpp:23
 msgid "Sheen"
@@ -453,1360 +453,1361 @@ msgstr ""
 msgid "Thickness"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:44
+#: src/engine/MaterialLibrary.cpp:46
 msgid "Flat"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:44 src/engine/MaterialLibrary.cpp:45
-#: src/engine/MaterialLibrary.cpp:58
+#: src/engine/MaterialLibrary.cpp:46 src/engine/MaterialLibrary.cpp:47
+#: src/engine/MaterialLibrary.cpp:60
 msgid "Basic"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:44
+#: src/engine/MaterialLibrary.cpp:46
 msgid "Color||"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:44
+#: src/engine/MaterialLibrary.cpp:46
 msgid "Roughness noise"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:45
+#: src/engine/MaterialLibrary.cpp:47
 msgid "Two tone"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:45
+#: src/engine/MaterialLibrary.cpp:47
 msgid "First color|Second color|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:46
+#: src/engine/MaterialLibrary.cpp:48
 msgid "Balance"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:46
+#: src/engine/MaterialLibrary.cpp:48
 msgid "Moves the split toward color A or B"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:46 src/engine/MaterialLibrary.cpp:113
+#: src/engine/MaterialLibrary.cpp:48 src/engine/MaterialLibrary.cpp:115
 msgid "Softness"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:47
+#: src/engine/MaterialLibrary.cpp:49
 msgid "Brushed metal"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:47 src/engine/MaterialLibrary.cpp:48
-#: src/engine/MaterialLibrary.cpp:49 src/engine/MaterialLibrary.cpp:67
-#: src/engine/MaterialLibrary.cpp:68 src/engine/MaterialLibrary.cpp:69
-#: src/engine/MaterialLibrary.cpp:78 src/engine/MaterialLibrary.cpp:94
-#: src/engine/MaterialLibrary.cpp:101 src/engine/MaterialLibrary.cpp:147
-#: src/engine/MaterialLibrary.cpp:149 src/ui/MaskStackUI.cpp:180
+#: src/engine/MaterialLibrary.cpp:49 src/engine/MaterialLibrary.cpp:50
+#: src/engine/MaterialLibrary.cpp:51 src/engine/MaterialLibrary.cpp:69
+#: src/engine/MaterialLibrary.cpp:70 src/engine/MaterialLibrary.cpp:71
+#: src/engine/MaterialLibrary.cpp:80 src/engine/MaterialLibrary.cpp:96
+#: src/engine/MaterialLibrary.cpp:103 src/engine/MaterialLibrary.cpp:149
+#: src/engine/MaterialLibrary.cpp:151 src/ui/MaskStackUI.cpp:180
 msgid "Metal"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:47
+#: src/engine/MaterialLibrary.cpp:49
 msgid "Metal||"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:48
+#: src/engine/MaterialLibrary.cpp:50
 msgid "Scratched metal"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:48
+#: src/engine/MaterialLibrary.cpp:50
 msgid "Metal|Scratches|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:48
+#: src/engine/MaterialLibrary.cpp:50
 msgid "Scratches"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:49
+#: src/engine/MaterialLibrary.cpp:51
 msgid "Rust"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:49
+#: src/engine/MaterialLibrary.cpp:51
 msgid "Metal|Rust|Dark rust"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:50
+#: src/engine/MaterialLibrary.cpp:52
 msgid "Clean metal"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:50
+#: src/engine/MaterialLibrary.cpp:52
 msgid "0 rust all over, 1 almost none"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:51
+#: src/engine/MaterialLibrary.cpp:53
 msgid "Concrete"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:51 src/engine/MaterialLibrary.cpp:53
-#: src/engine/MaterialLibrary.cpp:60 src/engine/MaterialLibrary.cpp:64
-#: src/engine/MaterialLibrary.cpp:72 src/engine/MaterialLibrary.cpp:73
-#: src/engine/MaterialLibrary.cpp:74 src/engine/MaterialLibrary.cpp:76
-#: src/engine/MaterialLibrary.cpp:135 src/engine/MaterialLibrary.cpp:138
-#: src/engine/MaterialLibrary.cpp:140 src/engine/MaterialLibrary.cpp:142
-#: src/engine/MaterialLibrary.cpp:177
+#: src/engine/MaterialLibrary.cpp:53 src/engine/MaterialLibrary.cpp:55
+#: src/engine/MaterialLibrary.cpp:62 src/engine/MaterialLibrary.cpp:66
+#: src/engine/MaterialLibrary.cpp:74 src/engine/MaterialLibrary.cpp:75
+#: src/engine/MaterialLibrary.cpp:76 src/engine/MaterialLibrary.cpp:78
+#: src/engine/MaterialLibrary.cpp:137 src/engine/MaterialLibrary.cpp:140
+#: src/engine/MaterialLibrary.cpp:142 src/engine/MaterialLibrary.cpp:144
+#: src/engine/MaterialLibrary.cpp:179
 msgid "Stone and ground"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:51
+#: src/engine/MaterialLibrary.cpp:53
 msgid "Concrete|Patches|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:51
+#: src/engine/MaterialLibrary.cpp:53
 msgid "Pore size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:52
+#: src/engine/MaterialLibrary.cpp:54
 msgid "Wood"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:52 src/engine/MaterialLibrary.cpp:71
-#: src/engine/MaterialLibrary.cpp:85 src/engine/MaterialLibrary.cpp:91
-#: src/engine/MaterialLibrary.cpp:162 src/engine/MaterialLibrary.cpp:167
-#: src/engine/MaterialLibrary.cpp:169
+#: src/engine/MaterialLibrary.cpp:54 src/engine/MaterialLibrary.cpp:73
+#: src/engine/MaterialLibrary.cpp:87 src/engine/MaterialLibrary.cpp:93
+#: src/engine/MaterialLibrary.cpp:164 src/engine/MaterialLibrary.cpp:169
+#: src/engine/MaterialLibrary.cpp:171
 msgid "Wood and organic"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:52
+#: src/engine/MaterialLibrary.cpp:54
 msgid "Light grain|Dark grain|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:53
+#: src/engine/MaterialLibrary.cpp:55
 msgid "Stone"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:53
+#: src/engine/MaterialLibrary.cpp:55
 msgid "Stone|Second tone|Cracks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:53 src/engine/MaterialLibrary.cpp:136
-#: src/engine/MaterialLibrary.cpp:145
+#: src/engine/MaterialLibrary.cpp:55 src/engine/MaterialLibrary.cpp:138
+#: src/engine/MaterialLibrary.cpp:147
 msgid "Crack width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:54
+#: src/engine/MaterialLibrary.cpp:56
 msgid "Leather"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:54 src/engine/MaterialLibrary.cpp:55
-#: src/engine/MaterialLibrary.cpp:70 src/engine/MaterialLibrary.cpp:96
-#: src/engine/MaterialLibrary.cpp:98 src/engine/MaterialLibrary.cpp:106
-#: src/engine/MaterialLibrary.cpp:160 src/engine/MaterialLibrary.cpp:165
-#: src/engine/MaterialLibrary.cpp:172 src/engine/MaterialLibrary.cpp:181
-#: src/engine/MaterialLibrary.cpp:184 src/engine/MaterialLibrary.cpp:190
+#: src/engine/MaterialLibrary.cpp:56 src/engine/MaterialLibrary.cpp:57
+#: src/engine/MaterialLibrary.cpp:72 src/engine/MaterialLibrary.cpp:98
+#: src/engine/MaterialLibrary.cpp:100 src/engine/MaterialLibrary.cpp:108
+#: src/engine/MaterialLibrary.cpp:162 src/engine/MaterialLibrary.cpp:167
+#: src/engine/MaterialLibrary.cpp:174 src/engine/MaterialLibrary.cpp:183
+#: src/engine/MaterialLibrary.cpp:186 src/engine/MaterialLibrary.cpp:192
+#: src/engine/MaterialLibrary.cpp:195
 msgid "Fabric and leather"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:54
+#: src/engine/MaterialLibrary.cpp:56
 msgid "Leather|Second tone|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:55
+#: src/engine/MaterialLibrary.cpp:57
 msgid "Fabric"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:55
+#: src/engine/MaterialLibrary.cpp:57
 msgid "Thread|Second thread|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:55
+#: src/engine/MaterialLibrary.cpp:57
 msgid "Two-color weave"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:56 src/ui/Panels.cpp:1178
+#: src/engine/MaterialLibrary.cpp:58 src/ui/Panels.cpp:1178
 msgid "Tiles"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:56 src/engine/MaterialLibrary.cpp:82
-#: src/engine/MaterialLibrary.cpp:88 src/engine/MaterialLibrary.cpp:104
-#: src/engine/MaterialLibrary.cpp:154 src/engine/MaterialLibrary.cpp:157
+#: src/engine/MaterialLibrary.cpp:58 src/engine/MaterialLibrary.cpp:84
+#: src/engine/MaterialLibrary.cpp:90 src/engine/MaterialLibrary.cpp:106
+#: src/engine/MaterialLibrary.cpp:156 src/engine/MaterialLibrary.cpp:159
 msgid "Tiles and building"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:56 src/engine/MaterialLibrary.cpp:88
-#: src/engine/MaterialLibrary.cpp:157
+#: src/engine/MaterialLibrary.cpp:58 src/engine/MaterialLibrary.cpp:90
+#: src/engine/MaterialLibrary.cpp:159
 msgid "Tile|Second tile|Grout"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:57 src/engine/MaterialLibrary.cpp:89
-#: src/engine/MaterialLibrary.cpp:158
+#: src/engine/MaterialLibrary.cpp:59 src/engine/MaterialLibrary.cpp:91
+#: src/engine/MaterialLibrary.cpp:160
 msgid "Grout width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:57
+#: src/engine/MaterialLibrary.cpp:59
 msgid "Rows per column"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:57
+#: src/engine/MaterialLibrary.cpp:59
 msgid "Brick offset"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:57 src/engine/MaterialLibrary.cpp:79
-#: src/engine/MaterialLibrary.cpp:81 src/engine/MaterialLibrary.cpp:90
-#: src/engine/MaterialLibrary.cpp:97 src/engine/MaterialLibrary.cpp:100
-#: src/engine/MaterialLibrary.cpp:118 src/engine/MaterialLibrary.cpp:120
+#: src/engine/MaterialLibrary.cpp:59 src/engine/MaterialLibrary.cpp:81
+#: src/engine/MaterialLibrary.cpp:83 src/engine/MaterialLibrary.cpp:92
+#: src/engine/MaterialLibrary.cpp:99 src/engine/MaterialLibrary.cpp:102
+#: src/engine/MaterialLibrary.cpp:120 src/engine/MaterialLibrary.cpp:122
 msgid "Off|On"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:58
+#: src/engine/MaterialLibrary.cpp:60
 msgid "Plastic"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:58
+#: src/engine/MaterialLibrary.cpp:60
 msgid "Plastic||"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:59
+#: src/engine/MaterialLibrary.cpp:61
 msgid "Car paint"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:59 src/engine/MaterialLibrary.cpp:61
-#: src/engine/MaterialLibrary.cpp:144
+#: src/engine/MaterialLibrary.cpp:61 src/engine/MaterialLibrary.cpp:63
+#: src/engine/MaterialLibrary.cpp:146
 msgid "Paint and finishes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:59
+#: src/engine/MaterialLibrary.cpp:61
 msgid "Paint|Flakes|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:60
+#: src/engine/MaterialLibrary.cpp:62
 msgid "Dirt"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:60
+#: src/engine/MaterialLibrary.cpp:62
 msgid "Soil|Second soil|Pebbles"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:61
+#: src/engine/MaterialLibrary.cpp:63
 msgid "Chipped paint"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:61
+#: src/engine/MaterialLibrary.cpp:63
 msgid "Paint|Metal under|Chip edges"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:62
+#: src/engine/MaterialLibrary.cpp:64
 msgid "Intact paint"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:62
+#: src/engine/MaterialLibrary.cpp:64
 msgid "0 chipped all over, 1 almost no chips"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:63
+#: src/engine/MaterialLibrary.cpp:65
 msgid "Carbon fiber"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:63 src/engine/MaterialLibrary.cpp:66
-#: src/engine/MaterialLibrary.cpp:80 src/engine/MaterialLibrary.cpp:151
+#: src/engine/MaterialLibrary.cpp:65 src/engine/MaterialLibrary.cpp:68
+#: src/engine/MaterialLibrary.cpp:82 src/engine/MaterialLibrary.cpp:153
 msgid "Sci-fi and tech"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:63
+#: src/engine/MaterialLibrary.cpp:65
 msgid "Fiber|Second fiber|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:64
+#: src/engine/MaterialLibrary.cpp:66
 msgid "Marble"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:64
+#: src/engine/MaterialLibrary.cpp:66
 msgid "Marble|Second tone|Veins"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:65 src/ui/MaskStackUI.cpp:48
+#: src/engine/MaterialLibrary.cpp:67 src/ui/MaskStackUI.cpp:48
 #: src/ui/MaskStackUI.cpp:86 src/ui/MaskStackUI.cpp:276
 msgid "Cells"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:65 src/engine/MaterialLibrary.cpp:77
-#: src/engine/MaterialLibrary.cpp:122 src/engine/MaterialLibrary.cpp:126
-#: src/engine/MaterialLibrary.cpp:129 src/engine/MaterialLibrary.cpp:132
-#: src/engine/MaterialLibrary.cpp:174
+#: src/engine/MaterialLibrary.cpp:67 src/engine/MaterialLibrary.cpp:79
+#: src/engine/MaterialLibrary.cpp:124 src/engine/MaterialLibrary.cpp:128
+#: src/engine/MaterialLibrary.cpp:131 src/engine/MaterialLibrary.cpp:134
+#: src/engine/MaterialLibrary.cpp:176
 msgid "Patterns and prints"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:65
+#: src/engine/MaterialLibrary.cpp:67
 msgid "Cell|Second cell|Edges"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:65
+#: src/engine/MaterialLibrary.cpp:67
 msgid "Edge width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:66
+#: src/engine/MaterialLibrary.cpp:68
 msgid "Glowing grid"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:66
+#: src/engine/MaterialLibrary.cpp:68
 msgid "Panel|Lines|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:66 src/engine/MaterialLibrary.cpp:127
-#: src/engine/MaterialLibrary.cpp:180
+#: src/engine/MaterialLibrary.cpp:68 src/engine/MaterialLibrary.cpp:129
+#: src/engine/MaterialLibrary.cpp:182
 msgid "Line width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:67
+#: src/engine/MaterialLibrary.cpp:69
 msgid "Diamond plate"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:67
+#: src/engine/MaterialLibrary.cpp:69
 msgid "Plate|Lozenges|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:67
+#: src/engine/MaterialLibrary.cpp:69
 msgid "Lozenge size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:68
+#: src/engine/MaterialLibrary.cpp:70
 msgid "Hammered metal"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:68
+#: src/engine/MaterialLibrary.cpp:70
 msgid "Metal|Ridges|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:69
+#: src/engine/MaterialLibrary.cpp:71
 msgid "Corrugated sheet"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:69
+#: src/engine/MaterialLibrary.cpp:71
 msgid "Metal|Grime|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:69
+#: src/engine/MaterialLibrary.cpp:71
 msgid "Grime in the valleys"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:69
+#: src/engine/MaterialLibrary.cpp:71
 msgid "Run-off streaks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:70
+#: src/engine/MaterialLibrary.cpp:72
 msgid "Basket weave"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:70
+#: src/engine/MaterialLibrary.cpp:72
 msgid "Strands|Cross strands|Gaps"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:70
+#: src/engine/MaterialLibrary.cpp:72
 msgid "Cross strand tone"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:71
+#: src/engine/MaterialLibrary.cpp:73
 msgid "Bark"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:71
+#: src/engine/MaterialLibrary.cpp:73
 msgid "Bark|Lichen|Fissures"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:71
+#: src/engine/MaterialLibrary.cpp:73
 msgid "Lichen"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:72
+#: src/engine/MaterialLibrary.cpp:74
 msgid "Terrazzo"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:72
+#: src/engine/MaterialLibrary.cpp:74
 msgid "Matrix|Chips|Second chips"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:72
+#: src/engine/MaterialLibrary.cpp:74
 msgid "Chip size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:73
+#: src/engine/MaterialLibrary.cpp:75
 msgid "Sand"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:73
+#: src/engine/MaterialLibrary.cpp:75
 msgid "Sand|Second sand|Sparkle"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:73
+#: src/engine/MaterialLibrary.cpp:75
 msgid "Ripples"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:74
+#: src/engine/MaterialLibrary.cpp:76
 msgid "Moss"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:74
+#: src/engine/MaterialLibrary.cpp:76
 msgid "Moss|Moss tips|Soil"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:75
+#: src/engine/MaterialLibrary.cpp:77
 msgid "Bare soil"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:75
+#: src/engine/MaterialLibrary.cpp:77
 msgid "0 moss all over, 1 almost none"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:76
+#: src/engine/MaterialLibrary.cpp:78
 msgid "Asphalt"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:76
+#: src/engine/MaterialLibrary.cpp:78
 msgid "Asphalt|Stones|Tar and cracks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:76 src/engine/MaterialLibrary.cpp:143
-#: src/engine/MaterialLibrary.cpp:178 src/ui/MaskStackUI.cpp:48
+#: src/engine/MaterialLibrary.cpp:78 src/engine/MaterialLibrary.cpp:145
+#: src/engine/MaterialLibrary.cpp:180 src/ui/MaskStackUI.cpp:48
 #: src/ui/MaskStackUI.cpp:86 src/ui/MaskStackUI.cpp:276
 msgid "Cracks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:77
+#: src/engine/MaterialLibrary.cpp:79
 msgid "Camouflage"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:77
+#: src/engine/MaterialLibrary.cpp:79
 msgid "Base|Second|Third"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:77
+#: src/engine/MaterialLibrary.cpp:79
 msgid "Dark blotches"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:77
+#: src/engine/MaterialLibrary.cpp:79
 msgid "Edge softness"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:78
+#: src/engine/MaterialLibrary.cpp:80
 msgid "Perforated sheet"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:78
+#: src/engine/MaterialLibrary.cpp:80
 msgid "Sheet|Hole rims|Holes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:79
+#: src/engine/MaterialLibrary.cpp:81
 msgid "Hole size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:79
+#: src/engine/MaterialLibrary.cpp:81
 msgid "Staggered"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:80
+#: src/engine/MaterialLibrary.cpp:82
 msgid "Sci-fi panels"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:80
+#: src/engine/MaterialLibrary.cpp:82
 msgid "Panel|Second panel|Grooves"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:81
+#: src/engine/MaterialLibrary.cpp:83
 msgid "Groove width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:81 src/engine/MaterialLibrary.cpp:120
+#: src/engine/MaterialLibrary.cpp:83 src/engine/MaterialLibrary.cpp:122
 msgid "Rivets"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:81
+#: src/engine/MaterialLibrary.cpp:83
 msgid "Panel heights"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:82
+#: src/engine/MaterialLibrary.cpp:84
 msgid "Bricks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:82
+#: src/engine/MaterialLibrary.cpp:84
 msgid "Brick|Second brick|Mortar"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:83 src/engine/MaterialLibrary.cpp:139
+#: src/engine/MaterialLibrary.cpp:85 src/engine/MaterialLibrary.cpp:141
 msgid "Joint width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:83
+#: src/engine/MaterialLibrary.cpp:85
 msgid "Bond"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:83
+#: src/engine/MaterialLibrary.cpp:85
 msgid "Running|Stack|Herringbone|Basket weave"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:83
+#: src/engine/MaterialLibrary.cpp:85
 msgid "Wear"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:85
+#: src/engine/MaterialLibrary.cpp:87
 msgid "Parquet and planks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:85
+#: src/engine/MaterialLibrary.cpp:87
 msgid "Light wood|Dark wood|Gaps"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:86
+#: src/engine/MaterialLibrary.cpp:88
 msgid "Gap width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:86 src/engine/MaterialLibrary.cpp:97
-#: src/engine/MaterialLibrary.cpp:116 src/engine/MaterialLibrary.cpp:130
-#: src/engine/MaterialLibrary.cpp:155 src/ui/Palette.cpp:113
+#: src/engine/MaterialLibrary.cpp:88 src/engine/MaterialLibrary.cpp:99
+#: src/engine/MaterialLibrary.cpp:118 src/engine/MaterialLibrary.cpp:132
+#: src/engine/MaterialLibrary.cpp:157 src/ui/Palette.cpp:113
 #: src/ui/Palette.cpp:114 src/ui/Palette.cpp:119 src/ui/Prefs.cpp:737
 #: src/ui/Tools04.cpp:832
 msgid "Layout"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:86
+#: src/engine/MaterialLibrary.cpp:88
 msgid "Floorboards|Herringbone|Basket"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:86 src/engine/MaterialLibrary.cpp:168
+#: src/engine/MaterialLibrary.cpp:88 src/engine/MaterialLibrary.cpp:170
 msgid "Length : width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:88
+#: src/engine/MaterialLibrary.cpp:90
 msgid "Hexagon tiles"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:89 src/engine/MaterialLibrary.cpp:159
+#: src/engine/MaterialLibrary.cpp:91 src/engine/MaterialLibrary.cpp:161
 msgid "Bevel"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:89 src/ui/BlenderLayout.cpp:252
+#: src/engine/MaterialLibrary.cpp:91 src/ui/BlenderLayout.cpp:252
 #: src/ui/BlenderLayout.cpp:614 src/ui/Guided.cpp:712
-#: src/ui/LayersPanel.cpp:1392
+#: src/ui/LayersPanel.cpp:1397
 msgid "Colors"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:89
+#: src/engine/MaterialLibrary.cpp:91
 msgid "Random|Every third tile B"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:91
+#: src/engine/MaterialLibrary.cpp:93
 msgid "Scales"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:91
+#: src/engine/MaterialLibrary.cpp:93
 msgid "Scale|Rim and second tone|Shadow"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:92
+#: src/engine/MaterialLibrary.cpp:94
 msgid "Pointed"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:92
+#: src/engine/MaterialLibrary.cpp:94
 msgid "0 round fish scales, 1 pointed dragon scales"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:92
+#: src/engine/MaterialLibrary.cpp:94
 msgid "Rim highlight"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:92
+#: src/engine/MaterialLibrary.cpp:94
 msgid "Keel"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:94
+#: src/engine/MaterialLibrary.cpp:96
 msgid "Grille and mesh"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:94
+#: src/engine/MaterialLibrary.cpp:96
 msgid "Wire|Oxide|Holes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:95
+#: src/engine/MaterialLibrary.cpp:97
 msgid "Wire width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:95 src/engine/MaterialLibrary.cpp:102
+#: src/engine/MaterialLibrary.cpp:97 src/engine/MaterialLibrary.cpp:104
 msgid "Type"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:95
+#: src/engine/MaterialLibrary.cpp:97
 msgid "Expanded metal|Chain-link|Woven wire"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:95
+#: src/engine/MaterialLibrary.cpp:97
 msgid "Strand tilt"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:96
+#: src/engine/MaterialLibrary.cpp:98
 msgid "Quilted"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:96
+#: src/engine/MaterialLibrary.cpp:98
 msgid "Cushion|Stitches|Seams"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:97
+#: src/engine/MaterialLibrary.cpp:99
 msgid "Stitches"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:97
+#: src/engine/MaterialLibrary.cpp:99
 msgid "Buttons"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:97
+#: src/engine/MaterialLibrary.cpp:99
 msgid "Diamond|Square|Channels"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:97
+#: src/engine/MaterialLibrary.cpp:99
 msgid "Leather grain"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:98
+#: src/engine/MaterialLibrary.cpp:100
 msgid "Knit"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:98
+#: src/engine/MaterialLibrary.cpp:100
 msgid "Yarn|Stripes|Between stitches"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:99
+#: src/engine/MaterialLibrary.cpp:101
 msgid "Ribbing"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:99
+#: src/engine/MaterialLibrary.cpp:101
 msgid "Purl columns every n stitches (0 none)"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:99 src/engine/MaterialLibrary.cpp:122
+#: src/engine/MaterialLibrary.cpp:101 src/engine/MaterialLibrary.cpp:124
 msgid "Stripes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:99 src/engine/MaterialLibrary.cpp:173
+#: src/engine/MaterialLibrary.cpp:101 src/engine/MaterialLibrary.cpp:175
 msgid "Fuzz"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:101
+#: src/engine/MaterialLibrary.cpp:103
 msgid "Knurling and grips"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:101
+#: src/engine/MaterialLibrary.cpp:103
 msgid "Metal|Worn crests|Groove dirt"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:102
+#: src/engine/MaterialLibrary.cpp:104
 msgid "Diamond|Straight|Rubber dots|Square"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:102
+#: src/engine/MaterialLibrary.cpp:104
 msgid "Worn crests"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:102
+#: src/engine/MaterialLibrary.cpp:104
 msgid "Flat tops"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:104
+#: src/engine/MaterialLibrary.cpp:106
 msgid "Stucco"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:104
+#: src/engine/MaterialLibrary.cpp:106
 msgid "Plaster|Splats|Dirt"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:105
+#: src/engine/MaterialLibrary.cpp:107
 msgid "Splat coverage"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:105
+#: src/engine/MaterialLibrary.cpp:107
 msgid "Trowel flattening"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:105 src/engine/MaterialLibrary.cpp:143
+#: src/engine/MaterialLibrary.cpp:107 src/engine/MaterialLibrary.cpp:145
 msgid "Sand grain"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:105
+#: src/engine/MaterialLibrary.cpp:107
 msgid "Orange peel"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:106
+#: src/engine/MaterialLibrary.cpp:108
 msgid "Twill and satin"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:106
+#: src/engine/MaterialLibrary.cpp:108
 msgid "Warp|Weft|Tartan third color"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:107
+#: src/engine/MaterialLibrary.cpp:109 src/engine/MaterialLibrary.cpp:196
 msgid "Weave"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:107
+#: src/engine/MaterialLibrary.cpp:109
 msgid "2/1 twill|3/1 twill (denim)|Satin"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:107
+#: src/engine/MaterialLibrary.cpp:109
 msgid "Tartan repeats"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:107
+#: src/engine/MaterialLibrary.cpp:109
 msgid "Pleats"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:108
+#: src/engine/MaterialLibrary.cpp:110
 msgid "Skin"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:108 src/engine/MaterialLibrary.cpp:109
-#: src/engine/MaterialLibrary.cpp:187
+#: src/engine/MaterialLibrary.cpp:110 src/engine/MaterialLibrary.cpp:111
+#: src/engine/MaterialLibrary.cpp:189 src/engine/MaterialLibrary.cpp:200
 msgid "Character"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:108
+#: src/engine/MaterialLibrary.cpp:110
 msgid "Skin|Redness|Freckles"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:108
+#: src/engine/MaterialLibrary.cpp:110
 msgid "Pores"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:108
+#: src/engine/MaterialLibrary.cpp:110
 msgid "Freckles"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:108
+#: src/engine/MaterialLibrary.cpp:110
 msgid "Fine creases"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:108
+#: src/engine/MaterialLibrary.cpp:110
 msgid "Redness"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:109
+#: src/engine/MaterialLibrary.cpp:111
 msgid "Hair"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:109
+#: src/engine/MaterialLibrary.cpp:111
 msgid "Hair|Highlight|Gaps between locks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:110
+#: src/engine/MaterialLibrary.cpp:112
 msgid "Lock gaps"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:110
+#: src/engine/MaterialLibrary.cpp:112
 msgid "Highlight band"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:110
+#: src/engine/MaterialLibrary.cpp:112
 msgid "Cel"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:110
+#: src/engine/MaterialLibrary.cpp:112
 msgid "0 soft, 1 two clean tones and a zig-zag highlight"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:112
+#: src/engine/MaterialLibrary.cpp:114
 msgid "Brush strokes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:112 src/engine/MaterialLibrary.cpp:115
-#: src/engine/MaterialLibrary.cpp:117 src/engine/MaterialLibrary.cpp:119
-#: src/engine/MaterialLibrary.cpp:179
+#: src/engine/MaterialLibrary.cpp:114 src/engine/MaterialLibrary.cpp:117
+#: src/engine/MaterialLibrary.cpp:119 src/engine/MaterialLibrary.cpp:121
+#: src/engine/MaterialLibrary.cpp:181
 msgid "Hand-painted"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:112
+#: src/engine/MaterialLibrary.cpp:114
 msgid "Base|Shade|Light"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:113
+#: src/engine/MaterialLibrary.cpp:115
 msgid "0 hard cel bands, 1 soft gradients"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:113 src/engine/MaterialLibrary.cpp:124
+#: src/engine/MaterialLibrary.cpp:115 src/engine/MaterialLibrary.cpp:126
 msgid "Direction"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:113
+#: src/engine/MaterialLibrary.cpp:115
 msgid "Horizontal|Diagonal|Vertical|Other diagonal"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:114
+#: src/engine/MaterialLibrary.cpp:116
 msgid "Bristle streaks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:115
+#: src/engine/MaterialLibrary.cpp:117
 msgid "Hand-painted stone"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:115
+#: src/engine/MaterialLibrary.cpp:117
 msgid "Stone|Second stone|Outlines and shadow"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:116
+#: src/engine/MaterialLibrary.cpp:118
 msgid "Outline width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:116
+#: src/engine/MaterialLibrary.cpp:118
 msgid "Cobbles|Wall blocks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:116
+#: src/engine/MaterialLibrary.cpp:118
 msgid "Painted chips"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:116 src/ui/LayersPanel.cpp:1196
+#: src/engine/MaterialLibrary.cpp:118 src/ui/LayersPanel.cpp:1196
 msgid "Highlights"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:117
+#: src/engine/MaterialLibrary.cpp:119
 msgid "Hand-painted wood"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:117
+#: src/engine/MaterialLibrary.cpp:119
 msgid "Wood|Light edges|Grain and outlines"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:118
+#: src/engine/MaterialLibrary.cpp:120
 msgid "Grain lines"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:118 src/engine/MaterialLibrary.cpp:185
+#: src/engine/MaterialLibrary.cpp:120 src/engine/MaterialLibrary.cpp:187
 msgid "Knots"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:118
+#: src/engine/MaterialLibrary.cpp:120
 msgid "Light edge width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:118
+#: src/engine/MaterialLibrary.cpp:120
 msgid "Nails"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:119
+#: src/engine/MaterialLibrary.cpp:121
 msgid "Hand-painted metal"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:119
+#: src/engine/MaterialLibrary.cpp:121
 msgid "Metal|Light|Shade and outlines"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:120
+#: src/engine/MaterialLibrary.cpp:122
 msgid "Bevel width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:120
+#: src/engine/MaterialLibrary.cpp:122
 msgid "Painted scratches"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:120 src/ui/MaskStackUI.cpp:84
+#: src/engine/MaterialLibrary.cpp:122 src/ui/MaskStackUI.cpp:84
 #: src/ui/Panels.cpp:1130
 msgid "Gradient"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:122
+#: src/engine/MaterialLibrary.cpp:124
 msgid "Ground|Stripes|Third stripe or pinstripe"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:123
+#: src/engine/MaterialLibrary.cpp:125
 msgid "Stripe width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:123
+#: src/engine/MaterialLibrary.cpp:125
 msgid "Part of each repeat (0: half, or thin for pinstripes)"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:124
+#: src/engine/MaterialLibrary.cpp:126
 msgid "Plain|Pinstripe|Chevron|Wavy|Three colors"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:124
+#: src/engine/MaterialLibrary.cpp:126
 msgid "Across|Along|Diagonal|Other diagonal"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:125 src/engine/MaterialLibrary.cpp:128
+#: src/engine/MaterialLibrary.cpp:127 src/engine/MaterialLibrary.cpp:130
 msgid "0 a smooth print, 1 woven threads"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:126
+#: src/engine/MaterialLibrary.cpp:128
 msgid "Checks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:126
+#: src/engine/MaterialLibrary.cpp:128
 msgid "First|Second|Argyle lines"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:127 src/engine/MaterialLibrary.cpp:145
-#: src/engine/MaterialLibrary.cpp:170 src/engine/MaterialLibrary.cpp:173
-#: src/engine/MaterialLibrary.cpp:175 src/engine/MaterialLibrary.cpp:182
-#: src/engine/MaterialLibrary.cpp:185 src/engine/MaterialLibrary.cpp:191
+#: src/engine/MaterialLibrary.cpp:129 src/engine/MaterialLibrary.cpp:147
+#: src/engine/MaterialLibrary.cpp:172 src/engine/MaterialLibrary.cpp:175
+#: src/engine/MaterialLibrary.cpp:177 src/engine/MaterialLibrary.cpp:184
+#: src/engine/MaterialLibrary.cpp:187 src/engine/MaterialLibrary.cpp:193
 msgid "Style"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:127
+#: src/engine/MaterialLibrary.cpp:129
 msgid "Checkerboard|Gingham|Houndstooth|Argyle|Windowpane"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:128
+#: src/engine/MaterialLibrary.cpp:130
 msgid "Diamond height"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:128
+#: src/engine/MaterialLibrary.cpp:130
 msgid "Argyle: height to width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:129
+#: src/engine/MaterialLibrary.cpp:131
 msgid "Dots"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:129
+#: src/engine/MaterialLibrary.cpp:131
 msgid "Ground|Dots|Second dots"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:130
+#: src/engine/MaterialLibrary.cpp:132
 msgid "Dot size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:130
+#: src/engine/MaterialLibrary.cpp:132
 msgid "Grid|Staggered|Scattered|Halftone"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:130
+#: src/engine/MaterialLibrary.cpp:132
 msgid "Raised"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:130
+#: src/engine/MaterialLibrary.cpp:132
 msgid "0 printed, 1 domed studs"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:132
+#: src/engine/MaterialLibrary.cpp:134
 msgid "Animal print"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:132
+#: src/engine/MaterialLibrary.cpp:134
 msgid "Coat|Marks|Centers and patches"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:133
+#: src/engine/MaterialLibrary.cpp:135
 msgid "Animal"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:133
+#: src/engine/MaterialLibrary.cpp:135
 msgid "Leopard|Cheetah|Zebra|Tiger|Giraffe|Cow"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:133 src/engine/MaterialLibrary.cpp:165
+#: src/engine/MaterialLibrary.cpp:135 src/engine/MaterialLibrary.cpp:167
 msgid "Fur"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:133
+#: src/engine/MaterialLibrary.cpp:135
 msgid "0 a smooth print, 1 short fur"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:135
+#: src/engine/MaterialLibrary.cpp:137
 msgid "Cracked earth"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:135
+#: src/engine/MaterialLibrary.cpp:137
 msgid "Earth|Dry earth|Cracks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:136 src/engine/MaterialLibrary.cpp:145
+#: src/engine/MaterialLibrary.cpp:138 src/engine/MaterialLibrary.cpp:147
 msgid "Finer cracks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:136
+#: src/engine/MaterialLibrary.cpp:138
 msgid "Curled edges"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:137
+#: src/engine/MaterialLibrary.cpp:139
 msgid "The Emissive color, in the cracks: lava"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:138
+#: src/engine/MaterialLibrary.cpp:140
 msgid "Flagstones"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:138
+#: src/engine/MaterialLibrary.cpp:140
 msgid "Stone|Second stone|Joints"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:139
+#: src/engine/MaterialLibrary.cpp:141
 msgid "Uneven"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:139
+#: src/engine/MaterialLibrary.cpp:141
 msgid "Riven layers"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:139
+#: src/engine/MaterialLibrary.cpp:141
 msgid "Tufts in the joints"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:140
+#: src/engine/MaterialLibrary.cpp:142
 msgid "Pebbles"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:140
+#: src/engine/MaterialLibrary.cpp:142
 msgid "Pebble|Second pebble|Between"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:141
+#: src/engine/MaterialLibrary.cpp:143
 msgid "Gap"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:141
+#: src/engine/MaterialLibrary.cpp:143
 msgid "Size variation"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:141
+#: src/engine/MaterialLibrary.cpp:143
 msgid "Flat stones"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:141
+#: src/engine/MaterialLibrary.cpp:143
 msgid "Gravel between"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:142
+#: src/engine/MaterialLibrary.cpp:144
 msgid "Rock layers"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:142
+#: src/engine/MaterialLibrary.cpp:144
 msgid "First layer|Second layer|Third layer"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:143 src/engine/MaterialLibrary.cpp:150
+#: src/engine/MaterialLibrary.cpp:145 src/engine/MaterialLibrary.cpp:152
 msgid "Folding"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:143
+#: src/engine/MaterialLibrary.cpp:145
 msgid "Erosion"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:144
+#: src/engine/MaterialLibrary.cpp:146
 msgid "Crackle"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:144
+#: src/engine/MaterialLibrary.cpp:146
 msgid "Glaze or paint|Under the paint|Cracks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:145
+#: src/engine/MaterialLibrary.cpp:147
 msgid "Crazed glaze|Alligator paint|Craquelure"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:147
+#: src/engine/MaterialLibrary.cpp:149
 msgid "Chainmail"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:147
+#: src/engine/MaterialLibrary.cpp:149
 msgid "Rings|Tarnish|Between the rings"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:148
+#: src/engine/MaterialLibrary.cpp:150
 msgid "Wire"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:148
+#: src/engine/MaterialLibrary.cpp:150
 msgid "Ring size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:148
+#: src/engine/MaterialLibrary.cpp:150
 msgid "Lean"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:148
+#: src/engine/MaterialLibrary.cpp:150
 msgid "Tarnish"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:149
+#: src/engine/MaterialLibrary.cpp:151
 msgid "Damascus steel"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:149
+#: src/engine/MaterialLibrary.cpp:151
 msgid "Bright steel|Dark steel|"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:150 src/ui/BrushPanel.cpp:302
+#: src/engine/MaterialLibrary.cpp:152 src/ui/BrushPanel.cpp:302
 #: src/ui/LayersPanel.cpp:1271 src/ui/MaskStackUI.cpp:74
 #: src/ui/MaskStackUI.cpp:186
 msgid "Pattern"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:150
+#: src/engine/MaterialLibrary.cpp:152
 msgid "Random|Ladder|Raindrop"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:150
+#: src/engine/MaterialLibrary.cpp:152
 msgid "Etch depth"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:150 src/engine/MaterialLibrary.cpp:180
+#: src/engine/MaterialLibrary.cpp:152 src/engine/MaterialLibrary.cpp:182
 #: src/ui/LayersPanel.cpp:1195 src/ui/LayersPanel.cpp:1218
 #: src/ui/MaskStackUI.cpp:62 src/ui/MaskStackUI.cpp:182
 #: src/ui/MaskStackUI.cpp:272
 msgid "Contrast"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:151
+#: src/engine/MaterialLibrary.cpp:153
 msgid "Circuit board"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:151
+#: src/engine/MaterialLibrary.cpp:153
 msgid "Board|Traces|Chips"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:152
+#: src/engine/MaterialLibrary.cpp:154
 msgid "Trace density"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:152
+#: src/engine/MaterialLibrary.cpp:154
 msgid "Chips"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:152
+#: src/engine/MaterialLibrary.cpp:154
 msgid "Glowing traces"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:152
+#: src/engine/MaterialLibrary.cpp:154
 msgid "The Emissive color, along the traces"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:154
+#: src/engine/MaterialLibrary.cpp:156
 msgid "Stained glass"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:154
+#: src/engine/MaterialLibrary.cpp:156
 msgid "First glass|Second glass|Third glass"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:155
+#: src/engine/MaterialLibrary.cpp:157
 msgid "Lead width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:155
+#: src/engine/MaterialLibrary.cpp:157
 msgid "Random pieces|Square panes|Diamond panes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:156
+#: src/engine/MaterialLibrary.cpp:158
 msgid "Lit from behind: the pieces glow in their own colors"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:156
+#: src/engine/MaterialLibrary.cpp:158
 msgid "Rippled glass"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:157
+#: src/engine/MaterialLibrary.cpp:159
 msgid "Mosaic"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:158
+#: src/engine/MaterialLibrary.cpp:160
 msgid "Shape"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:158
+#: src/engine/MaterialLibrary.cpp:160
 msgid "Squares|Penny rounds|Tesserae"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:159
+#: src/engine/MaterialLibrary.cpp:161
 msgid "0 each tile A or B, 1 blended in large patches"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:160
+#: src/engine/MaterialLibrary.cpp:162
 msgid "Sequins and glitter"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:160
+#: src/engine/MaterialLibrary.cpp:162
 msgid "Sequins|Second sequins|Fabric"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:161
+#: src/engine/MaterialLibrary.cpp:163
 msgid "Sequin size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:161
+#: src/engine/MaterialLibrary.cpp:163
 msgid "Tilt"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:161 src/ui/MaskStackUI.cpp:48
+#: src/engine/MaterialLibrary.cpp:163 src/ui/MaskStackUI.cpp:48
 #: src/ui/MaskStackUI.cpp:276 src/ui/Panels.cpp:1922
 msgid "Kind"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:161
+#: src/engine/MaterialLibrary.cpp:163
 msgid "Sequins|Glitter"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:161
+#: src/engine/MaterialLibrary.cpp:163
 msgid "Center holes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:162
+#: src/engine/MaterialLibrary.cpp:164
 msgid "Paper"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:162
+#: src/engine/MaterialLibrary.cpp:164
 msgid "Paper|Fibers and stains|Ink"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:163
+#: src/engine/MaterialLibrary.cpp:165
 msgid "Crumple"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:163 src/ui/RetopoUI.cpp:819
+#: src/engine/MaterialLibrary.cpp:165 src/ui/RetopoUI.cpp:819
 #: src/ui/Toolbars.cpp:161
 msgid "Lines"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:163
+#: src/engine/MaterialLibrary.cpp:165
 msgid "None|Ruled|Squared|Dot grid"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:163
+#: src/engine/MaterialLibrary.cpp:165
 msgid "Fibers"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:163
+#: src/engine/MaterialLibrary.cpp:165
 msgid "Age stains"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:165
+#: src/engine/MaterialLibrary.cpp:167
 msgid "Coat|Tips|Deep between clumps"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:166
+#: src/engine/MaterialLibrary.cpp:168
 msgid "Hair length"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:166 src/engine/MaterialLibrary.cpp:188
+#: src/engine/MaterialLibrary.cpp:168 src/engine/MaterialLibrary.cpp:190
 msgid "Clumping"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:166
+#: src/engine/MaterialLibrary.cpp:168
 msgid "Wave"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:166
+#: src/engine/MaterialLibrary.cpp:168 src/engine/MaterialLibrary.cpp:203
 msgid "Lighter tips"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:167
+#: src/engine/MaterialLibrary.cpp:169
 msgid "Feathers"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:167
+#: src/engine/MaterialLibrary.cpp:169
 msgid "Vane|Shaft and edges|Markings and shadow"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:168
+#: src/engine/MaterialLibrary.cpp:170
 msgid "Barbs"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:168
+#: src/engine/MaterialLibrary.cpp:170
 msgid "Markings"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:168
+#: src/engine/MaterialLibrary.cpp:170
 msgid "None|Bars|Dark tips|Eyes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:168
+#: src/engine/MaterialLibrary.cpp:170
 msgid "Ruffle"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:169
+#: src/engine/MaterialLibrary.cpp:171
 msgid "Leaves"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:169
+#: src/engine/MaterialLibrary.cpp:171
 msgid "Leaves|Second leaf color|Ground or gaps"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:170
+#: src/engine/MaterialLibrary.cpp:172
 msgid "Fallen leaves|One leaf (a card)|Foliage"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:170
+#: src/engine/MaterialLibrary.cpp:172
 msgid "Leaf width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:170
+#: src/engine/MaterialLibrary.cpp:172
 msgid "Veins"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:171
+#: src/engine/MaterialLibrary.cpp:173
 msgid "How much the leaves vary toward the second color (autumn)"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:172
+#: src/engine/MaterialLibrary.cpp:174
 msgid "Rope"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:172
+#: src/engine/MaterialLibrary.cpp:174
 msgid "Fiber|Highlights|Grooves"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:173
+#: src/engine/MaterialLibrary.cpp:175
 msgid "Twisted|Braided|Coiled"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:173 src/engine/MaterialLibrary.cpp:188
+#: src/engine/MaterialLibrary.cpp:175 src/engine/MaterialLibrary.cpp:190
 msgid "Strands"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:173
+#: src/engine/MaterialLibrary.cpp:175
 msgid "Twist"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:174
+#: src/engine/MaterialLibrary.cpp:176
 msgid "Damask"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:174
+#: src/engine/MaterialLibrary.cpp:176
 msgid "Ground|Ornament|Outline"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:175
+#: src/engine/MaterialLibrary.cpp:177
 msgid "Medallion|Floral trellis|Fleur-de-lis"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:175
+#: src/engine/MaterialLibrary.cpp:177
 msgid "Ornament size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:176
+#: src/engine/MaterialLibrary.cpp:178
 msgid "Woven"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:176
+#: src/engine/MaterialLibrary.cpp:178
 msgid "A woven fabric under the pattern"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:177
+#: src/engine/MaterialLibrary.cpp:179
 msgid "Ice"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:177
+#: src/engine/MaterialLibrary.cpp:179
 msgid "Deep ice|Frost and bubbles|Cracks"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:178
+#: src/engine/MaterialLibrary.cpp:180
 msgid "Bubbles"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:178
+#: src/engine/MaterialLibrary.cpp:180
 msgid "Frost"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:178
+#: src/engine/MaterialLibrary.cpp:180
 msgid "Crack depth"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:179
+#: src/engine/MaterialLibrary.cpp:181
 msgid "Crosshatching"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:179
+#: src/engine/MaterialLibrary.cpp:181
 msgid "Paper|Ink|Darkest ink"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:180 src/ui/AssistantPanel.cpp:559
+#: src/engine/MaterialLibrary.cpp:182 src/ui/AssistantPanel.cpp:559
 #: src/ui/BlenderLayout.cpp:447 src/ui/LayersPanel.cpp:869
 #: src/ui/Palette.cpp:151 src/ui/Prefs.cpp:100 src/ui/Prefs.cpp:101
 #: src/ui/Prefs.cpp:102 src/ui/Prefs.cpp:103 src/ui/Prefs.cpp:104
@@ -1814,88 +1815,160 @@ msgstr ""
 msgid "Layers"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:180
+#: src/engine/MaterialLibrary.cpp:182
 msgid "Wobble"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:181
+#: src/engine/MaterialLibrary.cpp:183
 msgid "Lace"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:181
+#: src/engine/MaterialLibrary.cpp:183
 msgid "Thread|Cord|Holes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:182
+#: src/engine/MaterialLibrary.cpp:184
 msgid "Motif size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:182
+#: src/engine/MaterialLibrary.cpp:184
 msgid "Net fineness"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:182
+#: src/engine/MaterialLibrary.cpp:184
 msgid "Roses|Vines|Geometric"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:184
+#: src/engine/MaterialLibrary.cpp:186
 msgid "Net and mesh"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:184
+#: src/engine/MaterialLibrary.cpp:186
 msgid "Thread|Knots|Holes"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:185
+#: src/engine/MaterialLibrary.cpp:187
 msgid "Thread width"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:185
+#: src/engine/MaterialLibrary.cpp:187
 msgid "Fishnet|Honeycomb|Square mesh|Knotted net"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:186
+#: src/engine/MaterialLibrary.cpp:188
 msgid "Cells taller than they are wide"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:187
+#: src/engine/MaterialLibrary.cpp:189
 msgid "Hair cards"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:187
+#: src/engine/MaterialLibrary.cpp:189
 msgid "Hair|Tips and highlight|Gaps"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:188
+#: src/engine/MaterialLibrary.cpp:190
 msgid "Short strands"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:188
+#: src/engine/MaterialLibrary.cpp:190
 msgid "How much shorter the shortest strands are"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:190
+#: src/engine/MaterialLibrary.cpp:192
 msgid "Velvet"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:190
+#: src/engine/MaterialLibrary.cpp:192
 msgid "Pile|Crushed pile|Sheer ground"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:191
+#: src/engine/MaterialLibrary.cpp:193
 msgid "Plain|Crushed|Corduroy|Devore (burnt-out)"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:191
+#: src/engine/MaterialLibrary.cpp:193
 msgid "Pattern size"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:191
+#: src/engine/MaterialLibrary.cpp:193
 msgid "Pile grain"
 msgstr ""
 
-#: src/engine/MaterialLibrary.cpp:192
+#: src/engine/MaterialLibrary.cpp:194
 msgid "Ribs across a tile (corduroy)"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:195
+msgid "Cloth, yarn by yarn"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:195
+msgid "Warp (lengthwise yarns)|Weft (crosswise yarns)|Heather and flecks"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:196
+msgid "Plain|Oxford|Twill|Herringbone|Hopsack|Felt|Jersey knit|Rib knit"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:197
+msgid "Ply twist"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:197
+msgid "How tightly the yarn is twisted: 1 crisp, hard-twisted yarn"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:198
+msgid "Nap"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:198
+msgid "Loose fibers raised over the weave: 0 crisp, 1 brushed flannel or felted wool"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:199
+msgid "Heather and flecks"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:199
+msgid "Fibers and small flecks of the third color, as in heathered yarn and tweed"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:200
+msgid "Hair, strand by strand"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:200
+msgid "Hair|Gray strands and tips|Shadow between strands"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:201
+msgid "Curl"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:201
+msgid "0 straight, 1 wavy, 2 curly, 3 coily"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:202
+msgid "Strand contrast"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:202
+msgid "How different one strand's shade is from the next"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:203
+msgid "Toward the second color at V = 0, for hair whose UVs run from the roots at the top to the tips at the bottom"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:204
+msgid "Gray strands"
+msgstr ""
+
+#: src/engine/MaterialLibrary.cpp:204
+msgid "Strands of the second color among the others: salt and pepper"
 msgstr ""
 
 #: src/ui/App.cpp:57
@@ -2383,7 +2456,8 @@ msgstr ""
 msgid "It didn't work: %s"
 msgstr ""
 
-#: src/ui/AssistantPanel.cpp:456 src/ui/LayersPanel.cpp:1262
+#: src/ui/AssistantPanel.cpp:456 src/ui/BrushPanel.cpp:315
+#: src/ui/LayersPanel.cpp:1262 src/ui/LayersPanel.cpp:1278
 #: src/ui/StencilUI.cpp:113
 msgid "Color"
 msgstr ""
@@ -2742,7 +2816,7 @@ msgid "Face Sets"
 msgstr ""
 
 #: src/ui/BlenderLayout.cpp:483 src/ui/Guided.cpp:713
-#: src/ui/LayersPanel.cpp:1348
+#: src/ui/LayersPanel.cpp:1353
 msgid "History"
 msgstr ""
 
@@ -2834,7 +2908,7 @@ msgid "This model"
 msgstr ""
 
 #: src/ui/BlenderLayout.cpp:713 src/ui/BlenderLayout.cpp:724
-#: src/ui/BrushPanel.cpp:451 src/ui/Toolbars.cpp:300 src/ui/UVEditor.cpp:641
+#: src/ui/BrushPanel.cpp:458 src/ui/Toolbars.cpp:300 src/ui/UVEditor.cpp:641
 msgid "All"
 msgstr ""
 
@@ -2985,7 +3059,7 @@ msgstr ""
 msgid "Size"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:230 src/ui/BrushPanel.cpp:478
+#: src/ui/BrushPanel.cpp:230 src/ui/BrushPanel.cpp:485
 #: src/ui/StencilUI.cpp:112 src/ui/StencilUI.cpp:117 src/ui/UVToolkit.cpp:725
 #, c-format
 msgid "%.0f px"
@@ -3099,7 +3173,7 @@ msgstr ""
 msgid "UV"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:302 src/ui/BrushPanel.cpp:374
+#: src/ui/BrushPanel.cpp:302 src/ui/BrushPanel.cpp:381
 #: src/ui/ContextMenus.cpp:237 src/ui/LayersPanel.cpp:1271
 #: src/ui/MaskStackUI.cpp:186 src/ui/Panels.cpp:574
 msgid "From the view"
@@ -3119,138 +3193,142 @@ msgstr ""
 msgid "Scale"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:313
+#: src/ui/BrushPanel.cpp:317
+msgid "This material is neutral gray, made to be colored. The color you pick here is the color it comes out, on average: the weave, fibers and shading stay as they are."
+msgstr ""
+
+#: src/ui/BrushPanel.cpp:320
 msgid "Adjust"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:314 src/ui/LayersPanel.cpp:1191
-#: src/ui/LayersPanel.cpp:1276 src/ui/UVToolkit.cpp:402
+#: src/ui/BrushPanel.cpp:321 src/ui/LayersPanel.cpp:1191
+#: src/ui/LayersPanel.cpp:1278 src/ui/UVToolkit.cpp:402
 msgid "Tint"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:315 src/ui/LayersPanel.cpp:1277
+#: src/ui/BrushPanel.cpp:322 src/ui/LayersPanel.cpp:1282
 msgid "Rough scale"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:316 src/ui/LayersPanel.cpp:1278
+#: src/ui/BrushPanel.cpp:323 src/ui/LayersPanel.cpp:1283
 msgid "Rough offset"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:317
+#: src/ui/BrushPanel.cpp:324
 msgid "Metal override"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:317 src/ui/BrushPanel.cpp:423
-#: src/ui/BrushPanel.cpp:442 src/ui/BrushPanel.cpp:478 src/ui/Panels.cpp:1661
+#: src/ui/BrushPanel.cpp:324 src/ui/BrushPanel.cpp:430
+#: src/ui/BrushPanel.cpp:449 src/ui/BrushPanel.cpp:485 src/ui/Panels.cpp:1661
 #: src/ui/Prefs.cpp:759 src/ui/Tools04.cpp:441
 msgid "off"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:318 src/ui/LayersPanel.cpp:1279
+#: src/ui/BrushPanel.cpp:325 src/ui/LayersPanel.cpp:1284
 msgid "Height scale"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:319 src/ui/LayersPanel.cpp:1223
+#: src/ui/BrushPanel.cpp:326 src/ui/LayersPanel.cpp:1223
 msgid "Height offset"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:320 src/ui/LayersPanel.cpp:1280
+#: src/ui/BrushPanel.cpp:327 src/ui/LayersPanel.cpp:1285
 #: src/ui/Panels.cpp:1301
 msgid "Normal strength"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:321
+#: src/ui/BrushPanel.cpp:328
 msgid "Emissive strength"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:322
+#: src/ui/BrushPanel.cpp:329
 msgid "Tri-planar blend"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:324
+#: src/ui/BrushPanel.cpp:331
 msgid "Smooth cross-fade"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:324
+#: src/ui/BrushPanel.cpp:331
 msgid "By height (crisp)"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:326
+#: src/ui/BrushPanel.cpp:333
 msgid "Tri-planar seams"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:328
+#: src/ui/BrushPanel.cpp:335
 msgid ""
 "Where the three projections meet on curved surfaces.\n"
 "By height: the raised parts of one projection win, so patterns don't show through\n"
 "each other (no ghosting). Smooth: a soft cross-fade, which can show a double pattern."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:337 src/ui/LayersPanel.cpp:1274
+#: src/ui/BrushPanel.cpp:344 src/ui/LayersPanel.cpp:1274
 #: src/ui/MaskStackUI.cpp:189 src/ui/ObjectsUI.cpp:283
 #: src/ui/ObjectsUI.cpp:286 src/ui/Panels.cpp:1602 src/ui/StencilUI.cpp:67
 msgid "Rotation"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:341 src/ui/ViewPie.cpp:78
+#: src/ui/BrushPanel.cpp:348 src/ui/ViewPie.cpp:78
 msgid "Brush angle"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:343 src/ui/BrushPanel.cpp:350 src/ui/UVEditor.cpp:959
+#: src/ui/BrushPanel.cpp:350 src/ui/BrushPanel.cpp:357 src/ui/UVEditor.cpp:959
 #, c-format
 msgid "%.0f deg"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:346
+#: src/ui/BrushPanel.cpp:353
 msgid ""
 "Turns the brush tip. It changes the shape the brush prints,\n"
 "not the material's pattern."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:348
+#: src/ui/BrushPanel.cpp:355
 msgid "Material angle"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:353
+#: src/ui/BrushPanel.cpp:360
 msgid "Turns the material's pattern on the model. The brush tip doesn't turn."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:355
+#: src/ui/BrushPanel.cpp:362
 msgid "Brush rotation"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:357
+#: src/ui/BrushPanel.cpp:364
 msgid ""
 "Turns the brush tip to point the way your stroke is moving, on top of the\n"
 "Brush angle. The material's pattern does not turn. Useful for tips that\n"
 "aren't round, such as a flat marker or a leaf."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:361
+#: src/ui/BrushPanel.cpp:368
 msgid "Material rotation"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:363
+#: src/ui/BrushPanel.cpp:370
 msgid ""
 "Turns the material's pattern to run along your stroke, like stripes that\n"
 "follow a curve, on top of the Material angle. The brush tip does not turn.\n"
 "Smoothing (Pen and smoothing) makes the turns smoother."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:371
+#: src/ui/BrushPanel.cpp:378
 msgid "Where it paints"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:374 src/ui/ContextMenus.cpp:236
+#: src/ui/BrushPanel.cpp:381 src/ui/ContextMenus.cpp:236
 #: src/ui/Tools010.cpp:142
 msgid "Projection"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:374 src/ui/ContextMenus.cpp:237
+#: src/ui/BrushPanel.cpp:381 src/ui/ContextMenus.cpp:237
 msgid "On the surface"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:377
+#: src/ui/BrushPanel.cpp:384
 msgid ""
 "How the brush is placed on the model in the 3D view.\n"
 "From the view: the brush paints the model as the camera sees it, onto the UVs.\n"
@@ -3259,45 +3337,45 @@ msgid ""
 "Strokes in the UV editor always paint the UV layout directly."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:384
+#: src/ui/BrushPanel.cpp:391
 msgid "The Island tool takes"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:386
+#: src/ui/BrushPanel.cpp:393
 msgid "The faces you see in the circle"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:388
+#: src/ui/BrushPanel.cpp:395
 msgid "Every face you see inside the brush circle: a surface seen edge-on gives a long strip"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:389
+#: src/ui/BrushPanel.cpp:396
 msgid "The faces along the surface"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:391
+#: src/ui/BrushPanel.cpp:398
 msgid ""
 "The faces within the brush's size along the surface from the cursor, whatever the\n"
 "angle; never a layer behind (a cloth with thickness) or a part only near in space"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:396
+#: src/ui/BrushPanel.cpp:403
 msgid "Paint hidden surfaces"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:396
+#: src/ui/BrushPanel.cpp:403
 msgid "No"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:396
+#: src/ui/BrushPanel.cpp:403
 msgid "Behind folds"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:396
+#: src/ui/BrushPanel.cpp:403
 msgid "All the way through"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:399
+#: src/ui/BrushPanel.cpp:406
 msgid ""
 "Whether the brush paints surfaces it passes over that the camera can't see.\n"
 "No: only what the camera sees, turned toward it.\n"
@@ -3306,121 +3384,121 @@ msgid ""
 "All the way through: everything under the brush, front and back."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:405
+#: src/ui/BrushPanel.cpp:412
 msgid "Fold depth"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:405
+#: src/ui/BrushPanel.cpp:412
 #, c-format
 msgid "%.2f brush widths"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:407
+#: src/ui/BrushPanel.cpp:414
 msgid ""
 "How far behind the surface in front the brush still paints, in brush widths.\n"
 "Too much reaches the far side of the model."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:413 src/ui/ContextMenus.cpp:231
+#: src/ui/BrushPanel.cpp:420 src/ui/ContextMenus.cpp:231
 msgid "Keep the stroke inside"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:419
+#: src/ui/BrushPanel.cpp:426
 msgid ""
 "A stroke only paints the part of the model it starts on: the connected part, the\n"
 "UV island, the texture set or the face set. That part is then all the brush sees:\n"
 "other mesh in front of it doesn't hide it and takes no paint."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:423
+#: src/ui/BrushPanel.cpp:430
 msgid "Edge fade"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:425
+#: src/ui/BrushPanel.cpp:432
 msgid ""
 "Fades the paint on surfaces the camera sees nearly edge-on, so strokes don't end\n"
 "in a hard line where the surface turns away. 0 is off."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:430 src/ui/ContextMenus.cpp:218
+#: src/ui/BrushPanel.cpp:437 src/ui/ContextMenus.cpp:218
 #: src/ui/RetopoUI.cpp:992 src/ui/Viewport3D.cpp:22
 msgid "Symmetry"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:435 src/ui/RetopoUI.cpp:998
+#: src/ui/BrushPanel.cpp:442 src/ui/RetopoUI.cpp:998
 #, c-format
 msgid "Mirror %s"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:439
+#: src/ui/BrushPanel.cpp:446
 #, c-format
 msgid "Mirror painting across the object's %s axis (combine axes freely)"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:442 src/ui/ContextMenus.cpp:224
+#: src/ui/BrushPanel.cpp:449 src/ui/ContextMenus.cpp:224
 msgid "Radial copies"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:443
+#: src/ui/BrushPanel.cpp:450
 msgid ""
 "Repeats every stroke around an axis through the object's origin. 1 is off.\n"
 "Works together with the mirrors."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:445 src/ui/ContextMenus.cpp:226
+#: src/ui/BrushPanel.cpp:452 src/ui/ContextMenus.cpp:226
 msgid "Radial axis"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:449 src/ui/LayersPanel.cpp:1139 src/ui/ViewPie.cpp:40
+#: src/ui/BrushPanel.cpp:456 src/ui/LayersPanel.cpp:1139 src/ui/ViewPie.cpp:40
 msgid "Channels"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:453
+#: src/ui/BrushPanel.cpp:460
 msgid "Color only"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:455
+#: src/ui/BrushPanel.cpp:462
 msgid "Height only"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:457
+#: src/ui/BrushPanel.cpp:464
 msgid "Rough+Metal"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:469
+#: src/ui/BrushPanel.cpp:476
 msgid "Height mode"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:469
+#: src/ui/BrushPanel.cpp:476
 msgid "Replace"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:469 src/ui/LayersPanel.cpp:991
+#: src/ui/BrushPanel.cpp:476 src/ui/LayersPanel.cpp:991
 #: src/ui/LayersPanel.cpp:1136 src/ui/MaskStackUI.cpp:259
 msgid "Add"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:469
+#: src/ui/BrushPanel.cpp:476
 msgid "Max"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:471
+#: src/ui/BrushPanel.cpp:478
 msgid "Map value"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:473
+#: src/ui/BrushPanel.cpp:480
 msgid "Mask value"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:477
+#: src/ui/BrushPanel.cpp:484
 msgid "Pen and smoothing"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:478
+#: src/ui/BrushPanel.cpp:485
 msgid "Smoothing"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:480
+#: src/ui/BrushPanel.cpp:487
 msgid ""
 "The stroke trails the cursor by this many pixels, so lines come out smooth even\n"
 "with a mouse. Material rotation turns more smoothly with more of it.\n"
@@ -3428,51 +3506,51 @@ msgid ""
 "circle sits where the paint lands, on a line to the cursor."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:484
+#: src/ui/BrushPanel.cpp:491
 msgid "Angle jitter"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:485
+#: src/ui/BrushPanel.cpp:492
 msgid "Turns each print of the tip by a random amount: 1 is any angle"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:486
+#: src/ui/BrushPanel.cpp:493
 msgid "Size jitter"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:487
+#: src/ui/BrushPanel.cpp:494
 msgid "Flow jitter"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:488
+#: src/ui/BrushPanel.cpp:495
 msgid "Scatter"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:489
+#: src/ui/BrushPanel.cpp:496
 msgid "Moves each print sideways by a random amount, in brush widths"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:490
+#: src/ui/BrushPanel.cpp:497
 msgid "Pressure: size"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:492
+#: src/ui/BrushPanel.cpp:499
 msgid "flow"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:494
+#: src/ui/BrushPanel.cpp:501
 msgid "opacity"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:495
+#: src/ui/BrushPanel.cpp:502
 msgid "Pen tilt turns the tip"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:496
+#: src/ui/BrushPanel.cpp:503
 msgid "The tip points the way the pen leans (pens with tilt: Wacom Pro Pen, most Huion and XP-Pen pens)"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:497
+#: src/ui/BrushPanel.cpp:504
 msgid "Pen tablet settings..."
 msgstr ""
 
@@ -3928,7 +4006,7 @@ msgstr ""
 msgid "Reset the Layout"
 msgstr ""
 
-#: src/ui/ContextMenus.cpp:329 src/ui/LayersPanel.cpp:1371
+#: src/ui/ContextMenus.cpp:329 src/ui/LayersPanel.cpp:1376
 msgid "(opened)"
 msgstr ""
 
@@ -3968,7 +4046,7 @@ msgstr ""
 msgid "Use as the Primary Color"
 msgstr ""
 
-#: src/ui/ContextMenus.cpp:353 src/ui/LayersPanel.cpp:1458
+#: src/ui/ContextMenus.cpp:353 src/ui/LayersPanel.cpp:1463
 msgid "Use as the Secondary Color"
 msgstr ""
 
@@ -3984,7 +4062,7 @@ msgstr ""
 msgid "Paste a Hex Code"
 msgstr ""
 
-#: src/ui/ContextMenus.cpp:370 src/ui/LayersPanel.cpp:1459
+#: src/ui/ContextMenus.cpp:370 src/ui/LayersPanel.cpp:1464
 msgid "Replace with the Primary Color"
 msgstr ""
 
@@ -3996,8 +4074,8 @@ msgstr ""
 msgid "Move Right"
 msgstr ""
 
-#: src/ui/ContextMenus.cpp:373 src/ui/LayersPanel.cpp:1289
-#: src/ui/LayersPanel.cpp:1460 src/ui/MaskStackUI.cpp:234
+#: src/ui/ContextMenus.cpp:373 src/ui/LayersPanel.cpp:1294
+#: src/ui/LayersPanel.cpp:1465 src/ui/MaskStackUI.cpp:234
 #: src/ui/MaskStackUI.cpp:247 src/ui/ObjectsUI.cpp:208 src/ui/StencilUI.cpp:43
 #: src/ui/Tools035.cpp:54
 msgid "Remove"
@@ -4497,7 +4575,7 @@ msgstr ""
 msgid "start a new project"
 msgstr ""
 
-#: src/ui/Guided.cpp:794 src/ui/LayersPanel.cpp:1435 src/ui/Tools04.cpp:848
+#: src/ui/Guided.cpp:794 src/ui/LayersPanel.cpp:1440 src/ui/Tools04.cpp:848
 msgid "Recent"
 msgstr ""
 
@@ -5419,7 +5497,7 @@ msgstr ""
 msgid "Drag it onto another layer to copy the mask there"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:521 src/ui/LayersPanel.cpp:1282
+#: src/ui/LayersPanel.cpp:521 src/ui/LayersPanel.cpp:1287
 msgid "Mask"
 msgstr ""
 
@@ -5962,58 +6040,62 @@ msgstr ""
 msgid "Use current paint material"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1285
+#: src/ui/LayersPanel.cpp:1280
+msgid "This material is neutral gray, made to be colored. The color you pick here is the color it comes out, on average."
+msgstr ""
+
+#: src/ui/LayersPanel.cpp:1290
 msgid "Fill white"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1287
+#: src/ui/LayersPanel.cpp:1292
 msgid "Fill black"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1292
+#: src/ui/LayersPanel.cpp:1297
 msgid "Add white mask"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1294
+#: src/ui/LayersPanel.cpp:1299
 msgid "Add black mask"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1298
+#: src/ui/LayersPanel.cpp:1303
 msgid "From selection"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1301
+#: src/ui/LayersPanel.cpp:1306
 msgid "Mask = the selected faces (Select tool S, Island brush L, or UV editor)"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1305
+#: src/ui/LayersPanel.cpp:1310
 msgid "Clear paint"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1306
+#: src/ui/LayersPanel.cpp:1311
 msgid "Removes the painted channels and keeps the mask (undoable)"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1310 src/ui/MaskStackUI.cpp:73
+#: src/ui/LayersPanel.cpp:1315 src/ui/MaskStackUI.cpp:73
 msgid "Smart mask"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1313
+#: src/ui/LayersPanel.cpp:1318
 msgid "Add a mask effect..."
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1325
+#: src/ui/LayersPanel.cpp:1330
 msgid ""
 "A stack of mask effects: several smart masks, painting, noise, levels, blur, invert,\n"
 "each with a blend mode and opacity. The current mask becomes the first effects."
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1355
+#: src/ui/LayersPanel.cpp:1360
 #, c-format
 msgid "%zu steps, %.0f MB on the graphics card, %.0f MB compressed"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1360
+#: src/ui/LayersPanel.cpp:1365
 #, c-format
 msgid ""
 "Click a step to go back to it; later steps stay until you change something.\n"
@@ -6022,42 +6104,42 @@ msgid ""
 "compressed ones pass %.1f GB (Preferences > Undo). Undo is never written to disk."
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1407
+#: src/ui/LayersPanel.cpp:1412
 #, c-format
 msgid "Painting with the material \"%s\". Picking a color switches the brush to a flat color."
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1422
+#: src/ui/LayersPanel.cpp:1427
 msgid "Swap"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1426
+#: src/ui/LayersPanel.cpp:1431
 #, c-format
 msgid "Swap primary and secondary color (%s)"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1427
+#: src/ui/LayersPanel.cpp:1432
 msgid "Secondary"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1438
+#: src/ui/LayersPanel.cpp:1443
 msgid "Colors you paint with appear here."
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1447 src/ui/Panels.cpp:670
+#: src/ui/LayersPanel.cpp:1452 src/ui/Panels.cpp:670
 msgid "Swatches"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1468
+#: src/ui/LayersPanel.cpp:1473
 msgid "Add the primary color (right-click a swatch for more)"
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1472
+#: src/ui/LayersPanel.cpp:1477
 #, c-format
 msgid "Hold %s over the model to pick a color, release to keep painting. Alt+right-click picks too."
 msgstr ""
 
-#: src/ui/LayersPanel.cpp:1473
+#: src/ui/LayersPanel.cpp:1478
 msgid "the picker key"
 msgstr ""
 

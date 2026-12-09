@@ -2417,8 +2417,316 @@ Surf genVelvet(vec2 uv) {
   return Surf(c, mix(uRough.x, uRough.y, burnt), uMetal.x, h, vec3(0));
 }
 
+// ---- 74 cloth: woven and knitted cloth yarn by yarn. Each yarn has twisted plies with fibers along them, slubs
+//      (thick and thin places), a tone of its own and crimp where it dives under the crossing yarn; the nap of
+//      brushed cotton or fulled wool lies over it; heathered fibers and tweed flecks take color C.
+//      A the warp (the lengthwise yarns, along V), B the weft (across, along U), C heather fibers and flecks.
+// extra: x weave (0 plain, 1 oxford, 2 2/2 twill, 3 herringbone, 4 hopsack, 5 felt, 6 jersey knit, 7 1x1 rib knit),
+//        y ply twist (0 = 0.6; 1 crisp, hard-twisted yarn), z nap (0 crisp .. 1 brushed flannel or felted wool),
+//        w heather and flecks (0 none .. 1 tweed)
+// scale: yarns per tile = 8 x scale (16 x for herringbone, so every band repeats).
+
+// 1 where the warp end i lies over the pick j
+float clothUp(float i, float j, float wv) {
+  if (wv < 0.5) return mod(i + j, 2.0);
+  if (wv < 1.5) return mod(floor(i * 0.5) + j, 2.0);  // oxford: the warp ends work in pairs
+  if (wv < 2.5) return step(mod(i + j, 4.0), 1.5);
+  if (wv < 3.5) {  // herringbone: the twill turns back every 8 ends
+    float jj = mod(floor(i / 8.0), 2.0) > 0.5 ? -j : j;
+    return step(mod(i + jj, 4.0), 1.5);
+  }
+  return mod(floor(i * 0.5) + floor(j * 0.5), 2.0);  // hopsack: 2 by 2
+}
+
+// The fibers on a yarn's surface: plies twisted around it and fine fibers along the plies. along runs down the
+// yarn (in yarn widths), across from -1 to 1 over it; k a seed per yarn; aa yarn widths per pixel.
+// x the ply relief (0..1), y fiber tone (0..1), z heather fibers (0..1)
+vec3 clothFibers(float along, float across, float k, float twist, float per, float aa) {
+  float T = 1.6 + 2.2 * twist;  // ply bumps per yarn width
+  float ph = along * T + across * (0.45 + 0.5 * twist);
+  float ply = 1.0 - abs(fract(ph) * 2.0 - 1.0);
+  ply = smoothstep(0.0, 1.0, ply);
+  float fade = 1.0 - smoothstep(0.08, 0.3, aa * T * 14.0);  // fibers finer than a pixel fade to their average
+  float fib = pnoise(vec2(ph * 14.0, across * 1.3 + k * 17.0), vec2(per * T * 14.0, 4096.0), 11.0 + k);
+  float fib2 = pnoise(vec2(ph * 37.0, across * 3.0 + k * 5.0), vec2(per * T * 37.0, 4096.0), 23.0 + k);
+  float tone = mix(0.5, fib * 0.55 + fib2 * 0.45, fade);
+  float hth = smoothstep(0.5, 0.72, pnoise(vec2(ph * 4.0, across * 0.9 + k * 3.0), vec2(per * T * 4.0, 4096.0), 31.0 + k));
+  return vec3(ply, tone, hth);
+}
+
+Surf genCloth(vec2 uv) {
+  float wv = floor(uExtra.x + 0.5);
+  float twist = uExtra.y > 0.0 ? uExtra.y : 0.6;
+  float nap = clamp(uExtra.z, 0.0, 1.0);
+  float heather = clamp(uExtra.w, 0.0, 1.0);
+  float F0 = max(1.0, floor(uScale + 0.5));
+  float N = wv > 2.5 && wv < 3.5 ? 16.0 * max(1.0, floor(F0 * 0.5 + 0.5)) : 8.0 * F0;
+  vec2 p = uv * N;
+  float aa = max(fwidth(p.x), 1e-4);
+
+  float hTop = -1.0;      // height of what is on top here, -1 the gap between yarns
+  vec3 yarnCol = uColC;
+  float along = 0.0, across = 0.0, key = 0.0, per = N, body = 0.0;
+  float slubAt = 0.5;
+
+  if (wv < 4.5) {
+    // ---- woven: the warp ends (columns, running along V) and the picks (rows, along U) cross
+    vec2 cell = floor(p);
+    for (int dx = -1; dx <= 1; ++dx) {  // the warp ends near here (they can be wider than their column)
+      float i = cell.x + float(dx);
+      float im = mod(i, N);
+      float sl = pfbm(vec2((im + 0.5) / N, uv.y), vec2(N, max(1.0, floor(N / 6.0))), 3, uSeed + 2.0);
+      float w = 0.97 * (1.0 + (sl - 0.5) * 0.9 * uVariation);
+      float xc = i + 0.5 + (hash12(vec2(im, uSeed)) - 0.5) * 0.08 * uVariation;
+      float d = (p.x - xc) / (0.5 * w);
+      if (abs(d) >= 1.0) continue;
+      float t = p.y - 0.5;
+      float j0 = floor(t);
+      float s = smoothstep(0.0, 1.0, fract(t));
+      float z = mix(clothUp(im, mod(j0, N), wv), clothUp(im, mod(j0 + 1.0, N), wv), s) * 2.0 - 1.0;
+      float prof = sqrt(max(0.0, 1.0 - pow(abs(d), 3.0)));
+      float hh = 0.5 * z + 0.45 * prof * (0.9 + 0.2 * sl);
+      if (hh > hTop) {
+        hTop = hh; along = p.y; across = d; key = im; per = N; body = prof; slubAt = sl;
+        yarnCol = uColA * (1.0 + (hash12(vec2(im, uSeed + 9.0)) - 0.5) * 0.18 * uVariation);
+      }
+    }
+    for (int dy = -1; dy <= 1; ++dy) {  // the picks
+      float j = cell.y + float(dy);
+      float jm = mod(j, N);
+      float sl = pfbm(vec2(uv.x, (jm + 0.5) / N), vec2(max(1.0, floor(N / 6.0)), N), 3, uSeed + 5.0);
+      float w = 0.97 * (1.0 + (sl - 0.5) * 0.9 * uVariation);
+      float yc = j + 0.5 + (hash12(vec2(uSeed, jm)) - 0.5) * 0.08 * uVariation;
+      float d = (p.y - yc) / (0.5 * w);
+      if (abs(d) >= 1.0) continue;
+      float t = p.x - 0.5;
+      float i0 = floor(t);
+      float s = smoothstep(0.0, 1.0, fract(t));
+      float z = 1.0 - 2.0 * mix(clothUp(mod(i0, N), jm, wv), clothUp(mod(i0 + 1.0, N), jm, wv), s);
+      float prof = sqrt(max(0.0, 1.0 - pow(abs(d), 3.0)));
+      float hh = 0.5 * z + 0.45 * prof * (0.9 + 0.2 * sl);
+      if (hh > hTop) {
+        hTop = hh; along = p.x; across = d; key = jm + 1000.0; per = N; body = prof; slubAt = sl;
+        yarnCol = uColB * (1.0 + (hash12(vec2(uSeed + 4.0, jm)) - 0.5) * 0.18 * uVariation);
+      }
+    }
+  } else if (wv < 5.5) {
+    // ---- felt: a mat of short fibers every way, no weave
+    float a1 = pnoise(uv * vec2(N * 6.0, N * 1.5), vec2(N * 6.0, N * 1.5), uSeed + 1.0);
+    float a2 = pnoise(uv * vec2(N * 1.5, N * 6.0), vec2(N * 1.5, N * 6.0), uSeed + 2.0);
+    float a3 = pnoise(vec2(uv.x + uv.y, uv.x - uv.y) * vec2(N * 4.0, N * 1.0), vec2(N * 4.0, N * 1.0), uSeed + 3.0);
+    float a4 = pnoise(vec2(uv.x - uv.y, uv.x + uv.y) * vec2(N * 4.0, N * 1.0), vec2(N * 4.0, N * 1.0), uSeed + 4.0);
+    float fib = (a1 + a2 + a3 + a4) * 0.25;
+    fib = fib * 0.7 + pfbm(uv, vec2(N * 3.0), 3, uSeed + 5.0) * 0.3;
+    float cloud = pfbm(uv, vec2(max(1.0, N / 16.0)), 4, uSeed + 6.0);
+    hTop = (fib - 0.5) * 0.7 + (cloud - 0.5) * 0.5 * (0.5 + uVariation);
+    body = 0.6 + 0.4 * fib;
+    along = 0.0; across = 0.0;
+    yarnCol = mix(uColA, uColB, smoothstep(0.3, 0.7, cloud));
+    slubAt = cloud;
+  } else {
+    // ---- knitted: columns of V stitches (wales); in 1x1 rib every other column is a purl column, sunk back
+    float R = max(2.0, floor(N * 1.3 + 0.5));
+    vec2 kp = uv * vec2(N, R);
+    vec2 cell = floor(kp);
+    aa = max(fwidth(kp.x), 1e-4);
+    float rib = wv > 6.5 ? 1.0 : 0.0;
+    for (int dy = -1; dy <= 1; ++dy) {
+      for (int dx = -1; dx <= 1; ++dx) {
+        vec2 cc = cell + vec2(float(dx), float(dy));
+        float col = mod(cc.x, N);
+        float purl = rib * mod(col, 2.0);
+        vec2 l = kp - cc - vec2(0.5, 0.0);
+        float sl = pfbm(vec2((col + 0.5) / N, uv.y), vec2(N, max(1.0, floor(R / 5.0))), 3, uSeed + 2.0);
+        for (int side = 0; side < 2; ++side) {
+          float sg = side == 0 ? -1.0 : 1.0;
+          // a purl column shows the bumps of the loops' heads and feet: two rounded bars per row
+          vec2 a = purl > 0.5 ? vec2(-0.3, 0.78) : vec2(0.0, 0.02);
+          vec2 b = purl > 0.5 ? vec2(0.3, 0.78) : vec2(sg * 0.34, 1.18);
+          if (purl > 0.5 && side == 1) { a = vec2(-0.3, 0.28); b = vec2(0.3, 0.28); }
+          vec2 ab = b - a;
+          float t = clamp(dot(l - a, ab) / dot(ab, ab), 0.0, 1.0);
+          vec2 dv = l - a - ab * t;
+          float rad = (purl > 0.5 ? 0.28 : 0.27 + 0.06 * rib) * (0.88 + 0.18 * sin(t * PI)) * (1.0 + (sl - 0.5) * 0.6 * uVariation);
+          float d = length(dv) / rad;
+          if (d >= 1.0) continue;
+          float prof = sqrt(1.0 - d * d);
+          float hh = purl > 0.5 ? prof * 0.5 - 0.3 : prof * (0.7 + 0.3 * sin(clamp(t * 1.12, 0.0, 1.0) * PI));
+          if (hh > hTop) {
+            hTop = hh; body = prof; slubAt = sl;
+            along = t * length(ab) / (2.0 * rad);
+            across = sign(dv.x * ab.y - dv.y * ab.x) * d;
+            key = col * 7.0 + mod(cc.y, R) * 0.37 + float(side) * 3.0;
+            per = 1.0;
+            yarnCol = uColA * (1.0 + (hash12(vec2(col, uSeed + 9.0)) - 0.5) * 0.12 * uVariation) * (1.0 - purl * 0.18);
+          }
+        }
+      }
+    }
+    hTop = hTop * 1.2 - 0.2;
+  }
+
+  // the fibers on the yarn on top
+  vec3 fb = wv > 4.5 && wv < 5.5 ? vec3(0.5, 0.5, 0.0)
+          : clothFibers(along, across, key, twist, per > 1.5 ? per : 64.0, aa);
+  float inYarn = wv > 4.5 && wv < 5.5 ? 1.0 : smoothstep(0.0, 0.3, body);
+  float tone = 0.95 + 0.05 * fb.x + (fb.y - 0.5) * 0.5;
+  tone *= 1.0 + (slubAt - 0.5) * 0.25 * uVariation;
+  vec3 c = yarnCol * tone;
+  // heather fibers and tweed flecks (neps)
+  vec4 nep = pvoronoi(uv, vec2(max(2.0, floor(N * 1.5 + 0.5))), 1.0, uSeed + 13.0);
+  float fleck = step(1.0 - 0.25 * smoothstep(0.4, 1.0, heather), nep.z) * (1.0 - smoothstep(0.08, 0.2, nep.x));
+  // heathered yarn: some fibers lighter or darker than the yarn, some of color C
+  c *= 1.0 + (fb.z - 0.5) * 0.5 * heather;
+  c = mix(c, uColC * (0.85 + 0.3 * fb.y), clamp(fb.z * heather * 0.6 + fleck * 0.9, 0.0, 1.0));
+  // shade: the sides of a yarn and the gaps are darker
+  float occ = mix(0.62, 1.0, inYarn) * (0.84 + 0.16 * smoothstep(-0.6, 0.8, hTop)) * (0.9 + 0.1 * body);
+  c *= occ;
+  float h = hTop * 0.5 + (fb.x - 0.5) * 0.04 + (fb.y - 0.5) * 0.09;
+
+  // the nap: loose fibers raised over the weave (brushed flannel, fulled wool, fleece)
+  if (nap > 0.0) {
+    float fz1 = pfbm(uv, vec2(N * 0.5), 4, uSeed + 21.0);
+    float hair = pridged(vec2(uv.x * 2.0, uv.y), vec2(N * 2.0, N * 1.0), 3, uSeed + 22.0);
+    vec3 avgCol = mix(mix(uColA, uColB, wv < 4.5 ? 0.5 : 0.0), uColC, heather * 0.3);
+    vec3 napCol = avgCol * (0.9 + 0.25 * (fz1 - 0.5) + 0.15 * hair);
+    float cover = clamp(nap * (0.6 + 0.6 * fz1 + 0.25 * hair) - 0.05, 0.0, 1.0);
+    cover = mix(cover, 1.0, smoothstep(0.7, 1.0, nap) * 0.8);  // fulled: the weave all but gone
+    c = mix(c, napCol, cover * 0.92);
+    h = mix(h, (fz1 - 0.5) * 0.25 + hair * 0.12, cover * 0.95);
+    gSheen = 0.6 + 0.6 * nap;
+  }
+  float r = mix(uRough.y, uRough.x, inYarn);
+  r = clamp(r + (0.5 - fb.x) * 0.06 + nap * 0.08, 0.0, 1.0);
+  return Surf(clamp(c, 0.0, 1.0), r, uMetal.x, 0.5 + h * uHeightAmp, vec3(0));
+}
+
+// ---- 75 hair strands: hair strand by strand, roots toward V = 1. Three layers of strands, the deeper ones darker,
+//      each strand a shade of its own. Straight and wavy hair runs in locks that sway together; curly and coily hair
+//      falls in ringlets (each turn of the coil a bulging band of strands, with shadow between turns and between
+//      ringlets), and coily hair adds frizz: fine hairs curling every which way over the top.
+//      A the hair, B gray or light strands (salt and pepper) and the tips, C the shadow between strands and locks
+// extra: x curl (0 straight, 1 wavy, 2 curly, 3 coily; up to 1.75 the waves grow and tighten, from 1.75 ringlets
+//        that tighten), y strand contrast (0 = 0.5), z lighter tips (0 none .. 1: toward B at V = 0, for hair laid
+//        along V once), w gray strands (0 .. 1)
+// scale: locks across a tile (64 strands each; the top layer in locks half as wide); ringlets: about as many across
+float hairFrizz(vec2 uv, float f, float seed) {
+  // fine curling hairs: the contour lines of a noise field are random curling lines a pixel or so wide
+  float n = pnoise(uv * f, vec2(f), seed) * 0.6 + pnoise(uv * f * 2.0, vec2(f * 2.0), seed + 1.0) * 0.4;
+  float d = abs(fract(n * 3.0) - 0.5) / max(fwidth(n * 3.0), 1e-4);
+  return 1.0 - smoothstep(0.3, 1.1, d);
+}
+
+Surf genHairStrands(vec2 uv) {
+  float F = max(1.0, floor(uScale + 0.5));
+  float curl = clamp(uExtra.x, 0.0, 3.0);
+  float con = uExtra.y > 0.0 ? uExtra.y : 0.5;
+  float tips = clamp(uExtra.z, 0.0, 1.0);
+  float gray = clamp(uExtra.w, 0.0, 1.0);
+  bool ring = curl >= 1.75;
+  float tight = clamp(curl - 2.0, 0.0, 1.0);  // curly 0 .. coily 1
+  vec3 col = uColC;
+  float hgt = 0.0, rough = uRough.y, best = -1.0, cover = 0.0;
+  for (int L = 0; L < 3; ++L) {
+    float fl = float(L);
+    float prof, h, across, sid, fx;
+    if (!ring) {
+      // locks that sway together: a smooth wave whose phase drifts across the hair
+      float locks = F * (fl > 1.5 ? 2.0 : 1.0);
+      float spl = fl > 1.5 ? 32.0 : 64.0;  // strands a lock: every layer's strands the same width
+      float S = locks * spl;
+      float cyc = max(1.0, floor(F * 0.5 * (1.0 + max(curl - 1.0, 0.0) * 2.0) + 0.5));
+      float amp = 0.45 * min(curl, 1.0) * (1.0 + max(curl - 1.0, 0.0) * 0.5);
+      // (the phase drifts slowly across: quicker drift would squeeze strands together and smear others wide)
+      float k = pnoise(vec2(uv.x * 2.0, fl * 3.1), vec2(2.0, 64.0), uSeed + 50.0) * 0.35
+              + (pnoise(vec2(uv.x * locks, fl * 1.7), vec2(locks, 64.0), uSeed + 52.0) - 0.5) * 0.04;
+      float sw = sin(2.0 * PI * (uv.y * cyc + k)) * amp;
+      float slope = cos(2.0 * PI * (uv.y * cyc + k)) * amp * 2.0 * PI * cyc / locks;
+      float lp = max(1.0, floor(locks * 0.5));  // (whole numbers of noise cells across, so it tiles)
+      float xs = (uv.x * locks + sw + (pnoise(vec2(uv.x * lp, uv.y * 3.0), vec2(lp, 3.0), uSeed + 30.0 + fl) - 0.5) * 0.25) * spl;
+      sid = mod(floor(xs), S);
+      vec3 r = hash33(vec3(sid * 1.37 + fl * 91.3, uSeed * 0.71 + 11.3, sid * 0.113 + fl));
+      fx = fract(xs) - 0.5 + (r.y - 0.5) * 0.3;
+      float aa = max(fwidth(xs), 1e-3);
+      float w = fl < 0.5 ? 0.62 : 0.4 + 0.12 * r.z;
+      prof = 1.0 - smoothstep(w - aa, w + aa, abs(fx));
+      // lock edges: a strand now and then strays from the lock above the next
+      prof *= fl > 1.5 ? step(0.12, r.x * 0.9 + r.z * 0.1) : 1.0;
+      h = fl * 0.06 + prof * 0.08 * cos(fx * PI);
+      across = clamp(abs(slope) / (abs(slope) + 1.0), 0.0, 1.0);
+    } else {
+      // ringlets: columns of coils; on the front of a coil a strand runs from one side down to the other, so each turn
+      // shows as a sloping band of strands that bulges out, with shadow between turns
+      float locks = floor(F * (1.0 + 0.7 * tight) * (fl > 1.5 ? 1.5 : 1.0) + 0.5);  // (a whole number, so it tiles)
+      float lp = max(1.0, floor(locks * 0.5));
+      float lx = uv.x * locks + 0.5 * fl + (pnoise(vec2(uv.x * lp, uv.y * 3.0), vec2(lp, 3.0), uSeed + 30.0 + fl) - 0.5) * 0.9;
+      float li = mod(floor(lx), locks);
+      vec3 kl = hash33(vec3(li * 1.73 + fl * 37.1, uSeed + 5.3, li * 0.31 + 2.0));
+      float rr = 0.36 + 0.14 * kl.x;
+      float un = (fract(lx) - 0.5) / rr;
+      float turns = max(1.0, floor(locks * (1.5 + 1.0 * tight) + 0.5));
+      float dir = kl.y < 0.5 ? -1.0 : 1.0;
+      float q = uv.y * turns + kl.z * 7.0 + dir * (asin(clamp(un, -1.0, 1.0)) / PI * 0.8 + un * 0.35);
+      q += (pnoise(uv * vec2(locks * 2.0, turns), vec2(locks * 2.0, turns), uSeed + 70.0 + fl) - 0.5) * 0.35 * tight;
+      float ti = floor(q);
+      float tj = hash12(vec2(ti * 1.31 + li * 7.7, uSeed + fl));
+      float f = clamp((fract(q) - 0.04 * tj) / (1.0 - 0.08 * tj), 0.0, 1.0);  // turns a touch apart, some more
+      float Nst = 10.0;
+      sid = floor(f * Nst + tj * 3.0) + li * 16.0 + mod(ti, 4.0) * 211.0;
+      vec3 r = hash33(vec3(sid * 1.37 + fl * 91.3, uSeed * 0.71 + 11.3, sid * 0.113 + fl));
+      fx = fract(f * Nst) - 0.5;
+      float aa = max(fwidth(f * Nst), 1e-3);
+      float tube = sqrt(max(0.0, 1.0 - un * un));
+      float band = sin(PI * f);
+      float edge = 1.0 - smoothstep(0.82, 1.0, abs(un)) * 0.9;
+      prof = edge * (1.0 - smoothstep(0.5 - aa, 0.5, abs(fx) - 0.05)) * (0.35 + 0.65 * smoothstep(0.0, 0.25, band));
+      h = fl * 0.06 + 0.1 * tube + 0.05 * band + prof * 0.03 * cos(fx * PI);
+      // the sides of a coil and the gaps between turns are in shadow
+      across = clamp(1.0 - (0.5 + 0.5 * tube) * (0.55 + 0.45 * smoothstep(0.0, 0.5, band)) * (0.75 + 0.25 * tj) * (0.85 + 0.3 * kl.x), 0.0, 1.0);
+    }
+    if (prof > 0.02 && fl + h > best) {
+      best = fl + h;
+      vec3 r = hash33(vec3(sid * 1.37 + fl * 91.3, uSeed * 0.71 + 11.3, sid * 0.113 + fl));
+      float shade = 1.0 + (r.x - 0.5) * 0.7 * con;
+      vec3 sc = uColA * shade;
+      // gray strands spread evenly (by chance they clump, and a clump of white strands reads as a ribbon): one strand in
+      // each group of three may be gray, a second one when there's a lot of gray
+      vec3 g3 = hash33(vec3(floor(sid / 3.0) * 1.37 + fl * 53.1, uSeed * 0.37 + 2.9, fl + 0.5));
+      float k3 = floor(g3.x * 3.0), m3 = mod(sid, 3.0);
+      float isGray = max(step(abs(m3 - k3), 0.1) * step(g3.y, gray * 0.6),
+                         step(abs(m3 - mod(k3 + 1.0, 3.0)), 0.1) * step(g3.z, max(gray - 0.6, 0.0) * 1.2));
+      sc = mix(sc, uColB * (0.9 + 0.15 * r.z), isGray);
+      float fib = pnoise(vec2(uv.x * F * 96.0, uv.y * 6.0), vec2(F * 96.0, 6.0), uSeed + 40.0 + fl);
+      sc *= 0.94 + 0.12 * fib;
+      sc *= 0.9 + 0.1 * cos(fx * PI);
+      sc *= 1.0 - across * (ring ? 0.75 : 0.35);
+      sc = mix(sc, uColC, (1.0 - fl / 2.0) * (ring ? 0.6 : 0.4));
+      sc = mix(sc, uColB, tips * smoothstep(0.55, 0.0, uv.y) * (1.0 - isGray));
+      col = mix(col, sc, prof);
+      cover = max(cover, prof);
+      hgt = h;
+      rough = mix(uRough.y, uRough.x, prof);
+    }
+  }
+  if (ring) {
+    // frizz over curly and coily hair
+    float frzPatch = smoothstep(0.3, 0.6, pnoise(uv * F * 2.0, vec2(F * 2.0), uSeed + 82.0));
+    float f1 = hairFrizz(uv, F * (4.0 + 4.0 * tight), uSeed + 80.0) * mix(0.35, 0.9, tight) * mix(frzPatch, 1.0, tight * 0.6);
+    float f2 = hairFrizz(uv + 0.37, F * (7.0 + 6.0 * tight), uSeed + 84.0) * mix(0.2, 0.8, tight) * mix(frzPatch, 1.0, tight * 0.6);
+    float r2 = hash12(floor(uv * F * 40.0) + uSeed);
+    col = mix(col, mix(uColA, uColC, 0.45) * (0.85 + 0.3 * r2), f2 * 0.8);
+    col = mix(col, uColA * (0.85 + 0.25 * r2), f1 * 0.85);
+    float fz = max(f1, f2 * 0.8);
+    hgt = mix(hgt, hgt + 0.08, fz);
+  }
+  gSheen = 0.6 + 0.4 * cover;
+  return Surf(col, rough, uMetal.x, 0.5 + (hgt - 0.45) * uHeightAmp, vec3(0));
+}
+
 Surf generate(vec2 uv) {
   switch (uGen) {
+    case 75: return genHairStrands(uv);
+    case 74: return genCloth(uv);
     case 63: return genFur(uv);
     case 64: return genFeathers(uv);
     case 65: return genLeaves(uv);

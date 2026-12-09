@@ -3369,7 +3369,7 @@ TEST(gpu, procedural_generators_024) {
   if (!e) return;
   // every generator has its settings described, in the same order
   auto names = generatorNames();
-  CHECK(names.size() == 74);
+  CHECK(names.size() == 76);
   for (int i = 0; i < (int)names.size(); ++i) CHECK(names[i] == generatorInfo(i).id);
   // the new generators, in each of their styles: a pattern that tiles
   for (int g = generatorFromName("stripes"); g <= generatorFromName("paper"); ++g) {
@@ -3400,6 +3400,24 @@ TEST(gpu, procedural_generators_024) {
       CHECK(ok);
     }
   }
+  // (1.2.26) cloth in each of its eight weaves, hair strands at each curl, at an even and an odd Scale: a pattern
+  // that tiles (no lighter tips on the hair: they fade once down V, on purpose)
+  for (auto [gen, n] : {std::pair<const char*, int>{"cloth", 8}, {"hair_strands", 4}})
+    for (int st = 0; st < n * 2; ++st) {
+      MaterialDef d;
+      d.proc.generator = generatorFromName(gen);
+      d.proc.colorA = vec3(0.8f, 0.7f, 0.6f), d.proc.colorB = vec3(0.1f, 0.2f, 0.4f), d.proc.colorC = vec3(0.9f, 0.3f, 0.1f);
+      d.proc.scale = st < n ? 4.f : 5.f, d.proc.heightAmp = 0.5f;
+      bool hair = std::string(gen) == "hair_strands";
+      d.proc.extra[0] = (float)(st % n), d.proc.extra[1] = 0.5f, d.proc.extra[2] = hair ? 0.f : 0.3f, d.proc.extra[3] = 0.3f;
+      Bake b = bakeProc(*e, d);
+      double range, seam, hRange = 0, hSeam = 0;
+      seamStats(b.color, &range, &seam);
+      seamStats(b.rmh, &hRange, &hSeam);
+      bool ok = (range > 0.05 || hRange > 0.05) && seam < 1.5;
+      if (!ok) std::fprintf(stderr, "  %s %d scale %g: range %.3f / %.3f, seam x%.2f\n", gen, st % n, d.proc.scale, range, hRange, seam);
+      CHECK(ok);
+    }
   // warp, grime and worn edges, on bricks: each changes the maps; grime darkens, light wear lightens; still tiling
   MaterialDef br;
   br.proc.generator = generatorFromName("bricks");

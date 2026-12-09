@@ -3,6 +3,28 @@
 What changed in each version, newest first. The manual (Help › Manual, or `docs/manual`) explains how to use each
 feature, and [docs/ROADMAP.md](docs/ROADMAP.md) lists every feature with the version it came in.
 
+## 1.2.26 (2026-12-09)
+
+### Added
+
+- **Cotton and wool, yarn by yarn.** A new cloth generator draws woven and knitted fabric one yarn at a time: plain
+  weave, oxford, twill, herringbone, hopsack, felt, jersey knit and rib knit, with the twist of each yarn, a brushed nap
+  and heathered flecks. Nineteen new materials use it: cotton poplin, muslin, oxford, chambray, twill, duck canvas,
+  flannel, jersey and rib knit, and wool suiting, flannel, herringbone and Donegal tweed, melton, felt and merino
+  jersey.
+- **Hair, strand by strand.** A new hair generator draws each strand, in locks: straight, wavy, curly (spiral
+  ringlets) and coily (tight coils with frizz), with lighter ends and evenly scattered gray strands. Eleven new hair
+  materials use it (black, dark brown, platinum, chestnut, auburn, honey blonde, salt and pepper, ombre, red and brown
+  curls, black coils), and two fine hair cards have twice the strands.
+- **Neutral materials: the exact color you pick.** 49 materials now come in a gray Neutral version made to be
+  colored: 40 fabrics, the hair, the hair cards and satin. With a Neutral material, the paint material settings show
+  **Color** at the top instead of Tint, and the material comes out the color you pick, on average, with its own
+  light and dark parts around it. Patina measures each material's brightness and makes up for it, so ordinary colors
+  match within a few levels out of 255. Very light colors come out a little darker than picked.
+- **Sharper fine materials.** A material can bake at a larger size than the library's usual 1024 pixels. The new
+  cloth and hair materials bake at 2048, so the yarns and strands stay sharp.
+- **MCP:** `create_material` takes `neutral` (show Color and match it) and `bake_size` (up to 4096).
+
 ## 1.2.25 (2026-12-09)
 
 ### Added

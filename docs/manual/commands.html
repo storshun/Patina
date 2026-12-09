@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <button class="menu-btn" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
-  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.25 manual</span></a>
+  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.26 manual</span></a>
   <input id="search" type="search" placeholder="Search the manual" autocomplete="off">
   <div id="results" hidden></div>
 </header>
@@ -147,8 +147,9 @@
 <tr><td><code>preview</code></td><td>boolean</td><td></td><td>Include a 128px sphere preview</td></tr>
 </tbody></table>
 <h3 id="create-material"><code>create_material</code></h3>
-<p>Creates or updates a user material in the library. type 'procedural' uses a generator (flat two_tone brushed_metal scratched_metal rust concrete wood stone leather fabric tiles plastic car_paint dirt chipped_paint carbon_fiber marble cells emissive_grid diamond_plate hammered corrugated woven bark terrazzo sand moss asphalt camo perforated panels bricks parquet hex_tiles scales grille quilted knit knurling stucco twill skin hair brush_strokes painted_stone painted_wood painted_metal stripes checks dots animal_print cracked_earth flagstone pebbles strata crackle chainmail damascus circuit stained_glass mosaic sequins paper fur feathers leaves rope damask ice crosshatch lace net hair_cards velvet) with params {color_a,color_b,color_c (sRGB 0-1 or #hex), roughness [a,b], metallic [a,b], scale, detail, seed, height, variation, normal_strength, extra[4], emissive, and for every generator warp, warp_scale (wobble), grime, grime_color (dirt in the low parts), wear, wear_color (worn raised edges), opacity, sheen, coat (clearcoat), subsurface (0-1 each), cutout (true: the holes of net, lace, leaves, hair cards, grilles... are see-through)}; list_generators says what each generator's colors and extra values are for. type 'flat' takes color/roughness/metallic/height/emissive/opacity/sheen/coat/subsurface.</p>
+<p>Creates or updates a user material in the library. type 'procedural' uses a generator (flat two_tone brushed_metal scratched_metal rust concrete wood stone leather fabric tiles plastic car_paint dirt chipped_paint carbon_fiber marble cells emissive_grid diamond_plate hammered corrugated woven bark terrazzo sand moss asphalt camo perforated panels bricks parquet hex_tiles scales grille quilted knit knurling stucco twill skin hair brush_strokes painted_stone painted_wood painted_metal stripes checks dots animal_print cracked_earth flagstone pebbles strata crackle chainmail damascus circuit stained_glass mosaic sequins paper fur feathers leaves rope damask ice crosshatch lace net hair_cards velvet cloth hair_strands) with params {color_a,color_b,color_c (sRGB 0-1 or #hex), roughness [a,b], metallic [a,b], scale, detail, seed, height, variation, normal_strength, extra[4], emissive, and for every generator warp, warp_scale (wobble), grime, grime_color (dirt in the low parts), wear, wear_color (worn raised edges), opacity, sheen, coat (clearcoat), subsurface (0-1 each), cutout (true: the holes of net, lace, leaves, hair cards, grilles... are see-through)}; list_generators says what each generator's colors and extra values are for. type 'flat' takes color/roughness/metallic/height/emissive/opacity/sheen/coat/subsurface.</p>
 <table><thead><tr><th>argument</th><th>type</th><th>range, default</th><th>description</th></tr></thead><tbody>
+<tr><td><code>bake_size</code></td><td>integer</td><td>0 to 4096, default 0</td><td>The size it bakes at to paint with, when more than the library's 1024 (fine cloth and hair: 2048)</td></tr>
 <tr><td><code>category</code></td><td>string</td><td></td><td>Category</td></tr>
 <tr><td><code>coat</code></td><td>number</td><td>0 to 1, default 0</td><td>Flat clearcoat: a smooth varnish over the surface (lacquer, car paint)</td></tr>
 <tr><td><code>color</code></td><td>array</td><td></td><td>Flat: sRGB color</td></tr>
@@ -157,6 +158,7 @@
 <tr><td><code>id</code></td><td>string</td><td></td><td>Unique id (default derived from name)</td></tr>
 <tr><td><code>metallic</code></td><td>number</td><td>0 to 1</td><td>Flat metallic: 0 non-metal, 1 metal (in between only along borders)</td></tr>
 <tr><td><code>name</code> <i>(required)</i></td><td>string</td><td></td><td>Display name</td></tr>
+<tr><td><code>neutral</code></td><td>boolean</td><td></td><td>A neutral material: gray, made to be tinted; a Tint on it is the color it comes out on average (1.2.26)</td></tr>
 <tr><td><code>opacity</code></td><td>number</td><td>0 to 1, default 1</td><td>Flat opacity: 1 opaque, 0 invisible</td></tr>
 <tr><td><code>params</code></td><td>object</td><td></td><td>Generator parameters</td></tr>
 <tr><td><code>roughness</code></td><td>number</td><td>0 to 1</td><td>Flat roughness: 0 mirror-smooth, 1 fully matte</td></tr>

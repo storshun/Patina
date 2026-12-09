@@ -7,7 +7,7 @@ Patina paints materials. You don't paint each map on its own.</p>
 <figure><img src="img/materials_panel.png" alt="Materials panel"><figcaption>The Materials panel. <span class="badge">P</span> marks materials from the Patina default library.</figcaption></figure>
 
 <h2>The Patina default library</h2>
-<p>Patina ships with 270 materials. All of them are made by Patina's own procedural generators, so they tile seamlessly
+<p>Patina ships with 351 materials. All of them are made by Patina's own procedural generators, so they tile seamlessly
 at any resolution and carry no third-party licenses. Their ids all start with <code>patina_</code>
 (for example <code>patina_rust_heavy</code>), so they never clash with your own materials.</p>
 <table>
@@ -32,7 +32,11 @@ at any resolution and carry no third-party licenses. Their ids all start with <c
     indigo and black twill), gabardine, linen, basket weave, canvas, wool, velvet (red, black, crushed purple),
     corduroy, devoré, knits (cream, ribbed stripes, seed stitch), sequins (gold, silver), pink glitter, lace (white,
     black, ivory), fishnet, tulle, sports mesh, fishing net, chiffon (white, black), fur (brown, long white, sleek
-    black, pink faux fur), rope (manila, braided), a coiled cable</td></tr>
+    black, pink faux fur), rope (manila, braided), a coiled cable. Woven and knitted yarn by yarn (1.2.26): cotton
+    (white poplin, natural muslin, blue oxford and chambray, olive twill, duck canvas, gray flannel, heather-gray and
+    black jersey, white rib knit) and wool (charcoal and navy worsted suiting, gray flannel, herringbone and Donegal
+    tweed, navy melton, red and gray felt, black merino jersey). Most fabrics also come in a
+    <a href="#neutral">Neutral</a> version.</td></tr>
   <tr><td>Patterns</td><td>prints and woven patterns for clothes and props: Breton stripes, navy pinstripe, chevron,
     regimental stripes, worn hazard stripes, wavy stripes, gingham (red, blue), buffalo check, houndstooth, argyle,
     windowpane check, polka dots (navy, red), comic halftone, leopard, cheetah, zebra, tiger, giraffe and cow
@@ -43,7 +47,10 @@ at any resolution and carry no third-party licenses. Their ids all start with <c
   <tr><td>Character</td><td>skin (fair, light, medium, brown, deep: pores, fine creases, redness and freckles), stylized
     skin (anime, toon, hand-painted), hair (black, brown, blonde, ginger, anime pink and navy with a highlight ring),
     silk satin (red, black, ivory), pleated school-skirt plaid, red tartan, navy uniform wool, hair cards (blonde, brown,
-    black, anime pink)</td></tr>
+    black, anime pink, and fine brown and blonde with twice the strands). Hair drawn strand by strand (1.2.26): straight
+    black, dark brown and platinum, wavy chestnut, auburn and honey blonde, salt and pepper, ombre (dark to blonde
+    ends), red and brown curls, black coils. <a href="#neutral">Neutral</a> versions of the hair, the hair cards and
+    the satin.</td></tr>
   <tr><td>Stylized</td><td>toon cloth (blue, red, white), cel bands, hand-painted grass and leather, hand-painted cobbles,
     stone and dungeon walls, planks and crate wood, steel plates, gold trim and dark iron, crosshatching (ink,
     sepia pencil)</td></tr>
@@ -135,10 +142,27 @@ fill layer's settings) controls how:</p>
     no upper limit: drag up to 100, or <kbd>Ctrl</kbd>+click and type any number. Projects and smart materials from
     before 1.2.25 are converted when opened, so they look the same. See <a href="#scale-preview">How big the pattern
     comes out</a> below.</td></tr>
-  <tr><td>Tint</td><td>Multiplies the color. One rust can become many.</td></tr>
+  <tr><td>Tint</td><td>Multiplies the color. One rust can become many. On a <a href="#neutral">Neutral</a> material it
+    is called <b>Color</b>, and it is the color the material comes out.</td></tr>
   <tr><td>Rough scale / offset</td><td>Makes the material glossier or duller.</td></tr>
   <tr><td>Height scale, Normal strength</td><td>How strong the bumps are. Set 0 to paint color without relief.</td></tr>
 </table>
+
+<h2 id="neutral">Neutral materials: the exact color you pick</h2>
+<p>Tinting a colored material mixes two colors: a red tint on brown leather comes out a dark reddish brown, not the
+red you picked. For cloth and hair you usually want a particular color, so the library has <b>Neutral</b> versions
+(1.2.26): the same material in gray, named with "Neutral" at the end (for example <i>Cotton Jersey Neutral</i>,
+<i>Wool Suiting Neutral</i>, <i>Hair Strands Wavy Neutral</i>). Search for "neutral" to list them all.</p>
+<ul>
+  <li>With a Neutral material, <i>Properties › Paint material</i> shows <b>Color</b> instead of Tint, right at the top.
+    Pick a color and the material comes out that color on average, with its own light and dark parts (the shadow
+    between yarns, the lighter strands of hair) around it. A fill layer with a Neutral material shows Color the same way.</li>
+  <li>Patina measures the material's average brightness and makes up for it, so the color you pick is the color you
+    get. In tests the average matches the picked color within about 2 to 5 levels out of 255 for ordinary colors.</li>
+  <li>Very light colors come out a little darker than picked (pure white about 7 to 17 levels darker), because the
+    material's lighter parts would have to be brighter than white.</li>
+</ul>
+<p>Scripts and assistants can make their own: <code>create_material</code> takes <code>neutral: true</code>.</p>
 
 <h2 id="scale-preview">How big the pattern comes out</h2>
 <p>A material's pattern has to fit into the model's texture. One repeat of the pattern gets as many texels as the
@@ -222,6 +246,18 @@ descriptions with <code>list_generators</code>.</p>
 </table>
 <p>All three keep the material seamless. They work from the generator's own height, so a pattern with no relief (a flat
 print) has no grooves to fill and no edges to wear.</p>
+<p>The generators added in 1.2.26, for fine detail (their materials bake at 2048 pixels, twice the usual size, so the
+yarns and strands stay sharp):</p>
+<table>
+  <tr><th>Generator</th><th>Settings</th></tr>
+  <tr><td>Cloth</td><td>weave: plain, oxford, 2/2 twill, herringbone, hopsack, felt, jersey knit, 1x1 rib · ply twist
+    (how tightly each yarn is spun) · nap (brushed fibers that soften the weave: flannel, melton) · heather and flecks
+    (color C). Color A is the warp, B the weft.</td></tr>
+  <tr><td>Hair strands</td><td>curl: 0 straight, 1 wavy, 2 curly (spiral ringlets), 3 coily (tight coils and frizz) ·
+    strand contrast · lighter tips (toward color B at the ends) · gray strands (color B, scattered evenly). Color C
+    is the shadow between strands. The roots are toward V = 1: use UV mapping, or turn the material until the strands
+    follow the hair.</td></tr>
+</table>
 <p>The generators added in 0.24:</p>
 <table>
   <tr><th>Generator</th><th>Settings</th></tr>

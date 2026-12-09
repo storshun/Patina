@@ -310,6 +310,13 @@ void App::drawProperties() {
     m.scale = std::max(m.scale, 1e-4f);
     bool dragging = ImGui::IsItemActive();
     if (engine.features.on("material_preview")) materialScaleReadout(m, dragging, true);
+    if (engine.materials.isNeutral(m.id)) {
+      // (1.2.26) a neutral material is gray, made to be colored: its Tint is the color it comes out
+      ui::propColorEdit3(L_("Color##neutral"), &m.tint.x);
+      rect("props.material_color");
+      ImGui::SetItemTooltip("%s", T_("This material is neutral gray, made to be colored. The color you pick here is the color "
+                                     "it comes out, on average: the weave, fibers and shading stay as they are."));
+    }
     if (ImGui::TreeNode(L_("Adjust"))) {
       ui::propColorEdit3(L_("Tint"), &m.tint.x);
       ui::propSliderFloat(L_("Rough scale"), &m.roughnessScale, 0.f, 2.f);

@@ -1273,7 +1273,12 @@ void App::layerProperties() {
     m.scale = std::max(m.scale, 1e-4f);  // (1.2.25: no upper bound; Ctrl+click to type any size above 0)
     changed |= ui::propSliderFloat(L_("Rotation"), &m.rotationDeg, -180.f, 180.f);
     if (engine.features.on("material_preview")) changed |= materialScaleReadout(m, false, false);  // (1.2.22)
-    changed |= colorEdit(L_("Tint"), m.tint);
+    // (1.2.26) a neutral material's Tint is the color it comes out, so it is called Color here
+    const bool neutral = engine.materials.isNeutral(m.id);
+    changed |= colorEdit(neutral ? L_("Color##tint") : L_("Tint"), m.tint);
+    if (neutral)
+      ImGui::SetItemTooltip("%s", T_("This material is neutral gray, made to be colored. The color you pick here is the color "
+                                     "it comes out, on average."));
     changed |= ui::propSliderFloat(L_("Rough scale"), &m.roughnessScale, 0.f, 2.f);
     changed |= ui::propSliderFloat(L_("Rough offset"), &m.roughnessOffset, -1.f, 1.f);
     changed |= ui::propSliderFloat(L_("Height scale"), &m.heightScale, 0.f, 4.f);

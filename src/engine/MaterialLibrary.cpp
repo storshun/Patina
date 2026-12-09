@@ -36,7 +36,9 @@ static const std::vector<std::string> kGenerators = {
     "stripes", "checks", "dots", "animal_print", "cracked_earth", "flagstone", "pebbles", "strata", "crackle",
     "chainmail", "damascus", "circuit", "stained_glass", "mosaic", "sequins", "paper",
     // 0.26
-    "fur", "feathers", "leaves", "rope", "damask", "ice", "crosshatch", "lace", "net", "hair_cards", "velvet"};
+    "fur", "feathers", "leaves", "rope", "damask", "ice", "crosshatch", "lace", "net", "hair_cards", "velvet",
+    // 1.2.26
+    "cloth", "hair_strands"};
 
 // What each generator's colors and Extra values are for (index = generator). A setting with def > 0 uses
 // that value when it is left at 0.
@@ -190,8 +192,18 @@ static const GeneratorInfo kGeneratorInfo[] = {
     {"velvet", N_("Velvet"), N_("Fabric and leather"), N_("Pile|Crushed pile|Sheer ground"),
      {{N_("Style"), 0, 3, 0, N_("Plain|Crushed|Corduroy|Devore (burnt-out)")}, {N_("Pattern size"), 0, 2, 1}, {N_("Pile grain"), 0, 1},
       {"Wales", 0, 64, 24, nullptr, N_("Ribs across a tile (corduroy)")}}},
+    {"cloth", N_("Cloth, yarn by yarn"), N_("Fabric and leather"), N_("Warp (lengthwise yarns)|Weft (crosswise yarns)|Heather and flecks"),
+     {{N_("Weave"), 0, 7, 0, N_("Plain|Oxford|Twill|Herringbone|Hopsack|Felt|Jersey knit|Rib knit")},
+      {N_("Ply twist"), 0, 1, 0.6f, nullptr, N_("How tightly the yarn is twisted: 1 crisp, hard-twisted yarn")},
+      {N_("Nap"), 0, 1, 0, nullptr, N_("Loose fibers raised over the weave: 0 crisp, 1 brushed flannel or felted wool")},
+      {N_("Heather and flecks"), 0, 1, 0, nullptr, N_("Fibers and small flecks of the third color, as in heathered yarn and tweed")}}},
+    {"hair_strands", N_("Hair, strand by strand"), N_("Character"), N_("Hair|Gray strands and tips|Shadow between strands"),
+     {{N_("Curl"), 0, 3, 0, nullptr, N_("0 straight, 1 wavy, 2 curly, 3 coily")},
+      {N_("Strand contrast"), 0, 1, 0.5f, nullptr, N_("How different one strand's shade is from the next")},
+      {N_("Lighter tips"), 0, 1, 0, nullptr, N_("Toward the second color at V = 0, for hair whose UVs run from the roots at the top to the tips at the bottom")},
+      {N_("Gray strands"), 0, 1, 0, nullptr, N_("Strands of the second color among the others: salt and pepper")}}},
 };
-static_assert(sizeof(kGeneratorInfo) / sizeof(kGeneratorInfo[0]) == 74, "a GeneratorInfo for every generator");
+static_assert(sizeof(kGeneratorInfo) / sizeof(kGeneratorInfo[0]) == 76, "a GeneratorInfo for every generator");
 
 const GeneratorInfo& generatorInfo(int g) {
   constexpr int n = sizeof(kGeneratorInfo) / sizeof(kGeneratorInfo[0]);
@@ -233,6 +245,8 @@ static vec2 v2(const json& j, vec2 d) {
 json MaterialDef::toJson() const {
   json j = {{"id", id}, {"name", name}, {"category", category}, {"description", description},
             {"default_scale", defaultScale}, {"tags", tags}};
+  if (neutral) j["neutral"] = true;
+  if (bakeSize > 0) j["bake_size"] = bakeSize;
   if (type == MaterialType::Flat) {
     j["type"] = "flat";
     j["color"] = v3(flat.color);
@@ -281,6 +295,8 @@ bool MaterialDef::fromJson(const json& j, MaterialDef& d, const std::string& bas
     d.description = j.value("description", std::string());
     d.defaultScale = j.value("default_scale", 1.f);
     if (j.contains("tags")) d.tags = j["tags"].get<std::vector<std::string>>();
+    d.neutral = j.value("neutral", false);
+    d.bakeSize = std::clamp(j.value("bake_size", 0), 0, 4096);
     std::string type = j.value("type", std::string("procedural"));
     if (type == "flat") {
       d.type = MaterialType::Flat;
@@ -948,7 +964,7 @@ void MaterialLibrary::bind(const Shader& s, const MaterialRef& ref, int u, const
                            float screenAspect) {
   ensureDefaults();
   Entry* e = ref.id.empty() ? nullptr : find(ref.id);
-  bool hasTex = e && e->def.type != MaterialType::Flat && ensureBaked(*e, bakeSize);
+  bool hasTex = e && e->def.type != MaterialType::Flat && ensureBaked(*e, bakeSizeOf(*e));
   FlatValues flat = ref.flat;
   if (e && e->def.type == MaterialType::Flat) flat = e->def.flat;
   s.set("uMatHasTex", hasTex ? 1 : 0);
@@ -968,7 +984,7 @@ void MaterialLibrary::bind(const Shader& s, const MaterialRef& ref, int u, const
   s.set("uMatOffset", ref.offset);
   s.set("uMatTriSharpness", ref.triplanarSharpness);
   s.set("uMatTriBlend", ref.triplanarBlend);
-  s.set("uMatTint", ref.tint);
+  s.set("uMatTint", hasTex ? shaderTint(e, ref) : ref.tint);
   s.set("uMatFlatColor", vec4(flat.color, 1));
   s.set("uMatFlat", vec4(flat.roughness, flat.metallic, flat.height, 0));
   s.set("uMatFlatEmissive", flat.emissive);
@@ -1004,6 +1020,31 @@ int MaterialLibrary::extraChannelsUsed(const MaterialRef& ref) {
          (p.coat > 0.001f ? 256 : 0) | (p.subsurface > 0.001f ? 512 : 0);
 }
 
+vec3 MaterialLibrary::shaderTint(Entry* e, const MaterialRef& ref) {
+  if (!e || !e->def.neutral || e->def.type == MaterialType::Flat || !e->gpu.baked) return ref.tint;
+  MaterialGpu& g = e->gpu;
+  if (g.neutralLevel < 0.f) {
+    // the average brightness of the color map where it is opaque, from a small mip level (the shader multiplies
+    // the sRGB color by the Tint, so the average is of the sRGB values too); the baked maps have their mips
+    auto level = [](const Texture2D& t) { return std::max(0, std::min(t.levels() - 1, 5)); };
+    Image c = g.color.download(4, level(g.color));
+    Image x;
+    if (g.extra.valid()) {
+      x = g.extra.download(4, level(g.extra));
+    }
+    double sum = 0, wsum = 0;
+    const int n = c.width * c.height;
+    const bool useX = x.width == c.width && x.height == c.height;
+    for (int k = 0; k < n; ++k) {
+      const float w = useX ? x.pixels[k * 4] : 1.f;
+      sum += w * (0.2126 * c.pixels[k * 4] + 0.7152 * c.pixels[k * 4 + 1] + 0.0722 * c.pixels[k * 4 + 2]);
+      wsum += w;
+    }
+    g.neutralLevel = wsum > 1e-6 ? float(sum / wsum) : 1.f;
+  }
+  return ref.tint / std::max(g.neutralLevel, 0.05f);
+}
+
 FlatValues MaterialLibrary::averageValues(Entry& e) {
   if (e.def.type == MaterialType::Flat) return e.def.flat;
   FlatValues f;
@@ -1034,7 +1075,7 @@ FlatValues MaterialLibrary::averageValues(Entry& e) {
 
 const std::vector<float>& MaterialLibrary::detailCurve(Entry& e) {
   static const std::vector<float> none;
-  if (e.def.type == MaterialType::Flat || !ensureBaked(e, bakeSize)) return none;
+  if (e.def.type == MaterialType::Flat || !ensureBaked(e, bakeSizeOf(e))) return none;
   MaterialGpu& g = e.gpu;
   if (!g.detail.empty()) return g.detail;
   // the spread (standard deviation) of luminance and of height at each level; a level keeps the share of the

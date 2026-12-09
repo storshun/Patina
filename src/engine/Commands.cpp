@@ -1167,7 +1167,11 @@ void Engine::registerCommands() {
                  {"sheen", num("number", "Flat sheen: a soft bright rim at grazing angles (velvet, satin)", 0, 1, 0)},
                  {"coat", num("number", "Flat clearcoat: a smooth varnish over the surface (lacquer, car paint)", 0, 1, 0)},
                  {"subsurface", num("number", "Flat subsurface: light going in and out softened (skin, wax, leaves)", 0, 1, 0)},
-                 {"default_scale", num("number", "Pattern repeats per object unit: higher is a smaller pattern", 0.01, 100)}},
+                 {"default_scale", num("number", "Pattern repeats per object unit: higher is a smaller pattern", 0.01, 100)},
+                 {"neutral", prop("boolean", "A neutral material: gray, made to be tinted; a Tint on it is the color it "
+                                             "comes out on average (1.2.26)")},
+                 {"bake_size", num("integer", "The size it bakes at to paint with, when more than the library's 1024 (fine "
+                                              "cloth and hair: 2048)", 0, 4096, 0)}},
                 {"name"}),
          [](CommandContext& c, const json& a) {
            json j = a;

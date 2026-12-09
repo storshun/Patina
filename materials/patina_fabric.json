@@ -30,6 +30,36 @@
    "tags": []
   },
   {
+   "id": "patina_leather_neutral",
+   "name": "Leather Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "leather",
+   "description": "Neutral gray grained brown leather, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#7f7f7f",
+    "roughness": [
+     0.5,
+     0.8
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 5,
+    "height": 0.3,
+    "variation": 0.2
+   },
+   "tags": [
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
    "id": "patina_leather_black",
    "name": "Leather Black",
    "category": "Fabric",
@@ -120,6 +150,42 @@
    "tags": []
   },
   {
+   "id": "patina_linen_neutral",
+   "name": "Linen Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "fabric",
+   "description": "Neutral gray natural linen weave, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#9d9d9d",
+    "roughness": [
+     0.95,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 8,
+    "detail": 4,
+    "height": 0.25,
+    "variation": 0.1,
+    "extra": [
+     0.3,
+     0,
+     0,
+     0
+    ]
+   },
+   "tags": [
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
    "id": "patina_basket_weave",
    "name": "Basket Weave Fabric",
    "category": "Fabric",
@@ -151,6 +217,43 @@
      0
     ]
    }
+  },
+  {
+   "id": "patina_basket_weave_fabric_neutral",
+   "name": "Basket Weave Fabric Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "woven",
+   "description": "Neutral gray coarse basket-weave upholstery, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "neutral",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#969696",
+    "color_c": "#454545",
+    "roughness": [
+     0.9,
+     1
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 12,
+    "detail": 6,
+    "height": 0.5,
+    "variation": 0.15,
+    "extra": [
+     0.5,
+     0,
+     0,
+     0
+    ]
+   },
+   "neutral": true
   },
   {
    "id": "patina_canvas",
@@ -186,6 +289,43 @@
    }
   },
   {
+   "id": "patina_canvas_neutral",
+   "name": "Canvas Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "fabric",
+   "description": "Neutral gray unbleached cotton canvas, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "neutral",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a6a6a6",
+    "color_c": "#a6a6a6",
+    "roughness": [
+     0.9,
+     0.9
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 12,
+    "detail": 6,
+    "height": 0.3,
+    "variation": 0.1,
+    "extra": [
+     0.2,
+     0,
+     0,
+     0
+    ]
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_wool_gray",
    "name": "Wool Gray",
    "category": "Fabric",
@@ -217,6 +357,43 @@
      0
     ]
    }
+  },
+  {
+   "id": "patina_wool_neutral",
+   "name": "Wool Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "fabric",
+   "description": "Neutral gray soft heather-gray wool, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "neutral",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#8a8a8a",
+    "color_c": "#8a8a8a",
+    "roughness": [
+     1,
+     1
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 6,
+    "height": 0.4,
+    "variation": 0.3,
+    "extra": [
+     0.4,
+     0,
+     0,
+     0
+    ]
+   },
+   "neutral": true
   },
   {
    "id": "patina_velvet_red",
@@ -253,6 +430,44 @@
    }
   },
   {
+   "id": "patina_velvet_neutral",
+   "name": "Velvet Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "fabric",
+   "description": "Neutral gray deep red velvet, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "neutral",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#7f7f7f",
+    "color_c": "#7f7f7f",
+    "roughness": [
+     0.95,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 24,
+    "detail": 6,
+    "height": 0.1,
+    "variation": 0.25,
+    "extra": [
+     0.6,
+     0,
+     0,
+     0
+    ],
+    "sheen": 0.85
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_quilted_leather",
    "name": "Quilted Leather Black",
    "category": "Fabric",
@@ -287,6 +502,45 @@
    "tags": [
     "upholstery"
    ]
+  },
+  {
+   "id": "patina_quilted_leather_neutral",
+   "name": "Quilted Leather Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "quilted",
+   "description": "Neutral gray diamond-quilted black leather with stitched seams, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#717171",
+    "roughness": [
+     0.45,
+     0.7
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 4,
+    "detail": 5,
+    "height": 0.6,
+    "variation": 0.1,
+    "extra": [
+     1,
+     0,
+     0,
+     0.8
+    ],
+    "seed": 2
+   },
+   "tags": [
+    "neutral",
+    "tintable",
+    "upholstery"
+   ],
+   "neutral": true
   },
   {
    "id": "patina_chesterfield",
@@ -361,6 +615,45 @@
    ]
   },
   {
+   "id": "patina_puffer_jacket_nylon_neutral",
+   "name": "Puffer Jacket Nylon Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "quilted",
+   "description": "Neutral gray channel-quilted red nylon of a down jacket, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a4a4a4",
+    "color_c": "#4e4e4e",
+    "roughness": [
+     0.35,
+     0.55
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 5,
+    "detail": 5,
+    "height": 0.8,
+    "variation": 0.06,
+    "extra": [
+     1,
+     0,
+     2,
+     0
+    ],
+    "seed": 4
+   },
+   "tags": [
+    "clothing",
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
    "id": "patina_knit_wool_cream",
    "name": "Knit Wool Cream",
    "category": "Fabric",
@@ -395,6 +688,45 @@
    "tags": [
     "clothing"
    ]
+  },
+  {
+   "id": "patina_knit_wool_neutral",
+   "name": "Knit Wool Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "knit",
+   "description": "Neutral gray chunky cream stockinette knit, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#7f7f7f",
+    "color_c": "#878787",
+    "roughness": [
+     0.9,
+     1.0
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 12,
+    "detail": 4,
+    "height": 0.6,
+    "variation": 0.08,
+    "extra": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "seed": 2
+   },
+   "tags": [
+    "clothing",
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
   },
   {
    "id": "patina_knit_rib_stripes",
@@ -469,6 +801,45 @@
    ]
   },
   {
+   "id": "patina_knit_seed_stitch_neutral",
+   "name": "Knit Seed Stitch Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "knit",
+   "description": "Neutral gray heather-gray seed-stitch knit, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#b2b2b2",
+    "color_c": "#4c4c4c",
+    "roughness": [
+     0.92,
+     1.0
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 14,
+    "detail": 4,
+    "height": 0.6,
+    "variation": 0.15,
+    "extra": [
+     0,
+     0,
+     1.2,
+     1
+    ],
+    "seed": 4
+   },
+   "tags": [
+    "clothing",
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
    "id": "patina_denim_twill",
    "name": "Denim Twill Indigo",
    "category": "Fabric",
@@ -503,6 +874,45 @@
    "tags": [
     "clothing"
    ]
+  },
+  {
+   "id": "patina_denim_twill_neutral",
+   "name": "Denim Twill Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "twill",
+   "description": "Neutral gray indigo warp over ecru weft: 3/1 twill with slubby threads, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#5a5a5a",
+    "roughness": [
+     0.8,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 10,
+    "detail": 4,
+    "height": 0.3,
+    "variation": 0.25,
+    "extra": [
+     1,
+     0,
+     0,
+     0
+    ],
+    "seed": 2
+   },
+   "tags": [
+    "clothing",
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
   },
   {
    "id": "patina_denim_black",
@@ -575,6 +985,45 @@
    "tags": [
     "clothing"
    ]
+  },
+  {
+   "id": "patina_gabardine_neutral",
+   "name": "Gabardine Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "twill",
+   "description": "Neutral gray tight khaki 2/1 twill (chinos, trench coats), made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a3a3a3",
+    "color_c": "#000000",
+    "roughness": [
+     0.8,
+     0.9
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 10,
+    "detail": 4,
+    "height": 0.2,
+    "variation": 0.08,
+    "extra": [
+     0,
+     0,
+     0,
+     0.2
+    ],
+    "seed": 4
+   },
+   "tags": [
+    "clothing",
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
   },
   {
    "id": "patina_sequins_gold",
@@ -727,6 +1176,48 @@
    }
   },
   {
+   "id": "patina_lace_neutral",
+   "name": "Lace Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "lace",
+   "description": "Neutral gray white floral lace on a fine net; the holes are see-through, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "lace",
+    "lingerie",
+    "neutral",
+    "see-through",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#a9a9a9",
+    "color_b": "#b2b2b2",
+    "color_c": "#161616",
+    "roughness": [
+     0.7,
+     0.85
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 2,
+    "detail": 5,
+    "height": 0.4,
+    "variation": 0.15,
+    "extra": [
+     1,
+     10,
+     0,
+     0.02
+    ],
+    "sheen": 0.3,
+    "cutout": true
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_lace_black",
    "name": "Lace Black",
    "category": "Fabric",
@@ -804,6 +1295,47 @@
    }
   },
   {
+   "id": "patina_lace_geometric_neutral",
+   "name": "Lace Geometric Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "lace",
+   "description": "Neutral gray ivory lace in diamonds and rings; see-through, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "lace",
+    "neutral",
+    "see-through",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#a6a6a6",
+    "color_b": "#b2b2b2",
+    "color_c": "#222222",
+    "roughness": [
+     0.7,
+     0.85
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 3,
+    "detail": 5,
+    "height": 0.4,
+    "variation": 0.15,
+    "extra": [
+     1,
+     10,
+     2,
+     0.025
+    ],
+    "sheen": 0.3,
+    "cutout": true
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_fishnet_black",
    "name": "Fishnet Black",
    "category": "Fabric",
@@ -841,6 +1373,48 @@
     "sheen": 0.3,
     "cutout": true
    }
+  },
+  {
+   "id": "patina_fishnet_neutral",
+   "name": "Fishnet Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "net",
+   "description": "Neutral gray black fishnet; the holes are see-through, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "net",
+    "neutral",
+    "see-through",
+    "stockings",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#808080",
+    "color_b": "#b2b2b2",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.55,
+     0.8
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 10,
+    "detail": 5,
+    "height": 0.5,
+    "variation": 0.15,
+    "extra": [
+     0.12,
+     0,
+     0.4,
+     0.3
+    ],
+    "sheen": 0.3,
+    "cutout": true
+   },
+   "neutral": true
   },
   {
    "id": "patina_tulle_pink",
@@ -883,6 +1457,49 @@
    }
   },
   {
+   "id": "patina_tulle_neutral",
+   "name": "Tulle Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "net",
+   "description": "Neutral gray fine honeycomb tulle, faintly see-through even where the thread is, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "dress",
+    "net",
+    "neutral",
+    "see-through",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#a2a2a2",
+    "color_b": "#b2b2b2",
+    "color_c": "#d1d1d1",
+    "roughness": [
+     0.6,
+     0.8
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 24,
+    "detail": 5,
+    "height": 0.2,
+    "variation": 0.15,
+    "extra": [
+     0.1,
+     1,
+     0,
+     0
+    ],
+    "opacity": 0.85,
+    "sheen": 0.4,
+    "cutout": true
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_sports_mesh_white",
    "name": "Sports Mesh White",
    "category": "Fabric",
@@ -919,6 +1536,47 @@
     ],
     "cutout": true
    }
+  },
+  {
+   "id": "patina_sports_mesh_neutral",
+   "name": "Sports Mesh Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "net",
+   "description": "Neutral gray square mesh of a sports jersey; see-through holes, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "net",
+    "neutral",
+    "see-through",
+    "sport",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#a5a5a5",
+    "color_b": "#b2b2b2",
+    "color_c": "#222222",
+    "roughness": [
+     0.55,
+     0.8
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 16,
+    "detail": 5,
+    "height": 0.4,
+    "variation": 0.15,
+    "extra": [
+     0.3,
+     2,
+     0,
+     0
+    ],
+    "cutout": true
+   },
+   "neutral": true
   },
   {
    "id": "patina_fishing_net",
@@ -998,6 +1656,48 @@
    }
   },
   {
+   "id": "patina_chiffon_neutral",
+   "name": "Chiffon Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "fabric",
+   "description": "Neutral gray sheer white chiffon: half see-through, soft sheen, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "dress",
+    "neutral",
+    "see-through",
+    "sheer",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a8a8a8",
+    "color_c": "#a8a8a8",
+    "roughness": [
+     0.7,
+     0.75
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 48,
+    "detail": 5,
+    "height": 0.05,
+    "variation": 0.15,
+    "extra": [
+     0.3,
+     0,
+     0,
+     0
+    ],
+    "opacity": 0.45,
+    "sheen": 0.4
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_chiffon_black",
    "name": "Chiffon Black",
    "category": "Fabric",
@@ -1074,6 +1774,46 @@
    }
   },
   {
+   "id": "patina_velvet_crushed_neutral",
+   "name": "Velvet Crushed Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "velvet",
+   "description": "Neutral gray crushed velvet with shifting light, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "neutral",
+    "sheen",
+    "tintable",
+    "velvet"
+   ],
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#6d6d6d",
+    "roughness": [
+     0.9,
+     0.9
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 3,
+    "detail": 5,
+    "height": 0.25,
+    "variation": 0.15,
+    "extra": [
+     1,
+     1,
+     0.4,
+     0
+    ],
+    "sheen": 0.9
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_velvet_black",
    "name": "Velvet Black",
    "category": "Fabric",
@@ -1148,6 +1888,46 @@
    }
   },
   {
+   "id": "patina_corduroy_neutral",
+   "name": "Corduroy Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "velvet",
+   "description": "Neutral gray brown corduroy with soft ribs, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "corduroy",
+    "neutral",
+    "sheen",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#868686",
+    "color_b": "#b2b2b2",
+    "color_c": "#494949",
+    "roughness": [
+     0.9,
+     0.9
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 3,
+    "detail": 5,
+    "height": 0.5,
+    "variation": 0.15,
+    "extra": [
+     2,
+     1,
+     0.5,
+     20
+    ],
+    "sheen": 0.6
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_devore_burgundy",
    "name": "Devoré Burgundy",
    "category": "Fabric",
@@ -1185,6 +1965,48 @@
     "sheen": 0.9,
     "cutout": true
    }
+  },
+  {
+   "id": "patina_devore_neutral",
+   "name": "Devore Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "velvet",
+   "description": "Neutral gray burnt-out velvet: ornaments of pile on a sheer ground, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "neutral",
+    "see-through",
+    "sheen",
+    "tintable",
+    "velvet"
+   ],
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#676767",
+    "roughness": [
+     0.9,
+     0.9
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 2,
+    "detail": 5,
+    "height": 0.3,
+    "variation": 0.15,
+    "extra": [
+     3,
+     1,
+     0.4,
+     0
+    ],
+    "sheen": 0.9,
+    "cutout": true
+   },
+   "neutral": true
   },
   {
    "id": "patina_rope_manila",
@@ -1256,6 +2078,45 @@
     ],
     "sheen": 0.3
    }
+  },
+  {
+   "id": "patina_rope_braided_neutral",
+   "name": "Rope Braided Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "rope",
+   "description": "Neutral gray braided nylon cord, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "neutral",
+    "rope",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#5e5e5e",
+    "roughness": [
+     0.5,
+     0.8
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 4,
+    "detail": 5,
+    "height": 0.5,
+    "variation": 0.15,
+    "extra": [
+     1,
+     4,
+     1,
+     0.2
+    ],
+    "sheen": 0.3
+   },
+   "neutral": true
   },
   {
    "id": "patina_cable_coiled_black",
@@ -1331,6 +2192,47 @@
    }
   },
   {
+   "id": "patina_fur_neutral",
+   "name": "Fur Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "fur",
+   "description": "Neutral gray short brown animal fur, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "animal",
+    "fur",
+    "neutral",
+    "sheen",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#545454",
+    "roughness": [
+     0.7,
+     0.9
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 4,
+    "detail": 5,
+    "height": 0.6,
+    "variation": 0.15,
+    "extra": [
+     1,
+     0.6,
+     0.3,
+     0.6
+    ],
+    "sheen": 0.5
+   },
+   "neutral": true
+  },
+  {
    "id": "patina_fur_white_long",
    "name": "Fur White Long",
    "category": "Fabric",
@@ -1367,6 +2269,47 @@
     ],
     "sheen": 0.5
    }
+  },
+  {
+   "id": "patina_fur_long_neutral",
+   "name": "Fur Long Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "fur",
+   "description": "Neutral gray long white fur in waves, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "animal",
+    "fur",
+    "neutral",
+    "sheen",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#9e9e9e",
+    "color_b": "#b2b2b2",
+    "color_c": "#5e5e5e",
+    "roughness": [
+     0.7,
+     0.9
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 3,
+    "detail": 5,
+    "height": 0.6,
+    "variation": 0.15,
+    "extra": [
+     2.5,
+     0.8,
+     0.6,
+     0.3
+    ],
+    "sheen": 0.5
+   },
+   "neutral": true
   },
   {
    "id": "patina_fur_black_sleek",
@@ -1442,6 +2385,1367 @@
     ],
     "sheen": 0.6
    }
+  },
+  {
+   "id": "patina_faux_fur_neutral",
+   "name": "Faux Fur Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "fur",
+   "description": "Neutral gray fluffy pink faux fur, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "tags": [
+    "fur",
+    "neutral",
+    "sheen",
+    "tintable"
+   ],
+   "params": {
+    "color_a": "#939393",
+    "color_b": "#b2b2b2",
+    "color_c": "#545454",
+    "roughness": [
+     0.8,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 3,
+    "detail": 5,
+    "height": 0.7,
+    "variation": 0.15,
+    "extra": [
+     2,
+     0.9,
+     0.5,
+     0.7
+    ],
+    "sheen": 0.6
+   },
+   "neutral": true
+  },
+  {
+   "id": "patina_cotton_poplin_white",
+   "name": "Cotton Poplin White",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Crisp white shirting cotton: a fine, tight plain weave",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#eeede8",
+    "color_b": "#e8e6e0",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.78,
+     0.92
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 8,
+    "detail": 4,
+    "height": 0.45,
+    "variation": 0.35,
+    "extra": [
+     0,
+     0.8,
+     0.04,
+     0
+    ]
+   },
+   "tags": [
+    "cotton",
+    "shirt"
+   ]
+  },
+  {
+   "id": "patina_cotton_poplin_neutral",
+   "name": "Cotton Poplin Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray crisp white shirting cotton: a fine, tight plain weave, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#adadad",
+    "color_c": "#c0c0c0",
+    "roughness": [
+     0.78,
+     0.92
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 8,
+    "detail": 4,
+    "height": 0.45,
+    "variation": 0.35,
+    "extra": [
+     0,
+     0.8,
+     0.04,
+     0
+    ]
+   },
+   "tags": [
+    "cotton",
+    "neutral",
+    "shirt",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_cotton_muslin_natural",
+   "name": "Cotton Muslin Natural",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Loose, slubby unbleached cotton with flecks of seed husk",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#e2d8c2",
+    "color_b": "#d9ceb6",
+    "color_c": "#a8956e",
+    "roughness": [
+     0.86,
+     0.96
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.9,
+    "extra": [
+     0,
+     0.4,
+     0.15,
+     0.25
+    ]
+   },
+   "tags": [
+    "cotton"
+   ]
+  },
+  {
+   "id": "patina_cotton_muslin_neutral",
+   "name": "Cotton Muslin Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray loose, slubby unbleached cotton with flecks of seed husk, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#aaaaaa",
+    "color_c": "#7c7c7c",
+    "roughness": [
+     0.86,
+     0.96
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.9,
+    "extra": [
+     0,
+     0.4,
+     0.15,
+     0.25
+    ]
+   },
+   "tags": [
+    "cotton",
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_cotton_oxford_blue",
+   "name": "Cotton Oxford Blue",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Oxford shirting: blue warp ends in pairs over a thicker white weft",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#7d9bc9",
+    "color_b": "#f1f0eb",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.8,
+     0.93
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.55,
+    "variation": 0.5,
+    "extra": [
+     1,
+     0.6,
+     0.08,
+     0
+    ]
+   },
+   "tags": [
+    "cotton",
+    "shirt"
+   ]
+  },
+  {
+   "id": "patina_cotton_oxford_neutral",
+   "name": "Cotton Oxford Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray oxford shirting: blue warp ends in pairs over a thicker white weft, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#bbbbbb",
+    "roughness": [
+     0.8,
+     0.93
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.55,
+    "variation": 0.5,
+    "extra": [
+     1,
+     0.6,
+     0.08,
+     0
+    ]
+   },
+   "tags": [
+    "cotton",
+    "neutral",
+    "shirt",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_cotton_chambray_blue",
+   "name": "Cotton Chambray Blue",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Chambray: blue warp over white weft in a plain weave, a soft heathered blue",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#5f7fb0",
+    "color_b": "#e9e9e6",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.8,
+     0.93
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 7,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.6,
+    "extra": [
+     0,
+     0.6,
+     0.08,
+     0
+    ]
+   },
+   "tags": [
+    "cotton",
+    "shirt"
+   ]
+  },
+  {
+   "id": "patina_cotton_twill_olive",
+   "name": "Cotton Twill Olive",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Sturdy olive cotton twill (chinos, work jackets)",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#5b6140",
+    "color_b": "#50553a",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.8,
+     0.93
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 7,
+    "detail": 4,
+    "height": 0.55,
+    "variation": 0.45,
+    "extra": [
+     2,
+     0.55,
+     0.12,
+     0
+    ]
+   },
+   "tags": [
+    "cotton",
+    "trousers"
+   ]
+  },
+  {
+   "id": "patina_cotton_twill_neutral",
+   "name": "Cotton Twill Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray sturdy olive cotton twill (chinos, work jackets), made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#9d9d9d",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.8,
+     0.93
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 7,
+    "detail": 4,
+    "height": 0.55,
+    "variation": 0.45,
+    "extra": [
+     2,
+     0.55,
+     0.12,
+     0
+    ]
+   },
+   "tags": [
+    "cotton",
+    "neutral",
+    "tintable",
+    "trousers"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_cotton_duck_canvas_natural",
+   "name": "Cotton Duck Canvas Natural",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Heavy, tightly woven natural cotton canvas (bags, aprons, workwear)",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#d2c4a2",
+    "color_b": "#c8b995",
+    "color_c": "#9c8a66",
+    "roughness": [
+     0.85,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 4,
+    "detail": 4,
+    "height": 0.7,
+    "variation": 0.5,
+    "extra": [
+     0,
+     0.45,
+     0.1,
+     0.12
+    ]
+   },
+   "tags": [
+    "cotton",
+    "canvas"
+   ]
+  },
+  {
+   "id": "patina_cotton_duck_canvas_neutral",
+   "name": "Cotton Duck Canvas Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray heavy, tightly woven natural cotton canvas (bags, aprons, workwear), made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a9a9a9",
+    "color_c": "#7e7e7e",
+    "roughness": [
+     0.85,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 4,
+    "detail": 4,
+    "height": 0.7,
+    "variation": 0.5,
+    "extra": [
+     0,
+     0.45,
+     0.1,
+     0.12
+    ]
+   },
+   "tags": [
+    "canvas",
+    "cotton",
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_cotton_flannel_gray",
+   "name": "Cotton Flannel Gray",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Brushed cotton flannel: a soft heathered nap over a twill",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#8e8e8e",
+    "color_b": "#7c7c7c",
+    "color_c": "#b5b5b5",
+    "roughness": [
+     0.9,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.5,
+    "extra": [
+     2,
+     0.4,
+     0.75,
+     0.5
+    ],
+    "sheen": 0.25
+   },
+   "tags": [
+    "cotton",
+    "flannel"
+   ]
+  },
+  {
+   "id": "patina_cotton_flannel_neutral",
+   "name": "Cotton Flannel Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray brushed cotton flannel: a soft heathered nap over a twill, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#9c9c9c",
+    "color_c": "#e4e4e4",
+    "roughness": [
+     0.9,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.5,
+    "extra": [
+     2,
+     0.4,
+     0.75,
+     0.5
+    ],
+    "sheen": 0.25
+   },
+   "tags": [
+    "cotton",
+    "flannel",
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_cotton_jersey_heather_gray",
+   "name": "Cotton Jersey Heather Gray",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "T-shirt jersey: fine knitted heather-gray cotton",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#8c8c8e",
+    "color_b": "#8c8c8e",
+    "color_c": "#c4c4c6",
+    "roughness": [
+     0.85,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 8,
+    "detail": 4,
+    "height": 0.6,
+    "variation": 0.4,
+    "extra": [
+     6,
+     0.5,
+     0.12,
+     0.55
+    ]
+   },
+   "tags": [
+    "cotton",
+    "t-shirt",
+    "knit"
+   ]
+  },
+  {
+   "id": "patina_cotton_jersey_neutral",
+   "name": "Cotton Jersey Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray t-shirt jersey: fine knitted heather-gray cotton, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#b2b2b2",
+    "color_c": "#fafafa",
+    "roughness": [
+     0.85,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 8,
+    "detail": 4,
+    "height": 0.6,
+    "variation": 0.4,
+    "extra": [
+     6,
+     0.5,
+     0.12,
+     0.55
+    ]
+   },
+   "tags": [
+    "cotton",
+    "knit",
+    "neutral",
+    "t-shirt",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_cotton_jersey_black",
+   "name": "Cotton Jersey Black",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "T-shirt jersey: fine knitted black cotton",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#1f1f21",
+    "color_b": "#1f1f21",
+    "color_c": "#2e2e30",
+    "roughness": [
+     0.85,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 8,
+    "detail": 4,
+    "height": 0.6,
+    "variation": 0.4,
+    "extra": [
+     6,
+     0.5,
+     0.12,
+     0.2
+    ]
+   },
+   "tags": [
+    "cotton",
+    "t-shirt",
+    "knit"
+   ]
+  },
+  {
+   "id": "patina_cotton_rib_white",
+   "name": "Cotton Rib Knit White",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Fine 1x1 rib knit (cuffs, collars, tank tops)",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#eeede8",
+    "color_b": "#eeede8",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.85,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 8,
+    "detail": 4,
+    "height": 0.7,
+    "variation": 0.4,
+    "extra": [
+     7,
+     0.5,
+     0.08,
+     0
+    ]
+   },
+   "tags": [
+    "cotton",
+    "knit"
+   ]
+  },
+  {
+   "id": "patina_cotton_rib_knit_neutral",
+   "name": "Cotton Rib Knit Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray fine 1x1 rib knit (cuffs, collars, tank tops), made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#b2b2b2",
+    "color_c": "#c0c0c0",
+    "roughness": [
+     0.85,
+     0.95
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 8,
+    "detail": 4,
+    "height": 0.7,
+    "variation": 0.4,
+    "extra": [
+     7,
+     0.5,
+     0.08,
+     0
+    ]
+   },
+   "tags": [
+    "cotton",
+    "knit",
+    "neutral",
+    "tintable"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_wool_suiting_charcoal",
+   "name": "Wool Suiting Charcoal",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Fine worsted wool suiting: a hard-twisted 2/2 twill with a soft sheen",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#3a3b3f",
+    "color_b": "#34353a",
+    "color_c": "#5a5b60",
+    "roughness": [
+     0.7,
+     0.85
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 9,
+    "detail": 4,
+    "height": 0.4,
+    "variation": 0.3,
+    "extra": [
+     2,
+     0.85,
+     0.05,
+     0.15
+    ],
+    "sheen": 0.2
+   },
+   "tags": [
+    "wool",
+    "suit"
+   ]
+  },
+  {
+   "id": "patina_wool_suiting_neutral",
+   "name": "Wool Suiting Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray fine worsted wool suiting: a hard-twisted 2/2 twill with a soft sheen, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a1a1a1",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.7,
+     0.85
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 9,
+    "detail": 4,
+    "height": 0.4,
+    "variation": 0.3,
+    "extra": [
+     2,
+     0.85,
+     0.05,
+     0.15
+    ],
+    "sheen": 0.2
+   },
+   "tags": [
+    "neutral",
+    "suit",
+    "tintable",
+    "wool"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_wool_suiting_navy",
+   "name": "Wool Suiting Navy",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Fine worsted navy suiting with a soft sheen",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#232a3d",
+    "color_b": "#1f2536",
+    "color_c": "#384260",
+    "roughness": [
+     0.7,
+     0.85
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 9,
+    "detail": 4,
+    "height": 0.4,
+    "variation": 0.3,
+    "extra": [
+     2,
+     0.85,
+     0.05,
+     0.15
+    ],
+    "sheen": 0.2
+   },
+   "tags": [
+    "wool",
+    "suit"
+   ]
+  },
+  {
+   "id": "patina_wool_flannel_gray",
+   "name": "Wool Flannel Gray",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Heather-gray wool flannel: a felted nap that half hides the twill",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#77787b",
+    "color_b": "#6d6e71",
+    "color_c": "#a5a6a9",
+    "roughness": [
+     0.88,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.5,
+    "extra": [
+     2,
+     0.4,
+     0.85,
+     0.6
+    ],
+    "sheen": 0.3
+   },
+   "tags": [
+    "wool",
+    "flannel",
+    "suit"
+   ]
+  },
+  {
+   "id": "patina_wool_flannel_neutral",
+   "name": "Wool Flannel Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray heather-gray wool flannel: a felted nap that half hides the twill, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a4a4a4",
+    "color_c": "#f7f7f7",
+    "roughness": [
+     0.88,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.5,
+    "extra": [
+     2,
+     0.4,
+     0.85,
+     0.6
+    ],
+    "sheen": 0.3
+   },
+   "tags": [
+    "flannel",
+    "neutral",
+    "suit",
+    "tintable",
+    "wool"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_wool_herringbone_tweed",
+   "name": "Wool Herringbone Tweed",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Brown herringbone tweed with flecks of rust",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#5d4a38",
+    "color_b": "#9c8a6e",
+    "color_c": "#b24a2a",
+    "roughness": [
+     0.88,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 3,
+    "detail": 4,
+    "height": 0.65,
+    "variation": 0.8,
+    "extra": [
+     3,
+     0.35,
+     0.35,
+     0.55
+    ]
+   },
+   "tags": [
+    "wool",
+    "tweed",
+    "jacket"
+   ]
+  },
+  {
+   "id": "patina_wool_herringbone_tweed_neutral",
+   "name": "Wool Herringbone Tweed Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray brown herringbone tweed with flecks of rust, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#7f7f7f",
+    "color_b": "#b2b2b2",
+    "color_c": "#8d8d8d",
+    "roughness": [
+     0.88,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 3,
+    "detail": 4,
+    "height": 0.65,
+    "variation": 0.8,
+    "extra": [
+     3,
+     0.35,
+     0.35,
+     0.55
+    ]
+   },
+   "tags": [
+    "jacket",
+    "neutral",
+    "tintable",
+    "tweed",
+    "wool"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_wool_donegal_tweed_oatmeal",
+   "name": "Wool Donegal Tweed Oatmeal",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Oatmeal Donegal tweed: a hopsack weave full of colored flecks",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b3a588",
+    "color_b": "#a89a7d",
+    "color_c": "#c84a2a",
+    "roughness": [
+     0.88,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 4,
+    "detail": 4,
+    "height": 0.6,
+    "variation": 0.8,
+    "extra": [
+     4,
+     0.35,
+     0.3,
+     0.9
+    ]
+   },
+   "tags": [
+    "wool",
+    "tweed",
+    "jacket"
+   ]
+  },
+  {
+   "id": "patina_wool_donegal_tweed_neutral",
+   "name": "Wool Donegal Tweed Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray oatmeal Donegal tweed: a hopsack weave full of colored flecks, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a7a7a7",
+    "color_c": "#6a6a6a",
+    "roughness": [
+     0.88,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 4,
+    "detail": 4,
+    "height": 0.6,
+    "variation": 0.8,
+    "extra": [
+     4,
+     0.35,
+     0.3,
+     0.9
+    ]
+   },
+   "tags": [
+    "jacket",
+    "neutral",
+    "tintable",
+    "tweed",
+    "wool"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_wool_melton_navy",
+   "name": "Wool Melton Navy",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Dense, fulled navy wool: the nap hides the weave (pea coats, overcoats)",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#222a40",
+    "color_b": "#1f263a",
+    "color_c": "#343e5a",
+    "roughness": [
+     0.9,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 7,
+    "detail": 4,
+    "height": 0.4,
+    "variation": 0.4,
+    "extra": [
+     2,
+     0.4,
+     1.0,
+     0.25
+    ],
+    "sheen": 0.25
+   },
+   "tags": [
+    "wool",
+    "coat"
+   ]
+  },
+  {
+   "id": "patina_wool_melton_neutral",
+   "name": "Wool Melton Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray dense, fulled navy wool: the nap hides the weave (pea coats, overcoats), made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b3b3b3",
+    "color_b": "#a2a2a2",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.9,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 7,
+    "detail": 4,
+    "height": 0.4,
+    "variation": 0.4,
+    "extra": [
+     2,
+     0.4,
+     1.0,
+     0.25
+    ],
+    "sheen": 0.25
+   },
+   "tags": [
+    "coat",
+    "neutral",
+    "tintable",
+    "wool"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_wool_felt_red",
+   "name": "Wool Felt Red",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Pressed wool felt in red",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#a3262a",
+    "color_b": "#8f1f24",
+    "color_c": "#c0393d",
+    "roughness": [
+     0.9,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.5,
+    "extra": [
+     5,
+     0.5,
+     0.3,
+     0.2
+    ]
+   },
+   "tags": [
+    "wool",
+    "felt"
+   ]
+  },
+  {
+   "id": "patina_wool_felt_gray",
+   "name": "Wool Felt Gray",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Pressed heather-gray wool felt",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#6f7073",
+    "color_b": "#64656a",
+    "color_c": "#909195",
+    "roughness": [
+     0.9,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.5,
+    "extra": [
+     5,
+     0.5,
+     0.3,
+     0.3
+    ]
+   },
+   "tags": [
+    "wool",
+    "felt"
+   ]
+  },
+  {
+   "id": "patina_wool_felt_neutral",
+   "name": "Wool Felt Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray pressed heather-gray wool felt, made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#a1a1a1",
+    "color_c": "#e7e7e7",
+    "roughness": [
+     0.9,
+     0.97
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 6,
+    "detail": 4,
+    "height": 0.5,
+    "variation": 0.5,
+    "extra": [
+     5,
+     0.5,
+     0.3,
+     0.3
+    ]
+   },
+   "tags": [
+    "felt",
+    "neutral",
+    "tintable",
+    "wool"
+   ],
+   "neutral": true
+  },
+  {
+   "id": "patina_wool_merino_jersey_black",
+   "name": "Wool Merino Jersey Black",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Fine merino wool jersey with a faint sheen (base layers, sweaters)",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#19191b",
+    "color_b": "#19191b",
+    "color_c": "#2a2a2d",
+    "roughness": [
+     0.8,
+     0.92
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 9,
+    "detail": 4,
+    "height": 0.55,
+    "variation": 0.35,
+    "extra": [
+     6,
+     0.7,
+     0.1,
+     0.1
+    ],
+    "sheen": 0.2
+   },
+   "tags": [
+    "wool",
+    "knit"
+   ]
+  },
+  {
+   "id": "patina_wool_merino_jersey_neutral",
+   "name": "Wool Merino Jersey Neutral",
+   "category": "Fabric",
+   "type": "procedural",
+   "generator": "cloth",
+   "description": "Neutral gray fine merino wool jersey with a faint sheen (base layers, sweaters), made to be colored: the Color you pick is the color it comes out",
+   "default_scale": 1.0,
+   "bake_size": 2048,
+   "params": {
+    "color_a": "#b2b2b2",
+    "color_b": "#b2b2b2",
+    "color_c": "#ffffff",
+    "roughness": [
+     0.8,
+     0.92
+    ],
+    "metallic": [
+     0,
+     0
+    ],
+    "scale": 9,
+    "detail": 4,
+    "height": 0.55,
+    "variation": 0.35,
+    "extra": [
+     6,
+     0.7,
+     0.1,
+     0.1
+    ],
+    "sheen": 0.2
+   },
+   "tags": [
+    "knit",
+    "neutral",
+    "tintable",
+    "wool"
+   ],
+   "neutral": true
   }
  ]
 }

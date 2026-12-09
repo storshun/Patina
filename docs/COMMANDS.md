@@ -150,10 +150,11 @@ Full definition of a library material, optionally with a preview image.
 
 ### `create_material`
 
-Creates or updates a user material in the library. type 'procedural' uses a generator (flat two_tone brushed_metal scratched_metal rust concrete wood stone leather fabric tiles plastic car_paint dirt chipped_paint carbon_fiber marble cells emissive_grid diamond_plate hammered corrugated woven bark terrazzo sand moss asphalt camo perforated panels bricks parquet hex_tiles scales grille quilted knit knurling stucco twill skin hair brush_strokes painted_stone painted_wood painted_metal stripes checks dots animal_print cracked_earth flagstone pebbles strata crackle chainmail damascus circuit stained_glass mosaic sequins paper fur feathers leaves rope damask ice crosshatch lace net hair_cards velvet) with params {color_a,color_b,color_c (sRGB 0-1 or #hex), roughness [a,b], metallic [a,b], scale, detail, seed, height, variation, normal_strength, extra[4], emissive, and for every generator warp, warp_scale (wobble), grime, grime_color (dirt in the low parts), wear, wear_color (worn raised edges), opacity, sheen, coat (clearcoat), subsurface (0-1 each), cutout (true: the holes of net, lace, leaves, hair cards, grilles... are see-through)}; list_generators says what each generator's colors and extra values are for. type 'flat' takes color/roughness/metallic/height/emissive/opacity/sheen/coat/subsurface.
+Creates or updates a user material in the library. type 'procedural' uses a generator (flat two_tone brushed_metal scratched_metal rust concrete wood stone leather fabric tiles plastic car_paint dirt chipped_paint carbon_fiber marble cells emissive_grid diamond_plate hammered corrugated woven bark terrazzo sand moss asphalt camo perforated panels bricks parquet hex_tiles scales grille quilted knit knurling stucco twill skin hair brush_strokes painted_stone painted_wood painted_metal stripes checks dots animal_print cracked_earth flagstone pebbles strata crackle chainmail damascus circuit stained_glass mosaic sequins paper fur feathers leaves rope damask ice crosshatch lace net hair_cards velvet cloth hair_strands) with params {color_a,color_b,color_c (sRGB 0-1 or #hex), roughness [a,b], metallic [a,b], scale, detail, seed, height, variation, normal_strength, extra[4], emissive, and for every generator warp, warp_scale (wobble), grime, grime_color (dirt in the low parts), wear, wear_color (worn raised edges), opacity, sheen, coat (clearcoat), subsurface (0-1 each), cutout (true: the holes of net, lace, leaves, hair cards, grilles... are see-through)}; list_generators says what each generator's colors and extra values are for. type 'flat' takes color/roughness/metallic/height/emissive/opacity/sheen/coat/subsurface.
 
 | argument | type | range, default | description |
 |---|---|---|---|
+| `bake_size` | integer | 0 to 4096, default 0 | The size it bakes at to paint with, when more than the library's 1024 (fine cloth and hair: 2048) |
 | `category` | string |  | Category |
 | `coat` | number | 0 to 1, default 0 | Flat clearcoat: a smooth varnish over the surface (lacquer, car paint) |
 | `color` | array |  | Flat: sRGB color |
@@ -162,6 +163,7 @@ Creates or updates a user material in the library. type 'procedural' uses a gene
 | `id` | string |  | Unique id (default derived from name) |
 | `metallic` | number | 0 to 1 | Flat metallic: 0 non-metal, 1 metal (in between only along borders) |
 | `name` *(required)* | string |  | Display name |
+| `neutral` | boolean |  | A neutral material: gray, made to be tinted; a Tint on it is the color it comes out on average (1.2.26) |
 | `opacity` | number | 0 to 1, default 1 | Flat opacity: 1 opaque, 0 invisible |
 | `params` | object |  | Generator parameters |
 | `roughness` | number | 0 to 1 | Flat roughness: 0 mirror-smooth, 1 fully matte |

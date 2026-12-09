@@ -376,7 +376,7 @@ TEST(core, library_files_are_consistent) {
   namespace fs = std::filesystem;
   using nlohmann::json;
   auto gens = generatorNames();
-  CHECK(gens.size() == 74);
+  CHECK(gens.size() == 76);
   for (size_t i = 0; i < gens.size(); ++i) CHECK(generatorFromName(gens[i]) == (int)i);
   std::set<std::string> ids;
   int count = 0;

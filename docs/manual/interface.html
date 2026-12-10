@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <button class="menu-btn" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
-  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.26 manual</span></a>
+  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.27 manual</span></a>
   <input id="search" type="search" placeholder="Search the manual" autocomplete="off">
   <div id="results" hidden></div>
 </header>
@@ -290,8 +290,9 @@ orbit with <kbd>Alt</kbd> + left (or the right button in the ZBrush preset), <kb
   <figure><img src="img/view_solid.png" alt="The Solid view: the model in light gray"><figcaption>The Solid view: the
     shape alone, without textures.</figcaption></figure>
 </div>
-<p>Pie menus, also called radial menus, open in a ring round the pointer, as in Blender. There are four of them over
-the 3D view, with eight items each. Hold the key, move toward an item and let go.
+<p>Pie menus, also called radial menus, open in a ring round the pointer, as in Blender. There are five of them, with
+eight items each. Four open over the 3D view; the mode pie (<kbd>Ctrl</kbd>+<kbd>Tab</kbd>) opens wherever the pointer
+is. Hold the key, move toward an item and let go.
 Or tap the key and click an item. <kbd>Esc</kbd> closes a pie, and so does a right-click away from the items.</p>
 <table>
   <tr><th>Key</th><th>Pie</th><th>What is in it</th></tr>
@@ -299,6 +300,7 @@ Or tap the key and click an item. <kbd>Esc</kbd> closes a pie, and so does a rig
   <tr><td><kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Channels</td><td>One channel at a time: base color, normal, roughness, metallic, height, emissive, AO, the layer mask.</td></tr>
   <tr><td><kbd>`</kbd> (under <kbd>Esc</kbd>)</td><td>Edit mode</td><td>The tools: paint, erase, fill, select, seams, the Island brush, the retopology lines and edge loops.</td></tr>
   <tr><td><kbd>Q</kbd></td><td>Quick Favorites</td><td>Eight items you choose (see <a href="#quick-favorites">Quick Favorites</a>).</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>Mode</td><td>What you are doing: object, UV edit, seams, islands, paint, fill, retopology, texture and bake (see <a href="#mode-pie">The mode pie</a>).</td></tr>
 </table>
 <p>The view pie is laid out like Blender's shading pie: Wireframe left, Solid right, Lit down, Path traced up.</p>
 <table>
@@ -320,6 +322,26 @@ Or tap the key and click an item. <kbd>Esc</kbd> closes a pie, and so does a rig
 </div>
 <p>In the channel pie, choosing the channel you are looking at goes back to the view you had. The other channels, the
 bakes and the checks are still in the view mode list.</p>
+
+<h3 id="mode-pie">The mode pie (Ctrl+Tab)</h3>
+<p><kbd>Ctrl</kbd>+<kbd>Tab</kbd> switches what you are working on, as Blender's mode pie does: Object Mode on the left,
+UV Edit on the right. Hold <kbd>Ctrl</kbd>+<kbd>Tab</kbd>, point and let go of <kbd>Tab</kbd> (letting go of
+<kbd>Ctrl</kbd> first is fine). Or tap it and click. It opens over any panel, the UV editor and the layers included, and a
+click on one of its items never reaches the panel under it. In the Guided and Blender layouts each mode also goes to its
+step.</p>
+<table>
+  <tr><th>Where</th><th>Item</th><th>What it does</th></tr>
+  <tr><td>Left</td><td><svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 L20 7.5 V16.5 L12 21 L4 16.5 V7.5 Z"/><path d="M4 7.5 L12 12 L20 7.5 M12 12 V21"/><circle cx="12" cy="12" r="1.6" stroke="#E8852C" fill="#E8852C" stroke-width="1"/></svg> Object Mode</td><td>The Object tool: pick, move, turn and scale the scene's objects. In the Guided and Blender layouts: the Model step.</td></tr>
+  <tr><td>Right</td><td><svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5 V18.2 L9.4 14.8 L12 20.6 L14.6 19.4 L12 13.7 H17.2 Z" stroke="#E8852C" fill="#E8852C" fill-opacity="0.25"/></svg> UV Edit</td><td>The Select tool, to select faces and work on their UVs (the UVs step; in the Full layout the UV Editor comes to the front).</td></tr>
+  <tr><td>Down</td><td><svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5 V20 H20.5"/><path d="M4 20 V12 Q4 20 12 20 Z" fill="currentColor" fill-opacity="0.55" stroke="none"/><circle cx="13.5" cy="13" r="4" stroke="#E8852C"/><path d="M10.5 20 Q13.5 18.2 17 20" stroke-opacity="0.8"/></svg> Texture &amp; Bake</td><td>The texture size, the texture sets and the surface map bakes: the Texture &amp; Bake step, or the Texture Set panel in the Full layout.</td></tr>
+  <tr><td>Up</td><td><svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5 L14.2 9.8"/><path d="M10.9 10.9 C8.9 11.9 8.1 13.3 7.7 15 C7.3 16.8 6.2 18.6 3.8 20.2 C6.5 20.2 8.8 19 10.2 17.6 C11.9 15.9 12.7 14.6 13.1 13.1 Z" stroke="#E8852C" fill="#E8852C" stroke-width="1.25"/><path d="M15.3 10.9 L13.1 8.7 L10.9 10.9 L13.1 13.1 Z"/></svg> Texture Paint</td><td>The Paint tool (the Paint step).</td></tr>
+  <tr><td>Up left</td><td><svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 12.4 H16.95 L10.8 18.7 A1.9 1.9 0 0 1 8.1 18.7 L3.1 13.7 Z" stroke="#E8852C" fill="#E8852C" stroke-width="1"/><path d="M18.7 10.6 L11.1 3 L3.1 11 A1.9 1.9 0 0 0 3.1 13.7 L8.1 18.7 A1.9 1.9 0 0 0 10.8 18.7 Z"/><path d="M5.6 2.6 L9.9 6.9"/><path d="M21.6 19.4 A1.8 1.8 0 1 1 18 19.4 C18 18 19.5 17.1 19.8 15.6 C20.1 17.1 21.6 18 21.6 19.4 Z" stroke="#E8852C" fill="#E8852C" stroke-width="1"/></svg> Polygon Fill</td><td>The Fill tool (the Paint step).</td></tr>
+  <tr><td>Up right</td><td><svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.2 8.2 L16.2 14.8 M8.2 15.8 L16.2 9.2"/><path d="M17.8 12 H18.6 M21 12 H21.8" stroke="#E8852C" stroke-width="2"/></svg> UV Seams</td><td>The Seams tool, with the seams shown (the UVs step).</td></tr>
+  <tr><td>Down left</td><td><svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.6 10.4 C6.2 14.8 17.8 14.8 20.4 10.4" stroke="#E8852C" stroke-width="2.1"/><circle cx="3.9" cy="10.6" r="1.4" stroke="#E8852C" fill="#E8852C" stroke-width="0.5"/></svg> Retopology</td><td>The retopology Lines tool and the Retopology panel.</td></tr>
+  <tr><td>Down right</td><td><svg class="ic" aria-hidden="true" width="1.35em" height="1.35em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M8.2 7.2 C10.4 6.2 12.4 8.1 14.5 7.4 C16.8 6.7 18 9.1 16.9 11.2 C16 12.8 17.3 14.8 15.7 16.3 C14.2 17.7 11.8 16.6 9.6 17.1 C7.2 17.6 5.9 15.2 6.9 13.1 C7.6 11.6 6 8.3 8.2 7.2 Z" stroke="#E8852C" fill="#E8852C" fill-opacity="0.3"/></svg> UV Island</td><td>The Island brush (the UVs step).</td></tr>
+</table>
+<p>Before 1.2.27, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> moved between the docked panels. The mode pie takes the key in both
+keymaps; give it another in <i>Edit › Keyboard shortcuts</i> if you like.</p>
 
 <h3 id="quick-favorites">Quick Favorites</h3>
 <div class="two">

@@ -192,7 +192,7 @@ class App {
   bool orbitDragInput(bool orbitNow, ImVec2 md);
   // (0.38) the view pie (ViewPie.cpp): hold Z over the 3D view, point at an item, let go. (0.40) Four pies: Z the
   // view, Shift+Z the channels, ` the edit modes (the tools), Q Quick Favorites (eight of the user's own)
-  enum class PieKind { View = 0, Channels, Edit, Favorites, Count };
+  enum class PieKind { View = 0, Channels, Edit, Favorites, Mode, Count };  // (1.2.27: Mode, Ctrl+Tab)
   struct PieItem {
     std::string id;
     const char* icon = "star";
@@ -203,6 +203,7 @@ class App {
   };
   bool viewPieInput(ImVec2 origin, ImVec2 size, bool hovered);  // true: the pie has the mouse
   void viewPieDraw();
+  void lockPieMouse();  // (1.2.27) start of a frame: an open pie keeps the mouse buttons to itself
   std::vector<PieItem> pieCatalog();            // everything a pie can hold (the favorites can be any of them)
   std::vector<PieItem> pieItems(PieKind kind);  // a pie's eight, in slot order
   bool runPieItem(const std::string& id);       // as if chosen in a pie (false: unknown or not available now)

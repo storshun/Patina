@@ -23,8 +23,10 @@ namespace patina {
 
 namespace {
 
-void tkTip(const char* text) {
-  if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", text);
+void tkTip(const char* text, const char* key = nullptr) {
+  if (!text || !*text || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) return;
+  if (key) ImGui::SetTooltip("%s\n%s: %s", text, T_("Key"), key);  // (1.2.27) the tool's key, as on the tool rail
+  else ImGui::SetTooltip("%s", text);
 }
 
 bool accentButton(const char* label, ImVec2 size, ImVec4 accent) {
@@ -423,17 +425,17 @@ void App::uvToolkitBody(bool showHeader) {
     const float w3 = colW(3);
     if (ui::pillButton(L_("Select Tool"), tool == ViewportTool::SelectFaces, ImVec2(w3, 0)))
       selectTool(ViewportTool::SelectFaces);
-    tkTip(T_("Click or drag on the 3D model to select islands or faces (Shift add, Ctrl remove)"));
+    tkTip(T_("Click or drag on the 3D model to select islands or faces (Shift add, Ctrl remove)"), keyLabel("tool.select"));
     ImGui::SameLine();
     if (ui::pillButton(L_("Seams Brush"), tool == ViewportTool::Seams, ImVec2(w3, 0))) {
       selectTool(ViewportTool::Seams);
       engine.viewOptions.seams = true;
     }
-    tkTip(T_("Drag along 3D edges to cut UV seams (Ctrl+drag clears seams, Shift+click connects shortest path)"));
+    tkTip(T_("Drag along 3D edges to cut UV seams (Ctrl+drag clears seams, Shift+click connects shortest path)"), keyLabel("tool.seams"));
     ImGui::SameLine();
     if (ui::pillButton(L_("Island Brush"), tool == ViewportTool::Island, ImVec2(w3, 0)))
       selectTool(ViewportTool::Island);
-    tkTip(T_("Paint over a region in 3D and press Enter to cut, unwrap, orient, and place it as one clean UV island"));
+    tkTip(T_("Paint over a region in 3D and press Enter to cut, unwrap, orient, and place it as one clean UV island"), keyLabel("tool.island"));
 
     const bool canLive = m.faceCount() <= 60000;
     ImGui::BeginDisabled(!canLive);

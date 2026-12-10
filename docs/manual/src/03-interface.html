@@ -244,8 +244,9 @@ orbit with <kbd>Alt</kbd> + left (or the right button in the ZBrush preset), <kb
   <figure><img src="img/view_solid.png" alt="The Solid view: the model in light gray"><figcaption>The Solid view: the
     shape alone, without textures.</figcaption></figure>
 </div>
-<p>Pie menus, also called radial menus, open in a ring round the pointer, as in Blender. There are four of them over
-the 3D view, with eight items each. Hold the key, move toward an item and let go.
+<p>Pie menus, also called radial menus, open in a ring round the pointer, as in Blender. There are five of them, with
+eight items each. Four open over the 3D view; the mode pie (<kbd>Ctrl</kbd>+<kbd>Tab</kbd>) opens wherever the pointer
+is. Hold the key, move toward an item and let go.
 Or tap the key and click an item. <kbd>Esc</kbd> closes a pie, and so does a right-click away from the items.</p>
 <table>
   <tr><th>Key</th><th>Pie</th><th>What is in it</th></tr>
@@ -253,6 +254,7 @@ Or tap the key and click an item. <kbd>Esc</kbd> closes a pie, and so does a rig
   <tr><td><kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Channels</td><td>One channel at a time: base color, normal, roughness, metallic, height, emissive, AO, the layer mask.</td></tr>
   <tr><td><kbd>`</kbd> (under <kbd>Esc</kbd>)</td><td>Edit mode</td><td>The tools: paint, erase, fill, select, seams, the Island brush, the retopology lines and edge loops.</td></tr>
   <tr><td><kbd>Q</kbd></td><td>Quick Favorites</td><td>Eight items you choose (see <a href="#quick-favorites">Quick Favorites</a>).</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>Mode</td><td>What you are doing: object, UV edit, seams, islands, paint, fill, retopology, texture and bake (see <a href="#mode-pie">The mode pie</a>).</td></tr>
 </table>
 <p>The view pie is laid out like Blender's shading pie: Wireframe left, Solid right, Lit down, Path traced up.</p>
 <table>
@@ -274,6 +276,26 @@ Or tap the key and click an item. <kbd>Esc</kbd> closes a pie, and so does a rig
 </div>
 <p>In the channel pie, choosing the channel you are looking at goes back to the view you had. The other channels, the
 bakes and the checks are still in the view mode list.</p>
+
+<h3 id="mode-pie">The mode pie (Ctrl+Tab)</h3>
+<p><kbd>Ctrl</kbd>+<kbd>Tab</kbd> switches what you are working on, as Blender's mode pie does: Object Mode on the left,
+UV Edit on the right. Hold <kbd>Ctrl</kbd>+<kbd>Tab</kbd>, point and let go of <kbd>Tab</kbd> (letting go of
+<kbd>Ctrl</kbd> first is fine). Or tap it and click. It opens over any panel, the UV editor and the layers included, and a
+click on one of its items never reaches the panel under it. In the Guided and Blender layouts each mode also goes to its
+step.</p>
+<table>
+  <tr><th>Where</th><th>Item</th><th>What it does</th></tr>
+  <tr><td>Left</td><td>[[icon:object]] Object Mode</td><td>The Object tool: pick, move, turn and scale the scene's objects. In the Guided and Blender layouts: the Model step.</td></tr>
+  <tr><td>Right</td><td>[[icon:uv_edit]] UV Edit</td><td>The Select tool, to select faces and work on their UVs (the UVs step; in the Full layout the UV Editor comes to the front).</td></tr>
+  <tr><td>Down</td><td>[[icon:channel_ao]] Texture &amp; Bake</td><td>The texture size, the texture sets and the surface map bakes: the Texture &amp; Bake step, or the Texture Set panel in the Full layout.</td></tr>
+  <tr><td>Up</td><td>[[icon:paint]] Texture Paint</td><td>The Paint tool (the Paint step).</td></tr>
+  <tr><td>Up left</td><td>[[icon:fill]] Polygon Fill</td><td>The Fill tool (the Paint step).</td></tr>
+  <tr><td>Up right</td><td>[[icon:seams]] UV Seams</td><td>The Seams tool, with the seams shown (the UVs step).</td></tr>
+  <tr><td>Down left</td><td>[[icon:zone_lines]] Retopology</td><td>The retopology Lines tool and the Retopology panel.</td></tr>
+  <tr><td>Down right</td><td>[[icon:island]] UV Island</td><td>The Island brush (the UVs step).</td></tr>
+</table>
+<p>Before 1.2.27, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> moved between the docked panels. The mode pie takes the key in both
+keymaps; give it another in <i>Edit › Keyboard shortcuts</i> if you like.</p>
 
 <h3 id="quick-favorites">Quick Favorites</h3>
 <div class="two">

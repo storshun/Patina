@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <button class="menu-btn" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
-  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.26 manual</span></a>
+  <a class="brand" href="index.html"><img class="logo" src="img/icon.png" alt=""> Patina <span class="ver">1.2.27 manual</span></a>
   <input id="search" type="search" placeholder="Search the manual" autocomplete="off">
   <div id="results" hidden></div>
 </header>
@@ -114,8 +114,10 @@ something else.</p>
 <table>
   <tr><td><kbd>B</kbd> Paint</td><td><kbd>E</kbd> Erase</td><td><kbd>C</kbd> Clone</td><td><kbd>P</kbd> Polygon fill</td></tr>
   <tr><td><kbd>M</kbd> Seams</td><td><kbd>L</kbd> Island brush</td><td><kbd>J</kbd> Smudge</td><td><kbd>N</kbd> Note</td></tr>
-  <tr><td colspan="4">Blur, Pick and Select faces: tool strip</td></tr>
+  <tr><td><kbd>V</kbd> Select faces</td><td colspan="3">Blur and Pick: tool strip</td></tr>
 </table>
+<p>Select faces is on <kbd>V</kbd> since 1.2.27 (before, it had no key in the Blender keymap, because <kbd>S</kbd>
+samples the color). <kbd>V</kbd> is free in Patina's Blender keymap.</p>
 <p>Blur has no key in the Blender keymap since 0.4, because <kbd>U</kbd> unwraps, as in Blender. Give it one in
 <i>Edit › Keyboard shortcuts</i> if you use it a lot.</p>
 <div class="callout tip"><span class="t">Picking colors</span>In the Blender keymap the Pick tool has no key, because
@@ -155,7 +157,8 @@ something else.</p>
   <tr><td>Back to your view (again: the side view)</td><td>Numpad <kbd>0</kbd></td><td><i>Patina</i> (Blender's Numpad 0 is the scene camera)</td></tr>
   <tr><td>View pie</td><td>Hold <kbd>Z</kbd></td><td>Same idea (Blender's shading pie)</td></tr>
   <tr><td>Channel pie</td><td>Hold <kbd>Shift</kbd>+<kbd>Z</kbd></td><td><i>Patina</i></td></tr>
-  <tr><td>Edit mode pie (the tools)</td><td>Hold <kbd>`</kbd></td><td><i>Patina</i> (Blender's <kbd>`</kbd> is the view pie; its <kbd>Ctrl</kbd>+<kbd>Tab</kbd> is the mode pie)</td></tr>
+  <tr><td>Edit mode pie (the tools)</td><td>Hold <kbd>`</kbd></td><td><i>Patina</i> (Blender's <kbd>`</kbd> is the view pie)</td></tr>
+  <tr><td>Mode pie (object, UV edit, seams, island, paint, fill, retopology, texture and bake)</td><td>Hold <kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>Same (Object Mode left, Edit right, as Blender's mode pie); it opens over any panel</td></tr>
   <tr><td>Quick Favorites</td><td>Hold <kbd>Q</kbd></td><td>Same idea (Blender's Quick Favorites, as a pie)</td></tr>
   <tr><td>Hide all panels</td><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Same idea (Toggle Maximize Area)</td></tr>
   <tr><td>View modes</td><td><kbd>1</kbd> – <kbd>9</kbd></td><td><i>Patina</i></td></tr>

@@ -111,7 +111,7 @@ void App::initKeymap(KeymapPreset preset) {
       {"tool.smudge", N_("Smudge"), N_("Tools"), ImGuiKey_J, ImGuiKey_J, 0, 0},
       {"tool.fill", N_("Polygon fill"), N_("Tools"), ImGuiKey_P, ImGuiKey_P, 0, 0},
       {"tool.picker", N_("Color picker (hold for a quick pick)"), N_("Tools"), ImGuiKey_I, 0, 0, 0},
-      {"tool.select", N_("Select faces"), N_("Tools"), ImGuiKey_S, 0, 0, 0},
+      {"tool.select", N_("Select faces"), N_("Tools"), ImGuiKey_S, ImGuiKey_V, 0, 0},
       {"tool.seams", N_("Mark seams"), N_("Tools"), ImGuiKey_M, ImGuiKey_M, 0, 0},
       {"tool.island", N_("Island brush (paint a region, then make it an island)"), N_("Tools"), ImGuiKey_L, ImGuiKey_L, 0, 0},
       {"tool.note", N_("Note: pin a comment to the model"), N_("Tools"), ImGuiKey_N, ImGuiKey_N, 0, 0},
@@ -145,6 +145,8 @@ void App::initKeymap(KeymapPreset preset) {
       {"view.pie_channels", N_("Channel pie: hold over the 3D view (base color, normal, roughness...)"), N_("View"), S | ImGuiKey_Z, S | ImGuiKey_Z, 0, 0},
       {"tool.pie", N_("Edit mode pie: hold over the 3D view (paint, select, island, seams, retopology...)"), N_("Tools"), ImGuiKey_GraveAccent, ImGuiKey_GraveAccent, 0, 0},
       {"app.favorites", N_("Quick Favorites pie: hold over the 3D view (your own eight)"), N_("App"), ImGuiKey_Q, ImGuiKey_Q, 0, 0},
+      {"mode.pie", N_("Mode pie: switch modes anywhere (Object, UV Edit, Seams, Island, Paint, Fill, Retopology, Bake)"), N_("Tools"),
+       C | ImGuiKey_Tab, C | ImGuiKey_Tab, 0, 0},
       {"view.lit", N_("Lit: the material (the usual view)"), N_("View"), 0, 0, 0, 0},
       {"view.solid", N_("Solid: the shape alone (again: the view before)"), N_("View"), 0, 0, 0, 0},
       {"view.unlit", N_("Unlit: the base color (again: the view before)"), N_("View"), 0, 0, 0, 0},
@@ -216,7 +218,8 @@ void App::loadKeymap() {
       const char* oldDefault;
     };
     static const Changed changed[] = {{4, "tool.blur", KeymapPreset::Blender, "U"},
-                                      {5, "view.frame_alt", KeymapPreset::Blender, "KeypadDecimal"}};  // (1.2.11: View Selected)
+                                      {5, "view.frame_alt", KeymapPreset::Blender, "KeypadDecimal"},  // (1.2.11: View Selected)
+                                      {6, "tool.select", KeymapPreset::Blender, ""}};  // (1.2.27: V selects faces)
     int version = j.value("version", 3);
     for (auto& a : keymap) {
       if (!bindings.contains(a.id) || !bindings[a.id].is_string()) continue;
@@ -235,7 +238,7 @@ void App::loadKeymap() {
 void App::saveKeymap() {
   json b = json::object();
   for (auto& a : keymap) b[a.id] = chordName(a.chord);
-  json j = {{"version", 5}, {"preset", keymapPreset == KeymapPreset::Blender ? "blender" : "patina"}, {"bindings", b}};
+  json j = {{"version", 6}, {"preset", keymapPreset == KeymapPreset::Blender ? "blender" : "patina"}, {"bindings", b}};
   if (!paths::writeFileAtomic(paths::ensureDir(paths::configDir()) / "keymap.json", j.dump(1)))
     setStatus(T_("Could not save keymap.json"));
 }

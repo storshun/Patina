@@ -12,6 +12,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import manual_scenes  # noqa: E402
 import manual_shots  # noqa: E402
 from manual_scenes import center, layout, type_text, vp  # noqa: E402
 
@@ -47,26 +48,29 @@ def main():
         r = s("pie_menus", catalog=True)
         check([i["id"] for i in r["pies"]["view"]] == ["view.wireframe", "view.solid", "view.lit", "view.path_traced", "view.unlit",
                                                        "view.seams", "mode.uv_checker", "view.frame_selected"], "the view pie's items")
-        check(r["keys"] == {"view": "Z", "channels": "Shift+Z", "edit": "`", "favorites": "Q"}, "the keys (%s)" % r["keys"])
+        check(r["keys"] == {"view": "Z", "channels": "Shift+Z", "edit": "`", "favorites": "Q", "mode": "Ctrl+Tab"}, "the keys (%s)" % r["keys"])
+        check([i["id"] for i in r["pies"]["mode"]] == ["workmode.object", "workmode.uv", "workmode.bake", "workmode.paint", "workmode.fill",
+                                                       "workmode.seams", "workmode.retopo", "workmode.island"], "the mode pie's items")
         ids = {c["id"] for c in r["catalog"]}
         check({"tool.paint", "mode.roughness", "view.wireframe", "sym.x", "file.render", "brush.flow"} <= ids and
               "file.quit" not in ids and "view.pie" not in ids, "the catalog (%d items)" % len(ids))
         check(favs()[:6] == ["select.none", "island.make", "sym.x", "color.swap", "view.back", "file.render"] and favs()[6:] == ["", ""],
               "Quick Favorites start with six, two places empty (%s)" % favs())
 
-        def pie(key, slot, hold=True, shift=False):
-            s.x.move(*vp(0.5, 0.55))
+        def pie(key, slot, hold=True, shift=False, ctrl=False, at=None):
+            s.x.move(*(at or vp(0.5, 0.55)))
             time.sleep(0.3)
-            if shift:
-                s.x.key("Shift_L", True)
+            mod = "Shift_L" if shift else "Control_L" if ctrl else None
+            if mod:
+                s.x.key(mod, True)
             if hold:
                 s.x.key(key, True)
                 time.sleep(0.35)
             else:
                 s.x.key(key)
                 time.sleep(0.4)
-            if shift:
-                s.x.key("Shift_L", False)
+            if mod:
+                s.x.key(mod, False)
             x, y = center(s, "pie.%d" % slot)
             s.x.move(x, y)
             time.sleep(0.3)
@@ -95,6 +99,26 @@ def main():
         check(tool() == "erase", "Erase (up left)")
         pie("grave", 0)
         check(tool() == "paint", "Paint (left)")
+        # ---- (1.2.27) V: Select in the Blender keymap; Ctrl+Tab the mode pie, also from over another panel
+        s.x.move(*vp(0.5, 0.55))
+        time.sleep(0.3)
+        s.x.key("v")
+        time.sleep(0.4)
+        check(tool() == "select", "V: Select (%s)" % tool())
+        pie("Tab", 3, ctrl=True)
+        check(tool() == "paint", "Ctrl+Tab pie, held (Ctrl let go first): Texture Paint (up) (%s)" % tool())
+        pie("Tab", 7, hold=False, ctrl=True)
+        check(tool() == "island", "tapped then clicked: UV Island (down right) (%s)" % tool())
+        uv = manual_scenes.UV
+        over = ((uv[0] + uv[2]) // 2, (uv[1] + uv[3]) // 2)
+        n1 = steps()
+        pie("Tab", 5, hold=False, ctrl=True, at=over)
+        check(tool() == "seams" and s("set_view")["seams"], "over the UV editor, tapped then clicked: UV Seams (up right), seams shown (%s)" % tool())
+        pie("Tab", 1, ctrl=True, at=over)
+        check(tool() == "select", "held over the UV editor: UV Edit (right) (%s)" % tool())
+        check(steps() == n1, "the clicks did not reach the UV editor (%d -> %d history steps)" % (n1, steps()))
+        check(s("pie_menus")["open"] is None, "the mode pie is closed")
+        s("set_tool", tool="paint")
         # ---- the channel pie: Shift+Z
         pie("z", 2, shift=True)
         check(mode() == "roughness", "Shift+Z pie: Roughness (down)")

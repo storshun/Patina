@@ -6,7 +6,10 @@
 // - ` (the key under Esc) the edit modes: the tools;
 // - Q Quick Favorites, as Blender's Q menu: eight items of the user's own. A right-click on a toolbar button or on a
 //   pie item adds it; an empty place opens a picker.
+// (1.2.27) - Ctrl+Tab the mode pie, as Blender's: Object left, UV Edit right, Paint up, Texture & Bake down, and
+//   Fill, Seams, Retopology and Island between. It opens wherever the pointer is, not only over the 3D view.
 #include <imgui.h>
+#include <imgui_internal.h>
 
 #include <algorithm>
 #include <cmath>
@@ -37,9 +40,13 @@ const char* const kPieIds[3][8] = {
 // the 0.38 view pie (the pie_menus feature switched off)
 const char* const kPie038[8] = {"view.wireframe", "view.solid", "view.unlit", "view.seams",
                                 "tool.paint", "tool.island", "select.none", "tool.retopo_toggle"};
-const char* const kPieNames[] = {N_("View"), N_("Channels"), N_("Edit mode"), N_("Quick Favorites")};
-const char* const kPieKeys[] = {"view.pie", "view.pie_channels", "tool.pie", "app.favorites"};
-const char* const kPieMcp[] = {"view", "channels", "edit", "favorites"};
+// (1.2.27) the mode pie (Ctrl+Tab), in slot order
+const char* const kModePie[8] = {"workmode.object", "workmode.uv",    "workmode.bake",   "workmode.paint",
+                                 "workmode.fill",   "workmode.seams", "workmode.retopo", "workmode.island"};
+const char* const kPieNames[] = {N_("View"), N_("Channels"), N_("Edit mode"), N_("Quick Favorites"), N_("Mode")};
+const char* const kPieKeys[] = {"view.pie", "view.pie_channels", "tool.pie", "app.favorites", "mode.pie"};
+const char* const kPieMcp[] = {"view", "channels", "edit", "favorites", "mode"};
+static_assert(sizeof kPieKeys / sizeof *kPieKeys == (size_t)PieKind::Count, "a name, key and MCP name per pie");
 
 // the shortcut actions as pie items: a short name and an icon (the others: the action's name up to " (", a star)
 struct ActionLook {
@@ -95,7 +102,10 @@ const ActionLook kLooks[] = {
 };
 // not offered as pie items: under-the-pointer and held keys, the pies themselves, quitting, the second keys
 const char* const kNotInPies[] = {"color.sample", "stencil.edit", "view.pie", "view.pie_channels", "tool.pie",
-                                  "app.favorites", "file.quit", "edit.redo_alt", "view.frame_alt"};
+                                  "app.favorites", "mode.pie", "file.quit", "edit.redo_alt", "view.frame_alt"};
+
+// (1.2.27) the mode pie opens over any panel: its clicks go to it alone (App::lockPieMouse), drawn over everything
+const ImGuiID kPieOwner = 0x50494531u;  // "PIE1"
 
 const char* modeIcon(ViewMode m) {
   switch (m) {
@@ -266,6 +276,47 @@ std::vector<PieItem> App::pieCatalog() {
   add("select.all", N_("UV"), "sel_face", N_("Select all"), N_("Select every face"), false, d.hasMesh(), selectCmd("all"));
   add("island.make", N_("UV"), "make_island", N_("Make island"),
       N_("Unwrap the painted / selected faces as one upright UV island"), false, anySel, [this] { makeIslandFromSelection(); });
+  // ---- (1.2.27) the modes, for the Ctrl+Tab pie: a tool and, in the Guided and Blender layouts, its step
+  {
+    const bool steps = layoutMode != LayoutMode::Full;
+    auto toStep = [this](GuidedStep st) {
+      if (layoutMode == LayoutMode::Blender) setBlenderStep(st);
+      else if (layoutMode == LayoutMode::Guided) setGuidedStep(st);
+    };
+    add("workmode.object", N_("Modes"), "object", N_("Object Mode"),
+        N_("The Object tool: pick, move, turn and scale the scene's objects (Guided and Blender layouts: the Model step)"),
+        tool == ViewportTool::Object, e.features.on("scene_objects") || steps, [this, toStep] {
+          if (layoutMode != LayoutMode::Full && guidedStep != GuidedStep::Model) toStep(GuidedStep::Model);
+          if (engine.features.on("scene_objects")) selectTool(ViewportTool::Object);
+        });
+    add("workmode.uv", N_("Modes"), "uv_edit", N_("UV Edit"), N_("Select faces on the model and work on their UVs (the UV step)"),
+        tool == ViewportTool::SelectFaces, d.hasMesh(), [this] {
+          selectTool(ViewportTool::SelectFaces);
+          if (layoutMode == LayoutMode::Full) focusWindowNext = "UV Editor";
+        });
+    add("workmode.bake", N_("Modes"), "channel_ao", N_("Texture & Bake"),
+        N_("The texture size, texture sets and the surface map bakes (the Bake step; Full layout: the Texture Set panel)"),
+        steps && guidedStep == GuidedStep::Bake, d.hasMesh(), [this, toStep] {
+          if (layoutMode == LayoutMode::Full) focusWindowNext = "Texture Set";
+          else toStep(GuidedStep::Bake);
+        });
+    add("workmode.paint", N_("Modes"), "paint", N_("Texture Paint"), N_("The Paint tool (the Paint step)"), tool == ViewportTool::Paint,
+        true, [this] { selectTool(ViewportTool::Paint); });
+    add("workmode.fill", N_("Modes"), "fill", N_("Polygon Fill"), N_("Fill a face, an island or a part with the material (the Paint step)"),
+        tool == ViewportTool::Fill, true, [this] { selectTool(ViewportTool::Fill); });
+    add("workmode.seams", N_("Modes"), "seams", N_("UV Seams"), N_("Mark and clear UV seams on the model, the seams shown (the UV step)"),
+        tool == ViewportTool::Seams, d.hasMesh(), [this] {
+          selectTool(ViewportTool::Seams);
+          engine.viewOptions.seams = true;
+        });
+    add("workmode.retopo", N_("Modes"), "zone_lines", N_("Retopology"),
+        N_("Rebuild the model's mesh in clean quads: the zone lines tool and the Retopology panel"), retopoTool(), retopo, [this] {
+          selectTool(ViewportTool::ZoneLine);
+          showRetopoWindow();
+        });
+    add("workmode.island", N_("Modes"), "island", N_("UV Island"), N_("The Island brush: paint a part, then make it one UV island (the UV step)"),
+        tool == ViewportTool::Island, d.hasMesh(), [this] { selectTool(ViewportTool::Island); });
+  }
   // ---- every other shortcut action, as if its key was pressed
   for (auto& a : keymap) {
     std::string id = a.id;
@@ -303,6 +354,7 @@ std::vector<PieItem> App::pieItems(PieKind kind) {
   std::vector<PieItem> all = pieCatalog(), v(8);
   for (int i = 0; i < 8; ++i) {
     std::string id = kind == PieKind::Favorites ? (i < (int)favorites.size() ? favorites[i] : std::string())
+                   : kind == PieKind::Mode                                     ? kModePie[i]
                    : kind == PieKind::View && !engine.features.on("pie_menus") ? kPie038[i]
                                                                                 : kPieIds[(int)kind][i];
     if (const PieItem* it = findItem(all, id)) {
@@ -431,11 +483,17 @@ bool App::viewPieInput(ImVec2 origin, ImVec2 size, bool hovered) {
   if (!Pi.open) {
     const bool free = !ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle) &&
                       !ImGui::IsMouseDown(ImGuiMouseButton_Right);
-    if (!hovered || io.WantTextInput || engine.painter.active() || !free || radialEdit) return false;
+    if (io.WantTextInput || engine.painter.active() || !free || radialEdit || !keymapCapture.empty()) return false;
     int kind = -1;
     for (int k = 0; k < (int)PieKind::Count && kind < 0; ++k)
-      if ((k == 0 || engine.features.on("pie_menus")) && keyPressed(kPieKeys[k])) kind = k;
+      if ((k == 0 || engine.features.on("pie_menus")) && (hovered || k == (int)PieKind::Mode) && keyPressed(kPieKeys[k])) kind = k;
     if (kind < 0) return false;
+    // (1.2.27) the mode pie from over another panel: not while a popup is up or a widget is being used
+    if (!hovered && (!GImGui->OpenPopupStack.empty() || ImGui::IsAnyItemActive() || objectModal >= 0)) return false;
+    if (!hovered) {  // (kept inside the window instead)
+      const ImGuiViewport* mv = ImGui::GetMainViewport();
+      origin = mv->WorkPos, size = mv->WorkSize;
+    }
     // round the pointer, kept inside the view as far as it fits
     const float mx = std::round(190.f * uiScale), my = std::round(130.f * uiScale);
     ImVec2 c = io.MousePos;
@@ -475,7 +533,7 @@ bool App::viewPieInput(ImVec2 origin, ImVec2 size, bool hovered) {
   };
   if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
     Pi.open = false;
-  } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+  } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right, ImGuiInputFlags_None, kPieOwner)) {
     // (0.40) on an item: its menu (add it to Quick Favorites, take it out); an empty place: the picker; elsewhere: close
     Pi.open = false;
     if (on >= 0 && engine.features.on("pie_menus")) {
@@ -491,14 +549,22 @@ bool App::viewPieInput(ImVec2 origin, ImVec2 size, bool hovered) {
       if (Pi.hot >= 0) choose(Pi.hot);
       else if (nowSeconds() - Pi.openedAt < 0.3) Pi.sticky = true;
       else Pi.open = false;
-    } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Left, ImGuiInputFlags_None, kPieOwner)) {
       choose(Pi.hot);
     }
   } else {
-    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) choose(Pi.hot);
+    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left, ImGuiInputFlags_None, kPieOwner)) choose(Pi.hot);
     else if (keyPressed(Pi.key)) Pi.open = false;
   }
   return true;
+}
+
+// (1.2.27) at the start of a frame: while a pie is open, the mouse buttons are its own, so a click on a pie item
+// that lies over a panel does not also press what is under it (and the click that closes it, until let go)
+void App::lockPieMouse() {
+  if (!pie.open) return;
+  for (ImGuiKey k : {ImGuiKey_MouseLeft, ImGuiKey_MouseRight, ImGuiKey_MouseMiddle})
+    ImGui::SetKeyOwner(k, kPieOwner, ImGuiInputFlags_LockUntilRelease);
 }
 
 void App::viewPieDraw() {
@@ -541,7 +607,7 @@ void App::viewPieDraw() {
   if (!Pi.open) return;
   std::vector<PieItem> items = pieItems(Pi.kind);
   PieLayout L = pieLayout(Pi.center, items, uiScale);
-  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImDrawList* dl = ImGui::GetForegroundDrawList();  // (1.2.27) over the panels round the view, unclipped
   const ImVec2 c = Pi.center;
   const float s = uiScale;
   // the middle: a ring, and the direction the pointer goes
@@ -615,8 +681,10 @@ void App::drawPiePrefs() {
   if (more)
     ImGui::TextWrapped(T_("Hold the key over the 3D view, point at an item and let go (or tap the key, then click). "
                           "%s: the view. %s: the channels. %s: the edit modes. %s: Quick Favorites, the eight below. "
+                          "%s: the modes (object, UV edit, paint, retopology, bake...), over any panel. "
                           "Right-click a toolbar button or a pie item to add it."),
-                       key("view.pie").c_str(), key("view.pie_channels").c_str(), key("tool.pie").c_str(), key("app.favorites").c_str());
+                       key("view.pie").c_str(), key("view.pie_channels").c_str(), key("tool.pie").c_str(), key("app.favorites").c_str(),
+                       key("mode.pie").c_str());
   else
     ImGui::TextWrapped(T_("Hold %s over the 3D view, point at an item and let go (or tap it, then click)."), key("view.pie").c_str());
   ImGui::PopTextWrapPos();
@@ -663,7 +731,8 @@ void App::registerPieCommands() {
       {"pie_menus",
        "The pie menus over the 3D view (the window only): Z the view (lit, solid, unlit, path traced, wireframe, seams, "
        "UV checker, retopology preview), Shift+Z the channels, ` the edit modes (tools), Q Quick Favorites (eight items "
-       "the user chose). Returns each pie's items in slot order (left, right, down, up, up-left, up-right, down-left, "
+       "the user chose), Ctrl+Tab the modes (Object, UV Edit, Texture & Bake, Texture Paint, Polygon Fill, UV Seams, "
+       "Retopology, UV Island; it opens over any panel). Returns each pie's items in slot order (left, right, down, up, up-left, up-right, down-left, "
        "down-right) as {slot, id, label, on, enabled}, the keys, and which pie is open. favorites: up to 8 item ids "
        "(\"\" = an empty place) sets Quick Favorites; catalog: true also lists every id a pie can hold; run: an item id, "
        "done as if chosen in a pie.",

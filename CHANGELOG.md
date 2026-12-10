@@ -3,6 +3,23 @@
 What changed in each version, newest first. The manual (Help › Manual, or `docs/manual`) explains how to use each
 feature, and [docs/ROADMAP.md](docs/ROADMAP.md) lists every feature with the version it came in.
 
+## 1.2.27 (2026-12-09)
+
+### Added
+
+- **Ctrl+Tab, the mode pie, as in Blender.** Hold Ctrl+Tab, point and let go, or tap it and click, to switch what you
+  are working on: Object Mode (left), UV Edit (right), Texture Paint (up), Texture & Bake (down), Polygon Fill, UV Seams,
+  Retopology and UV Island. It opens wherever the pointer is, over the UV editor or the layers too, and a click on one
+  of its items never reaches the panel under it. In the Guided and Blender layouts each mode goes to its step. Ctrl+Tab
+  no longer moves between the docked panels.
+- **V selects faces in the Blender keymap.** Select faces had no key there, because S samples the color. Saved
+  keymaps that still have it unset get V; the UV Toolkit's Select, Seams and Island buttons show their keys too.
+- **MCP:** `pie_menus` lists the mode pie (`mode`) and its key; its items are `workmode.*`.
+
+### Fixed
+
+- In the Patina keymap, a Tab let go after Ctrl no longer stays held down inside the app.
+
 ## 1.2.26 (2026-12-09)
 
 ### Added

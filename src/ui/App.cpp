@@ -608,6 +608,9 @@ int App::run(const Args& args) {
 
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
+  // (1.2.27) Ctrl+Tab is the mode pie, as in Blender: not ImGui's window switcher
+  GImGui->ConfigNavWindowingKeyNext = 0;
+  GImGui->ConfigNavWindowingKeyPrev = 0;
   ImGuiIO& io = ImGui::GetIO();
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
   // (the folder made first: ImGui saves the layout there every few seconds and says nothing when it can't)
@@ -710,7 +713,8 @@ int App::run(const Args& args) {
           keymapCapture.empty()) {
         bool tabIsFocus = false;
         for (auto& a : keymap) tabIsFocus |= !std::strcmp(a.id, "view.focus") && a.chord == ImGuiKey_Tab;
-        if (tabIsFocus) {
+        // (1.2.27) a Tab let go after Ctrl (the Ctrl+Tab mode pie, held) still reaches ImGui, or Tab stays down there
+        if (tabIsFocus && !(ev.type == SDL_EVENT_KEY_UP && ImGui::IsKeyDown(ImGuiKey_Tab))) {
           if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) distractionFree = !distractionFree, distractionFreeSince = nowSeconds();
           continue;
         }
@@ -783,6 +787,7 @@ int App::run(const Args& args) {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
+    lockPieMouse();
     applyStepTint();  // (0.47) the Guided layout's screen in its step's color
     ui::valueEntryNewFrame(engine.features.on("slider_typing"));  // (0.42) right-click a slider to type its value
     frameStats.mark("newframe");

@@ -310,6 +310,12 @@ void App::drawProperties() {
     m.scale = std::max(m.scale, 1e-4f);
     bool dragging = ImGui::IsItemActive();
     if (engine.features.on("material_preview")) materialScaleReadout(m, dragging, true);
+    // (1.2.28) where the pattern sits, in repeats (a whole repeat over is the same pattern, so it stays within half)
+    ui::propSliderFloat2(L_("Position##mat"), &m.offset.x, -0.5f, 0.5f, "%.2f");
+    rect("props.material_position");
+    ImGui::SetItemTooltip("%s", T_("Slides the material's pattern on the model, across and up, in repeats of the pattern:\n"
+                                   "0.5 moves it half a repeat. With the Fill tool you can also do this by hand: start a\n"
+                                   "drag on the model, then hold Alt and move the pattern where you want it."));
     if (engine.materials.isNeutral(m.id)) {
       // (1.2.26) a neutral material is gray, made to be colored: its Tint is the color it comes out
       ui::propColorEdit3(L_("Color##neutral"), &m.tint.x);

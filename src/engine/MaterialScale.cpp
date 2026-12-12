@@ -51,6 +51,55 @@ float Engine::fillDragRotation(const RayHit& hit, vec2 from, vec2 to, const Mate
   return std::remainder(deg, 360.f);
 }
 
+// (1.2.28) matTap (material.glsl) reads the texture at R(rotation) * u + offset, where u is the mapping's plane
+// position times the shader's Scale: the authored UV (UV), the plane of the axis the face turns to most
+// (tri-planar), or the view (From the view, centered, plus 0.5). On the hit triangle the plane position is an affine
+// function of the view point, so a point off the triangle is read on the triangle's plane.
+vec2 Engine::fillDragPattern(const RayHit& hit, vec2 at, const MaterialRef& ref) {
+  const Camera cam = objectCamera();
+  const float viewH = 2.f * cam.eyeDistance() * std::tan(cam.fovY * 0.5f);
+  const float S = materials.shaderScale(ref, doc.matScaleContext(viewH));
+  const vec2 vs = glm::max(viewportSize, vec2(1.f));
+  const vec2 s(at.x - vs.x * 0.5f, vs.y * 0.5f - at.y);  // (pixels from the view's center, y up)
+  vec2 u(0.f);
+  if (ref.mapping == 2) {
+    const MaterialLibrary::Entry* e = ref.id.empty() ? nullptr : materials.find(ref.id);
+    const float imageAspect = e && e->gpu.aspect > 0.f ? e->gpu.aspect : 1.f;
+    const vec2 ndc = s / (vs * 0.5f);
+    u = vec2(ndc.x * (vs.x / vs.y) / imageAspect, ndc.y) * 0.5f * S + 0.5f;
+  } else {
+    const Mesh& m = doc.mesh;
+    if (!hit.hit || hit.tri >= m.tris.size()) return ref.offset;
+    const mat4 vp = cam.viewProj(vs.x / vs.y);
+    const glm::uvec3 t = m.tris[hit.tri];
+    const vec3 n = glm::abs(hit.faceNormal);
+    const int axis = n.x >= n.y && n.x >= n.z ? 0 : n.y >= n.z ? 1 : 2;
+    vec2 P[3], Q[3];
+    for (int i = 0; i < 3; ++i) {
+      const vec3 p = m.positions[m.loopVert[t[i]]];
+      const vec4 c = vp * vec4(p, 1.f);
+      P[i] = vec2(c.x, c.y) / std::max(std::abs(c.w), 1e-6f) * 0.5f * vs;
+      Q[i] = ref.mapping == 1 ? m.loopUV[t[i]] : axis == 0 ? vec2(p.z, p.y) : axis == 1 ? vec2(p.x, p.z) : vec2(p.x, p.y);
+    }
+    const glm::mat2 E(P[1] - P[0], P[2] - P[0]), F(Q[1] - Q[0], Q[2] - Q[0]);
+    if (std::abs(glm::determinant(E)) < 1e-3f) return ref.offset;  // (seen edge-on)
+    u = (Q[0] + F * glm::inverse(E) * (s - P[0])) * S;
+  }
+  const float a = glm::radians(ref.rotationDeg), c = std::cos(a), sn = std::sin(a);
+  return glm::mat2(c, sn, -sn, c) * u + ref.offset;
+}
+
+static vec2 wrapOffset(vec2 o) { return o - glm::round(o); }  // (a whole repeat over is the same pattern)
+
+void Engine::fillDragKeepPivot(const RayHit& hit, vec2 pivot, const MaterialRef& from, MaterialRef& to) {
+  to.offset = from.offset;
+  to.offset = wrapOffset(to.offset + fillDragPattern(hit, pivot, from) - fillDragPattern(hit, pivot, to));
+}
+
+void Engine::fillDragSlide(const RayHit& hit, vec2 a, vec2 b, MaterialRef& ref) {
+  ref.offset = wrapOffset(ref.offset + fillDragPattern(hit, a, ref) - fillDragPattern(hit, b, ref));
+}
+
 Engine::MaterialScaleInfo Engine::materialScaleInfo(const MaterialRef& ref, const std::vector<uint32_t>& faces) {
   MaterialScaleInfo r;
   r.mapping = ref.mapping;

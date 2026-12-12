@@ -209,21 +209,33 @@ void App::applyFaceSelectionClick(uint32_t face, bool add, bool remove) {
   d.updateSelectionFlags();
 }
 
-// (1.2.25) The Fill tool. A click fills, as before; a drag from the click first turns the paint material so its
-// pattern runs along the drag on the surface, with the faces showing the material as the fill will lay it down
-// (Ctrl: steps of 15 degrees). Letting go fills; Esc or a right-click stops it and puts the Rotation back. The
-// Rotation stays at the dragged angle after the fill, so the panel shows the number it filled with.
-void App::fillDragUI(ImVec2 origin, vec2 local, bool lmbClicked, bool ctrl) {
+// (1.2.25) The Fill tool. A click fills, as before; a drag from the click first sets the paint material, with the
+// faces showing it as the fill will lay it down, and letting go fills. Esc or a right-click stops it and puts the
+// material back. What the drag set stays after the fill, so the panel shows the numbers it filled with.
+// - Rotation (no key): the pattern runs along the drag on the surface (Ctrl: steps of 15 degrees).
+// - (1.2.28) Scale (Shift): a drag to the right makes the pattern bigger, to the left smaller (Ctrl: round numbers).
+// - (1.2.28) Position (Alt): the pattern under the pointer moves with it (Ctrl: along one axis of the screen).
+// Pressing or letting go of Shift or Alt mid-drag switches what the drag sets, from where the pointer is then,
+// keeping the rest. Rotation and Scale keep the pattern under the press where it is, so it turns and grows there.
+void App::fillDragCancel() {
+  MaterialRef& m = engine.painter.material;
+  if (fillDrag.on) {
+    m.rotationDeg = fillDrag.keep.rotationDeg;
+    m.scale = fillDrag.keep.scale;
+    m.offset = fillDrag.keep.offset;
+  }
+  if (fillDrag.previewing) {
+    engine.doc.fillPreview.clear();
+    engine.doc.updateSelectionFlags();
+    engine.matPreview.fill = false;
+  }
+  fillDrag.on = fillDrag.previewing = false;
+}
+
+void App::fillDragUI(ImVec2 origin, vec2 local, bool lmbClicked, bool ctrl, bool shift, bool alt) {
+  using Mode = FillDrag::Mode;
   Painter& P = engine.painter;
   Document& d = engine.doc;
-  auto endPreview = [&] {
-    if (fillDrag.previewing) {
-      d.fillPreview.clear();
-      d.updateSelectionFlags();
-      engine.matPreview.fill = false;
-    }
-    fillDrag.previewing = false;
-  };
   auto fill = [&](const std::vector<uint32_t>& faces) {
     PaintTool keep = P.tool;
     P.tool = PaintTool::Paint;
@@ -232,68 +244,139 @@ void App::fillDragUI(ImVec2 origin, vec2 local, bool lmbClicked, bool ctrl) {
     return ok;
   };
   if (lmbClicked) {
-    endPreview();
-    fillDrag.on = false;
+    fillDragCancel();
     RayHit h = engine.pick(local);
     if (h.hit) {
+      fillDrag = FillDrag{};
       fillDrag.on = true;
       fillDrag.hit = h;
-      fillDrag.from = local;
+      fillDrag.from = fillDrag.modeFrom = local;
       fillDrag.faces = P.facesForFill(d, h.face, P.fillMode);
-      fillDrag.keepRotation = P.material.rotationDeg;
+      fillDrag.keep = fillDrag.modeStart = P.material;
+      fillDrag.mode = shift ? Mode::Scale : Mode::Rotate;  // (Alt at the press orbits the view or erases)
     } else if (P.fillMode == FillMode::Mesh || P.fillMode == FillMode::Selection) {
       fill(P.facesForFill(d, 0, P.fillMode));  // (these need no face under the pointer)
     }
   }
   if (!fillDrag.on) return;
   if (ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
-    P.material.rotationDeg = fillDrag.keepRotation;
-    endPreview();
-    fillDrag.on = false;
+    fillDragCancel();
     setStatus(T_("Fill canceled"));
     return;
   }
-  float deg = engine.fillDragRotation(fillDrag.hit, fillDrag.from, local, P.material);
-  const bool aimed = !std::isnan(deg);
-  if (aimed && ctrl) deg = std::remainder(std::round(deg / 15.f) * 15.f, 360.f);
   if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-    if (!aimed) return;  // (still a click: no direction yet)
-    P.material.rotationDeg = deg;
+    // the key held picks what the drag sets; a change starts that part from here, keeping what was set so far
+    const Mode want = alt ? Mode::Position : shift ? Mode::Scale : Mode::Rotate;
+    if (want != fillDrag.mode) {
+      fillDrag.mode = want;
+      fillDrag.modeFrom = local;
+      fillDrag.modeStart = P.material;
+      if (want == Mode::Rotate) fillDrag.turned = true, fillDrag.hasTurnRef = false;
+    }
+    if (!fillDrag.moved) {
+      if (glm::length(local - fillDrag.from) < 4.f) return;  // (still a click)
+      fillDrag.moved = true;
+    }
+    MaterialRef m = fillDrag.modeStart;
+    std::string label;
+    switch (fillDrag.mode) {
+      case Mode::Rotate: {
+        float deg = engine.fillDragRotation(fillDrag.hit, fillDrag.from, local, m);
+        if (std::isnan(deg)) deg = P.material.rotationDeg;  // (back over the press: no direction)
+        else if (fillDrag.turned) {  // (back from Scale or Position: turns on from the Rotation it had)
+          if (!fillDrag.hasTurnRef) fillDrag.turnRef = deg, fillDrag.hasTurnRef = true;
+          deg = m.rotationDeg + std::remainder(deg - fillDrag.turnRef, 360.f);
+        }
+        if (ctrl) deg = std::round(deg / 15.f) * 15.f;
+        m.rotationDeg = std::remainder(deg, 360.f);
+        engine.fillDragKeepPivot(fillDrag.hit, fillDrag.from, fillDrag.modeStart, m);
+        label = F_("Rotation %.0f°", m.rotationDeg);
+        break;
+      }
+      case Mode::Scale: {
+        // twice or half the size every 200 points across; the number is repeats, so a bigger pattern is a smaller Scale
+        float sc = fillDrag.modeStart.scale * std::exp2(-(local.x - fillDrag.modeFrom.x) / (200.f * uiScale));
+        if (ctrl) sc = sc < 4.f ? std::max(0.25f, std::round(sc * 4.f) / 4.f) : std::round(sc);
+        m.scale = std::clamp(sc, 1e-4f, 1e6f);
+        engine.fillDragKeepPivot(fillDrag.hit, fillDrag.from, fillDrag.modeStart, m);
+        label = F_("Scale %.3g", m.scale);
+        break;
+      }
+      case Mode::Position: {
+        vec2 to = local;
+        if (ctrl) {  // (one axis of the screen: the one the pointer has gone further along)
+          const vec2 dd = local - fillDrag.modeFrom;
+          if (std::abs(dd.x) >= std::abs(dd.y)) to.y = fillDrag.modeFrom.y;
+          else to.x = fillDrag.modeFrom.x;
+        }
+        engine.fillDragSlide(fillDrag.hit, fillDrag.modeFrom, to, m);
+        label = F_("Position %.2f, %.2f", m.offset.x, m.offset.y);
+        break;
+      }
+    }
+    P.material.rotationDeg = m.rotationDeg;
+    P.material.scale = m.scale;
+    P.material.offset = m.offset;
     if (!fillDrag.previewing) {
       d.fillPreview = fillDrag.faces;
       d.updateSelectionFlags();
       engine.matPreview.fill = true;
       fillDrag.previewing = true;
     }
-    // the drag as an arrow from the press, and its angle beside the pointer
+    // what the drag does, drawn over the view: Rotation an arrow from the press; Scale the press it grows about and
+    // the drag across; Position the slide. The value beside the pointer, the keys under it.
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 a(origin.x + fillDrag.from.x, origin.y + fillDrag.from.y), b(origin.x + local.x, origin.y + local.y);
-    const ImU32 ink = IM_COL32(255, 255, 255, 235), shade = IM_COL32(0, 0, 0, 150);
+    const ImU32 ink = IM_COL32(255, 255, 255, 235), shade = IM_COL32(0, 0, 0, 150), dim = IM_COL32(255, 255, 255, 170);
     const float w = std::max(1.5f, 2.f * uiScale);
-    const vec2 dir = glm::normalize(local - fillDrag.from), side(-dir.y, dir.x);
-    const float head = 11.f * uiScale;
-    const ImVec2 h1(b.x - dir.x * head + side.x * head * 0.5f, b.y - dir.y * head + side.y * head * 0.5f);
-    const ImVec2 h2(b.x - dir.x * head - side.x * head * 0.5f, b.y - dir.y * head - side.y * head * 0.5f);
-    for (int pass = 0; pass < 2; ++pass) {
-      const ImU32 c = pass ? ink : shade;
-      const float lw = pass ? w : w + 2.f * uiScale;
-      dl->AddLine(a, b, c, lw);
-      dl->AddLine(b, h1, c, lw);
-      dl->AddLine(b, h2, c, lw);
+    auto at = [&](vec2 p) { return ImVec2(origin.x + p.x, origin.y + p.y); };
+    auto arrow = [&](vec2 a, vec2 b) {
+      if (glm::length(b - a) < 4.f) return;
+      const vec2 dir = glm::normalize(b - a), side(-dir.y, dir.x);
+      const float head = 11.f * uiScale;
+      const vec2 h1 = b - dir * head + side * head * 0.5f, h2 = b - dir * head - side * head * 0.5f;
+      for (int pass = 0; pass < 2; ++pass) {
+        const ImU32 c = pass ? ink : shade;
+        const float lw = pass ? w : w + 2.f * uiScale;
+        dl->AddLine(at(a), at(b), c, lw);
+        dl->AddLine(at(b), at(h1), c, lw);
+        dl->AddLine(at(b), at(h2), c, lw);
+      }
+    };
+    auto dot = [&](vec2 p) {
+      dl->AddCircleFilled(at(p), 4.5f * uiScale, shade);
+      dl->AddCircleFilled(at(p), 3.5f * uiScale, ink);
+    };
+    switch (fillDrag.mode) {
+      case Mode::Rotate: arrow(fillDrag.from, local), dot(fillDrag.from); break;
+      case Mode::Scale:
+        dot(fillDrag.from);
+        dl->AddCircle(at(fillDrag.from), 9.f * uiScale, ink, 0, w);
+        arrow(fillDrag.modeFrom, vec2(local.x, fillDrag.modeFrom.y));
+        break;
+      case Mode::Position: arrow(fillDrag.modeFrom, local), dot(fillDrag.modeFrom); break;
     }
-    dl->AddCircleFilled(a, 3.5f * uiScale, ink);
-    const std::string label = F_("Rotation %.0f°", deg);
-    const ImVec2 at(b.x + 14.f * uiScale, b.y + 10.f * uiScale);
-    dl->AddText(ImVec2(at.x + 1.f, at.y + 1.f), shade, label.c_str());
-    dl->AddText(at, ink, label.c_str());
+    // (on a dark plate: the pattern under it can be anything)
+    const std::string keys = T_("Shift: Scale   Alt: Position   Ctrl: steps");
+    const ImVec2 tl(origin.x + local.x + 16.f * uiScale, origin.y + local.y + 12.f * uiScale);
+    const float lh = ImGui::GetTextLineHeight(), pad = 5.f * uiScale;
+    const ImVec2 kl(tl.x, tl.y + lh + 2.f * uiScale);
+    const float tw = std::max(ImGui::CalcTextSize(label.c_str()).x, ImGui::CalcTextSize(keys.c_str()).x);
+    dl->AddRectFilled(ImVec2(tl.x - pad, tl.y - pad), ImVec2(tl.x + tw + pad, kl.y + lh + pad), IM_COL32(16, 18, 22, 190),
+                      4.f * uiScale);
+    dl->AddText(tl, ink, label.c_str());
+    dl->AddText(kl, dim, keys.c_str());
     return;
   }
-  // let go: fill (a drag set the Rotation above; a click keeps it)
-  endPreview();
+  // let go: fill (a drag set the material above; a click fills with it as it is)
+  const bool moved = fillDrag.moved;
   fillDrag.on = false;
-  if (fill(fillDrag.faces))
-    setStatus(aimed ? F_("Filled %zu faces, the material at %.0f°", fillDrag.faces.size(), P.material.rotationDeg)
+  fillDragCancel();  // (only the preview now: the drag is over)
+  if (fill(fillDrag.faces)) {
+    const MaterialRef& m = P.material;
+    setStatus(moved ? F_("Filled %zu faces: Rotation %.0f°, Scale %.3g, Position %.2f, %.2f", fillDrag.faces.size(),
+                         m.rotationDeg, m.scale, m.offset.x, m.offset.y)
                     : F_("Filled %zu faces", fillDrag.faces.size()));
+  }
 }
 
 void App::drawViewport(bool fullscreen) {
@@ -496,6 +579,8 @@ void App::drawViewport(bool fullscreen) {
         dolly = (rmb && alt && !shift) || (mmb && ctrl) || (lmb && alt && ctrl);
         break;
     }
+    // (1.2.28) a fill drag keeps the left button: Alt pressed during it sets the Position, it doesn't orbit
+    if (fillDrag.on) orbit = pan = dolly = false;
     // (0.46) a view that only looks (the Guided layout's Model, Bake and Export steps): the left button turns it too,
     // Shift moves it, Ctrl zooms, as in a model viewer
     if (viewOnly && lmb && !alt) orbit = orbit || (!shift && !ctrl), pan = pan || shift, dolly = dolly || (ctrl && !shift);
@@ -684,7 +769,8 @@ void App::drawViewport(bool fullscreen) {
   // ---- tools
   bool lmbClicked = hovered && !alt && !swallowClick && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
   // Alt+click (without dragging) with the Fill tool erases the faces instead
-  bool altFillClick = hovered && alt && !ctrl && tool == ViewportTool::Fill && ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
+  // ((1.2.28) not the end of a fill drag that Alt switched to Position)
+  bool altFillClick = hovered && alt && !ctrl && !fillDrag.on && tool == ViewportTool::Fill && ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
                       glm::length(vec2(ImGui::GetMouseDragDelta(ImGuiMouseButton_Left, 0.f).x, ImGui::GetMouseDragDelta(ImGuiMouseButton_Left, 0.f).y)) < 3.f;
   // ---- (1.2) the scene's other objects: a double-click on one paints it from then on (the Object tool: a click)
   if (tool == ViewportTool::Object && !viewOnly) {
@@ -789,14 +875,8 @@ void App::drawViewport(bool fullscreen) {
       if (penEraserStroke) P.tool = toolFor(), penEraserStroke = false;
     }
   }
-  if (tool == ViewportTool::Fill && !viewOnly) fillDragUI(origin, local, lmbClicked, ctrl);
-  else if (fillDrag.on) {  // (another tool mid-drag: no fill, the Rotation back)
-    P.material.rotationDeg = fillDrag.keepRotation;
-    fillDrag.on = fillDrag.previewing = false;
-    engine.doc.fillPreview.clear();
-    engine.doc.updateSelectionFlags();
-    engine.matPreview.fill = false;
-  }
+  if (tool == ViewportTool::Fill && !viewOnly) fillDragUI(origin, local, lmbClicked, ctrl, shift, alt);
+  else if (fillDrag.on) fillDragCancel();  // (another tool mid-drag: no fill, the material back)
   if (altFillClick && tool == ViewportTool::Fill) {  // (Alt+click: erase the faces)
     RayHit h = engine.pick(local);
     PaintTool keep = P.tool;

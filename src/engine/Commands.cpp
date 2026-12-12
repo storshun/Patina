@@ -1253,6 +1253,7 @@ void Engine::registerCommands() {
                  {"mapping", propEnum({"triplanar", "uv", "screen"}, "Material projection")},
                  {"scale", json{{"type", "number"}, {"minimum", 0.0001}, {"maximum", 1000000}, {"description", "Pattern size, the same in Tri-planar, UV and From the view and at any resolution: 1 = one repeat as wide as the whole UV square at the UV layout's average texel density (times the material's own default scale); 2 = half the size, 0.5 = twice the size. Any number above 0"}}},
                  {"rotation", num("number", "Turns the projected pattern, degrees", -180, 180)},
+                 {"offset", prop("array", "(1.2.28: shown as Position) Slides the pattern [across, up], in repeats of the pattern: 0.5 = half a repeat. A whole repeat is the same pattern")},
                  {"triplanar_sharpness", num("number", "Tri-planar: how quickly the three projections hand over at corners: 1 wide soft blends, 16 crisp seams", 1, 16, 4)},
                  {"triplanar_blend", propEnum({"height", "smooth"}, "Tri-planar seams: by height (crisp, default) or a smooth cross-fade")},
                  {"tint", prop("array", "Color multiplier [r,g,b]")},
@@ -1806,7 +1807,11 @@ void Engine::registerCommands() {
                  {"material", prop("object", "set_paint_material arguments")},
                  {"erase", prop("boolean", "Erase the faces instead (like Alt+click with the Fill tool)")},
                  {"drag_to", prop("array", "[x,y] normalized viewport: with 'point', a drag from 'point' to here, as with the Fill tool: "
-                                           "the paint material's rotation is set so its pattern runs along the drag on the surface")}}),
+                                           "the paint material's rotation is set so its pattern runs along the drag on the surface")},
+                 {"drag_sets", propEnum({"rotation", "scale", "position"}, "(1.2.28) What the drag sets, as with the Fill tool and no key, Shift or Alt held: "
+                                        "rotation (default) the pattern runs along the drag; scale: every 200 pixels to the right halves the Scale "
+                                        "(the pattern twice as big), to the left doubles it; position: the pattern under 'point' moves to 'drag_to'. "
+                                        "Rotation and scale keep the pattern under 'point' where it is")}}),
          [](CommandContext& c, const json& a) {
            Engine& e = c.engine;
            if (a.contains("material")) applyMaterialArgs(e, a["material"]);
@@ -1822,10 +1827,24 @@ void Engine::registerCommands() {
              vec2 q(a["drag_to"][0].get<float>(), a["drag_to"][1].get<float>());
              RayHit h = e.pick(p * e.viewportSize);
              if (!h.hit) throw CommandError("point does not hit the mesh");
-             float deg = e.fillDragRotation(h, p * e.viewportSize, q * e.viewportSize, e.painter.material);
-             if (std::isnan(deg)) throw CommandError("the drag is too short to give a direction");
-             e.painter.material.rotationDeg = deg;
-             out["rotation"] = deg;
+             MaterialRef& m = e.painter.material;
+             const MaterialRef before = m;
+             const vec2 P = p * e.viewportSize, Q = q * e.viewportSize;
+             const std::string sets = a.value("drag_sets", std::string("rotation"));
+             if (sets == "scale") {
+               m.scale = std::clamp(before.scale * std::exp2(-(Q.x - P.x) / 200.f), 1e-4f, 1e6f);
+               e.fillDragKeepPivot(h, P, before, m);
+             } else if (sets == "position") {
+               e.fillDragSlide(h, P, Q, m);
+             } else {
+               float deg = e.fillDragRotation(h, P, Q, m);
+               if (std::isnan(deg)) throw CommandError("the drag is too short to give a direction");
+               m.rotationDeg = deg;
+               e.fillDragKeepPivot(h, P, before, m);
+             }
+             out["rotation"] = m.rotationDeg;
+             out["scale"] = m.scale;
+             out["offset"] = {m.offset.x, m.offset.y};
            }
            if (faces.empty()) {
              uint32_t face = 0;

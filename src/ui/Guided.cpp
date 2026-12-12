@@ -630,7 +630,8 @@ void App::drawGuided() {
     if (paintTool(tool) && guidedStep != GuidedStep::Paint) setGuidedStep(GuidedStep::Paint);
     else if (uvTool(tool) && guidedStep != GuidedStep::UVs) setGuidedStep(GuidedStep::UVs);
   }
-  viewOnly = guidedStep == GuidedStep::Model || guidedStep == GuidedStep::Bake || guidedStep == GuidedStep::Export;
+  const bool objectOnModel = guidedStep == GuidedStep::Model && tool == ViewportTool::Object && engine.features.on("scene_objects");
+  viewOnly = (guidedStep == GuidedStep::Model && !objectOnModel) || guidedStep == GuidedStep::Bake || guidedStep == GuidedStep::Export;
   g_primary = stepColor(guidedStep);
   guidedToolGroups = guidedStep == GuidedStep::UVs ? 2 : guidedStep == GuidedStep::Paint ? (1 | 8 | 16 | 32) : 0;
   if (guidedStep == GuidedStep::Model && engine.features.on("scene_objects")) guidedToolGroups = 32;  // (1.2) the Object tool

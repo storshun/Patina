@@ -221,6 +221,38 @@ def main():
         radial("f", 30, 0, mods=("Shift_L",))
         check(brush()["opacity"] > 0.6, "Shift+F: opacity (%.2f)" % brush()["opacity"])
         check(steps() <= n0 + 2, "no painting from any of it (%d -> %d history steps)" % (n0, steps()))
+        # ---- Esc closes an open pie alone (without dismissing an open floating window behind it)
+        s("open_window", window="shortcuts")
+        time.sleep(0.3)
+        check(s("ui_rect", name="window.Keyboard shortcuts").get("found", False), "Keyboard shortcuts window open")
+        s.x.key("Control_L", True)
+        s.x.key("Tab")
+        s.x.key("Control_L", False)
+        time.sleep(0.4)
+        check(s("pie_menus")["open"] == "mode", "Ctrl+Tab tapped: mode pie open in sticky mode")
+        s.x.key("Escape")
+        time.sleep(0.3)
+        check(s("pie_menus")["open"] is None and s("ui_rect", name="window.Keyboard shortcuts").get("found", False),
+              "Esc closes only the pie, leaving the Keyboard shortcuts window open")
+        s.x.key("Escape")
+        time.sleep(0.3)
+        check(not s("ui_rect", name="window.Keyboard shortcuts").get("found", False), "second Esc closes the Keyboard shortcuts window")
+        # ---- Guided layout: Ctrl+Tab -> Texture & Bake highlights only Bake; Object Mode enables the Object gizmo on Model
+        s("layout", mode="guided", step="paint")
+        time.sleep(0.4)
+        s("pie_menus", run="workmode.bake")
+        time.sleep(0.3)
+        on_modes = [i["id"] for i in s("pie_menus")["pies"]["mode"] if i["on"]]
+        check(s("layout")["step"] == "bake" and on_modes == ["workmode.bake"],
+              "Guided Bake step: only workmode.bake is marked on (%s)" % on_modes)
+        s("pie_menus", run="workmode.object")
+        time.sleep(0.4)
+        on_modes = [i["id"] for i in s("pie_menus")["pies"]["mode"] if i["on"]]
+        check(s("layout")["step"] == "model" and tool() == "object" and on_modes == ["workmode.object"] and
+              s("ui_rect", name="gizmo.center").get("found", False),
+              "Guided Model step in Object Mode: Object gizmo is active (%s)" % on_modes)
+        s("layout", mode="full")
+        time.sleep(0.3)
     finally:
         s.close()
     print("pies: %d failed" % len(failures) if failures else "pies: all checks passed")

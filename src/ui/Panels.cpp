@@ -396,7 +396,7 @@ void App::menuBarBlenderButtons() {
 
 void App::handleShortcuts() {
   ImGuiIO& io = ImGui::GetIO();
-  if (io.WantTextInput || !keymapCapture.empty()) return;
+  if (io.WantTextInput || !keymapCapture.empty() || pie.open) return;
   Document& d = engine.doc;
   if (keyPressed("app.palette") || keyPressed("app.palette_alt")) openCommandPalette();
   if (keyPressed("edit.undo", true)) doUndo();
@@ -2159,7 +2159,7 @@ void App::drawStatusBar() {
           hint = T_("Ctrl+click: where to copy from  ·  Drag to paint the copy  ·  Ctrl+wheel: size");
           break;
         case ViewportTool::Fill:
-          hint = T_("Click: fill  ·  Drag: fill with the pattern running along the drag  ·  Alt+click: erase the fill");
+          hint = T_("Click: fill  ·  Drag: turn the pattern, then fill  ·  Shift: size  ·  Alt mid-drag: position  ·  Alt+click: erase the fill");
           break;
         case ViewportTool::Picker:
           hint = T_("Click: take the material or color under the pointer");

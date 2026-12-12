@@ -3,6 +3,27 @@
 What changed in each version, newest first. The manual (Help › Manual, or `docs/manual`) explains how to use each
 feature, and [docs/ROADMAP.md](docs/ROADMAP.md) lists every feature with the version it came in.
 
+## 1.2.28 (2026-12-12)
+
+### Added
+
+- **Size and move the pattern while you fill.** With the Fill tool, hold Shift while you drag to size the material's
+  pattern instead of turning it: drag to the right to make it bigger, to the left to make it smaller. Hold Alt during
+  the drag to move the pattern: the part under the pointer moves with it. You can switch between turning, sizing and
+  moving as you drag, and each picks up where the last left off. Turning and sizing keep the pattern still where you
+  pressed. Ctrl gives steps in each. Esc puts all three back.
+- **Position** under Scale in the brush panel: where the pattern sits, in repeats.
+- **MCP:** `fill` takes `drag_sets` (`rotation`, `scale` or `position`) with `drag_to`. `set_paint_material` lists
+  `offset`, the Position.
+
+### Fixed
+
+- While a pie menu is open, Esc closes only the pie without dismissing floating windows behind it; hover, scroll wheel,
+  global shortcuts and right-click slider typing stay paused, and pressing another pie's key switches straight to it.
+- In the Guided and Blender layouts, the mode pie highlights only the current step's mode, leaves distraction-free mode
+  when switching to UV Edit, Texture & Bake or Retopology, and keeps the Object gizmo active in Object Mode on the Model
+  step.
+
 ## 1.2.27 (2026-12-09)
 
 ### Added

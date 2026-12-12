@@ -207,6 +207,7 @@ Sets what the brush paints: a library material (id) and/or flat values, plus pro
 | `metallic` | number | 0 to 1 | Flat metallic: 0 non-metal, 1 metal (in between only along borders) |
 | `metallic_override` | number | -1 to 1 | Forces the metallic value everywhere; -1 keeps the material's own |
 | `normal_strength` | number | 0 to 4 | Scales the normal detail: 0 none, 2 twice as strong |
+| `offset` | array |  | (1.2.28: shown as Position) Slides the pattern [across, up], in repeats of the pattern: 0.5 = half a repeat. A whole repeat is the same pattern |
 | `opacity` | number | 0 to 1 | Flat opacity: 1 opaque, 0 invisible (lace, cut-outs) |
 | `preview_on_model` | boolean |  | (1.2.22) Show the material on the whole model, as a stroke would lay it down, until turned off (the pin under Scale). Without it the Paint tool's circle shows it; see paint_material_scale for the numbers |
 | `rotation` | number | -180 to 180 | Turns the projected pattern, degrees |
@@ -364,6 +365,7 @@ Polygon fill with the current material: mode face | uv_island | connected | mesh
 
 | argument | type | range, default | description |
 |---|---|---|---|
+| `drag_sets` | rotation \| scale \| position |  | (1.2.28) What the drag sets, as with the Fill tool and no key, Shift or Alt held: rotation (default) the pattern runs along the drag; scale: every 200 pixels to the right halves the Scale (the pattern twice as big), to the left doubles it; position: the pattern under 'point' moves to 'drag_to'. Rotation and scale keep the pattern under 'point' where it is |
 | `drag_to` | array |  | [x,y] normalized viewport: with 'point', a drag from 'point' to here, as with the Fill tool: the paint material's rotation is set so its pattern runs along the drag on the surface |
 | `erase` | boolean |  | Erase the faces instead (like Alt+click with the Fill tool) |
 | `faces` | array |  | Face indices |

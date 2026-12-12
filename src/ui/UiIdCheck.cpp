@@ -42,7 +42,7 @@ void valueEntryNewFrame(bool enabled) {
   inputableBefore.swap(inputable);
   inputable.clear();
   ImGuiContext& g = *ImGui::GetCurrentContext();
-  if (!enabled || !g.IO.MouseClicked[ImGuiMouseButton_Right]) return;
+  if (!enabled || !ImGui::IsMouseClicked(ImGuiMouseButton_Right)) return;
   ImGuiID id = g.HoveredIdPreviousFrame;
   if (!id || !inputableBefore.count(id) || g.ActiveId == id) return;
   g.NavActivateId = g.NavActivateDownId = g.NavActivatePressedId = id;

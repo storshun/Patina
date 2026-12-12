@@ -104,15 +104,25 @@ class App {
   uint32_t seamPreviewTo = uv::SeamGraph::kNoVertex;
   PaintTool lastPainterTool = PaintTool::Paint;  // detects tool changes made by commands (MCP / console)
   uint64_t lastToolRequest = 0;                  // (0.36) set_tool requests seen
-  // (1.2.25) the Fill tool's drag: from the press on the model, the way the material's pattern runs on the fill
+  // (1.2.25) the Fill tool's drag: from the press on the model, the way the material's pattern runs on the fill.
+  // (1.2.28) Shift held: the drag sets the Scale instead, Alt held: the Position. Each change of key starts that
+  // part from where the pointer is, keeping what the drag set so far.
   struct FillDrag {
     bool on = false, previewing = false;
+    bool moved = false;  // went past a click: the drag sets the material (a click fills with it as it is)
     RayHit hit;
     vec2 from{0.f};
     std::vector<uint32_t> faces;
-    float keepRotation = 0.f;  // the paint material's Rotation before the drag (Esc or right-click puts it back)
+    MaterialRef keep;  // the paint material before the drag (Esc or right-click puts it back)
+    enum class Mode { Rotate, Scale, Position } mode = Mode::Rotate;
+    vec2 modeFrom{0.f};       // where the pointer was when this part began
+    MaterialRef modeStart;    // the paint material then
+    bool turned = false;      // Rotation came back after Scale or Position: it turns on from there
+    bool hasTurnRef = false;  // the drag's direction when it did (none yet: still too near the press)
+    float turnRef = 0.f;
   } fillDrag;
-  void fillDragUI(ImVec2 origin, vec2 local, bool lmbClicked, bool ctrl);
+  void fillDragUI(ImVec2 origin, vec2 local, bool lmbClicked, bool ctrl, bool shift, bool alt);
+  void fillDragCancel();
   void drawSmoothing(ImDrawList* dl, ImVec2 tipAt, ImVec2 mouse, ImU32 color);
   bool cloneMarkerValid = false;  // 3D position of the clone source (for the viewport marker)
   vec3 cloneMarkerPos{0.f};

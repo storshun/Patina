@@ -278,44 +278,52 @@ std::vector<PieItem> App::pieCatalog() {
       N_("Unwrap the painted / selected faces as one upright UV island"), false, anySel, [this] { makeIslandFromSelection(); });
   // ---- (1.2.27) the modes, for the Ctrl+Tab pie: a tool and, in the Guided and Blender layouts, its step
   {
-    const bool steps = layoutMode != LayoutMode::Full;
+    const bool guided = guidedOn(), blender = blenderOn(), steps = guided || blender;
     auto toStep = [this](GuidedStep st) {
-      if (layoutMode == LayoutMode::Blender) setBlenderStep(st);
-      else if (layoutMode == LayoutMode::Guided) setGuidedStep(st);
+      if (blenderOn()) setBlenderStep(st);
+      else if (guidedOn()) setGuidedStep(st);
     };
     add("workmode.object", N_("Modes"), "object", N_("Object Mode"),
         N_("The Object tool: pick, move, turn and scale the scene's objects (Guided and Blender layouts: the Model step)"),
-        tool == ViewportTool::Object, e.features.on("scene_objects") || steps, [this, toStep] {
-          if (layoutMode != LayoutMode::Full && guidedStep != GuidedStep::Model) toStep(GuidedStep::Model);
+        tool == ViewportTool::Object && (!steps || guidedStep == GuidedStep::Model || guidedStep == GuidedStep::Paint),
+        e.features.on("scene_objects") || steps, [this, toStep] {
+          if ((guidedOn() || blenderOn()) && guidedStep != GuidedStep::Model) toStep(GuidedStep::Model);
           if (engine.features.on("scene_objects")) selectTool(ViewportTool::Object);
         });
     add("workmode.uv", N_("Modes"), "uv_edit", N_("UV Edit"), N_("Select faces on the model and work on their UVs (the UV step)"),
-        tool == ViewportTool::SelectFaces, d.hasMesh(), [this] {
+        tool == ViewportTool::SelectFaces && (!steps || guidedStep == GuidedStep::UVs), d.hasMesh(), [this] {
+          distractionFree = false;
           selectTool(ViewportTool::SelectFaces);
-          if (layoutMode == LayoutMode::Full) focusWindowNext = "UV Editor";
+          if (!guidedOn() && !blenderOn()) focusWindowNext = "UV Editor";
         });
     add("workmode.bake", N_("Modes"), "channel_ao", N_("Texture & Bake"),
         N_("The texture size, texture sets and the surface map bakes (the Bake step; Full layout: the Texture Set panel)"),
         steps && guidedStep == GuidedStep::Bake, d.hasMesh(), [this, toStep] {
-          if (layoutMode == LayoutMode::Full) focusWindowNext = "Texture Set";
-          else toStep(GuidedStep::Bake);
+          distractionFree = false;
+          if (guidedOn() || blenderOn()) toStep(GuidedStep::Bake);
+          else focusWindowNext = "Texture Set";
         });
-    add("workmode.paint", N_("Modes"), "paint", N_("Texture Paint"), N_("The Paint tool (the Paint step)"), tool == ViewportTool::Paint,
-        true, [this] { selectTool(ViewportTool::Paint); });
+    add("workmode.paint", N_("Modes"), "paint", N_("Texture Paint"), N_("The Paint tool (the Paint step)"),
+        tool == ViewportTool::Paint && (!steps || guidedStep == GuidedStep::Paint), true,
+        [this] { selectTool(ViewportTool::Paint); });
     add("workmode.fill", N_("Modes"), "fill", N_("Polygon Fill"), N_("Fill a face, an island or a part with the material (the Paint step)"),
-        tool == ViewportTool::Fill, true, [this] { selectTool(ViewportTool::Fill); });
+        tool == ViewportTool::Fill && (!steps || guidedStep == GuidedStep::Paint), true,
+        [this] { selectTool(ViewportTool::Fill); });
     add("workmode.seams", N_("Modes"), "seams", N_("UV Seams"), N_("Mark and clear UV seams on the model, the seams shown (the UV step)"),
-        tool == ViewportTool::Seams, d.hasMesh(), [this] {
+        tool == ViewportTool::Seams && (!steps || guidedStep == GuidedStep::UVs), d.hasMesh(), [this] {
           selectTool(ViewportTool::Seams);
           engine.viewOptions.seams = true;
         });
     add("workmode.retopo", N_("Modes"), "zone_lines", N_("Retopology"),
-        N_("Rebuild the model's mesh in clean quads: the zone lines tool and the Retopology panel"), retopoTool(), retopo, [this] {
+        N_("Rebuild the model's mesh in clean quads: the zone lines tool and the Retopology panel"),
+        retopoTool() && (!steps || guidedStep == GuidedStep::Model), retopo, [this] {
+          distractionFree = false;
           selectTool(ViewportTool::ZoneLine);
           showRetopoWindow();
         });
     add("workmode.island", N_("Modes"), "island", N_("UV Island"), N_("The Island brush: paint a part, then make it one UV island (the UV step)"),
-        tool == ViewportTool::Island, d.hasMesh(), [this] { selectTool(ViewportTool::Island); });
+        tool == ViewportTool::Island && (!steps || guidedStep == GuidedStep::UVs), d.hasMesh(),
+        [this] { selectTool(ViewportTool::Island); });
   }
   // ---- every other shortcut action, as if its key was pressed
   for (auto& a : keymap) {
@@ -483,7 +491,7 @@ bool App::viewPieInput(ImVec2 origin, ImVec2 size, bool hovered) {
   if (!Pi.open) {
     const bool free = !ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle) &&
                       !ImGui::IsMouseDown(ImGuiMouseButton_Right);
-    if (io.WantTextInput || engine.painter.active() || !free || radialEdit || !keymapCapture.empty()) return false;
+    if (io.WantTextInput || engine.painter.active() || !free || radialEdit || uvXform.active || !keymapCapture.empty()) return false;
     int kind = -1;
     for (int k = 0; k < (int)PieKind::Count && kind < 0; ++k)
       if ((k == 0 || engine.features.on("pie_menus")) && (hovered || k == (int)PieKind::Mode) && keyPressed(kPieKeys[k])) kind = k;
@@ -531,7 +539,7 @@ bool App::viewPieInput(ImVec2 origin, ImVec2 size, bool hovered) {
       if (!items[i].id.empty()) setStatus(F_("%s pie: %s", T_(kPieNames[(int)Pi.kind]), items[i].label.c_str()));
     }
   };
-  if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+  if (ImGui::IsKeyPressed(ImGuiKey_Escape, ImGuiInputFlags_None, kPieOwner)) {
     Pi.open = false;
   } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right, ImGuiInputFlags_None, kPieOwner)) {
     // (0.40) on an item: its menu (add it to Quick Favorites, take it out); an empty place: the picker; elsewhere: close
@@ -553,18 +561,31 @@ bool App::viewPieInput(ImVec2 origin, ImVec2 size, bool hovered) {
       choose(Pi.hot);
     }
   } else {
-    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left, ImGuiInputFlags_None, kPieOwner)) choose(Pi.hot);
-    else if (keyPressed(Pi.key)) Pi.open = false;
+    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left, ImGuiInputFlags_None, kPieOwner)) {
+      choose(Pi.hot);
+    } else if (keyPressed(Pi.key)) {
+      Pi.open = false;
+    } else {
+      for (int k = 0; k < (int)PieKind::Count; ++k)
+        if (k != (int)Pi.kind && (k == 0 || engine.features.on("pie_menus")) && (hovered || k == (int)PieKind::Mode) &&
+            keyPressed(kPieKeys[k])) {
+          Pi.kind = (PieKind)k, Pi.key = kPieKeys[k], Pi.sticky = false, Pi.openedAt = nowSeconds(), Pi.hot = -1;
+          break;
+        }
+    }
   }
   return true;
 }
 
-// (1.2.27) at the start of a frame: while a pie is open, the mouse buttons are its own, so a click on a pie item
-// that lies over a panel does not also press what is under it (and the click that closes it, until let go)
+// (1.2.27) at the start of a frame: while a pie is open, the mouse buttons, hover, wheel and Esc are its own, so a
+// click, wheel turn, hover tooltip or Esc over a panel does not act on what lies under the pie
 void App::lockPieMouse() {
   if (!pie.open) return;
-  for (ImGuiKey k : {ImGuiKey_MouseLeft, ImGuiKey_MouseRight, ImGuiKey_MouseMiddle})
+  ImGui::SetHoveredID(kPieOwner);
+  for (ImGuiKey k : {ImGuiKey_MouseLeft, ImGuiKey_MouseRight, ImGuiKey_MouseMiddle, ImGuiKey_Escape})
     ImGui::SetKeyOwner(k, kPieOwner, ImGuiInputFlags_LockUntilRelease);
+  for (ImGuiKey k : {ImGuiKey_MouseWheelX, ImGuiKey_MouseWheelY})
+    ImGui::SetKeyOwner(k, kPieOwner, ImGuiInputFlags_LockThisFrame);
 }
 
 void App::viewPieDraw() {

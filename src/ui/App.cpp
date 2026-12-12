@@ -789,7 +789,7 @@ int App::run(const Args& args) {
     ImGui::NewFrame();
     lockPieMouse();
     applyStepTint();  // (0.47) the Guided layout's screen in its step's color
-    ui::valueEntryNewFrame(engine.features.on("slider_typing"));  // (0.42) right-click a slider to type its value
+    ui::valueEntryNewFrame(!pie.open && engine.features.on("slider_typing"));  // (0.42) right-click a slider to type its value
     frameStats.mark("newframe");
     uv::uvHashNewFrame();  // (the UV fingerprint is worked out at most once a frame)
     forcedAction = pendingAction;  // a palette pick runs this frame as if its shortcut was pressed

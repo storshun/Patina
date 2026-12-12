@@ -7,7 +7,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Patina 1.2.27\n"
+"Project-Id-Version: Patina 1.2.28\n"
 "Report-Msgid-Bugs-To: \n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
@@ -127,7 +127,7 @@ msgstr ""
 
 #: src/engine/Features.cpp:34 src/ui/BlenderLayout.cpp:482
 #: src/ui/ContextMenus.cpp:209 src/ui/RetopoUI.cpp:590 src/ui/RetopoUI.cpp:760
-#: src/ui/RetopoUI.cpp:761 src/ui/ViewPie.cpp:312
+#: src/ui/RetopoUI.cpp:761 src/ui/ViewPie.cpp:317
 msgid "Retopology"
 msgstr ""
 
@@ -443,12 +443,12 @@ msgstr ""
 msgid "Ambient occlusion"
 msgstr ""
 
-#: src/engine/Layer.cpp:218 src/ui/Guided.cpp:963 src/ui/Panels.cpp:288
+#: src/engine/Layer.cpp:218 src/ui/Guided.cpp:964 src/ui/Panels.cpp:288
 #: src/ui/Panels.cpp:1824
 msgid "Curvature"
 msgstr ""
 
-#: src/engine/Layer.cpp:218 src/ui/Guided.cpp:966 src/ui/Panels.cpp:292
+#: src/engine/Layer.cpp:218 src/ui/Guided.cpp:967 src/ui/Panels.cpp:292
 #: src/ui/Panels.cpp:1828
 msgid "Thickness"
 msgstr ""
@@ -976,7 +976,7 @@ msgid "Bevel"
 msgstr ""
 
 #: src/engine/MaterialLibrary.cpp:91 src/ui/BlenderLayout.cpp:252
-#: src/ui/BlenderLayout.cpp:614 src/ui/Guided.cpp:712
+#: src/ui/BlenderLayout.cpp:614 src/ui/Guided.cpp:713
 #: src/ui/LayersPanel.cpp:1397
 msgid "Colors"
 msgstr ""
@@ -2137,13 +2137,13 @@ msgstr ""
 msgid "Wavefront OBJ"
 msgstr ""
 
-#: src/ui/App.cpp:193 src/ui/App.cpp:341 src/ui/Guided.cpp:800
+#: src/ui/App.cpp:193 src/ui/App.cpp:341 src/ui/Guided.cpp:801
 #: src/ui/ObjectsUI.cpp:262 src/ui/Panels.cpp:138
 #, c-format
 msgid "Opened %s"
 msgstr ""
 
-#: src/ui/App.cpp:194 src/ui/App.cpp:342 src/ui/Guided.cpp:801
+#: src/ui/App.cpp:194 src/ui/App.cpp:342 src/ui/Guided.cpp:802
 #: src/ui/ObjectsUI.cpp:263 src/ui/Palette.cpp:208 src/ui/Panels.cpp:139
 #: src/ui/Tools030.cpp:197 src/ui/Tools04.cpp:860
 #, c-format
@@ -2212,8 +2212,8 @@ msgstr ""
 msgid "Image material '%s' (screen projection) - drop on Brushes for a brush tip instead"
 msgstr ""
 
-#: src/ui/App.cpp:339 src/ui/Guided.cpp:767 src/ui/Guided.cpp:798
-#: src/ui/Guided.cpp:821 src/ui/ObjectsUI.cpp:260 src/ui/Palette.cpp:206
+#: src/ui/App.cpp:339 src/ui/Guided.cpp:768 src/ui/Guided.cpp:799
+#: src/ui/Guided.cpp:822 src/ui/ObjectsUI.cpp:260 src/ui/Palette.cpp:206
 #: src/ui/Panels.cpp:116 src/ui/Panels.cpp:136 src/ui/Panels.cpp:406
 #: src/ui/Tools04.cpp:785 src/ui/Tools04.cpp:858
 msgid "open another file"
@@ -2249,11 +2249,11 @@ msgstr ""
 msgid "Received '%s' from Blender: opened its project %s"
 msgstr ""
 
-#: src/ui/App.cpp:777 src/ui/Guided.cpp:1175 src/ui/Panels.cpp:2107
+#: src/ui/App.cpp:777 src/ui/Guided.cpp:1176 src/ui/Panels.cpp:2107
 msgid "untitled"
 msgstr ""
 
-#: src/ui/App.cpp:957 src/ui/Guided.cpp:1171
+#: src/ui/App.cpp:957 src/ui/Guided.cpp:1172
 msgid "Unsaved changes"
 msgstr ""
 
@@ -2261,7 +2261,7 @@ msgstr ""
 msgid "The project has unsaved changes."
 msgstr ""
 
-#: src/ui/App.cpp:959 src/ui/AssistantPanel.cpp:515 src/ui/Guided.cpp:1183
+#: src/ui/App.cpp:959 src/ui/AssistantPanel.cpp:515 src/ui/Guided.cpp:1184
 #: src/ui/LayersPanel.cpp:1099 src/ui/NotesUI.cpp:159 src/ui/Panels.cpp:157
 #: src/ui/Prefs.cpp:90 src/ui/Tools010.cpp:278
 msgid "Save"
@@ -2272,7 +2272,7 @@ msgid "Quit without saving"
 msgstr ""
 
 #: src/ui/App.cpp:971 src/ui/AssistantPanel.cpp:358
-#: src/ui/AssistantPanel.cpp:495 src/ui/Guided.cpp:1207
+#: src/ui/AssistantPanel.cpp:495 src/ui/Guided.cpp:1208
 #: src/ui/LayersPanel.cpp:1108 src/ui/ObjectsUI.cpp:217
 #: src/ui/ObjectsUI.cpp:268 src/ui/RetopoUI.cpp:1097 src/ui/Tools010.cpp:202
 #: src/ui/Tools04.cpp:454
@@ -2456,7 +2456,7 @@ msgstr ""
 msgid "It didn't work: %s"
 msgstr ""
 
-#: src/ui/AssistantPanel.cpp:456 src/ui/BrushPanel.cpp:315
+#: src/ui/AssistantPanel.cpp:456 src/ui/BrushPanel.cpp:321
 #: src/ui/LayersPanel.cpp:1262 src/ui/LayersPanel.cpp:1278
 #: src/ui/StencilUI.cpp:113
 msgid "Color"
@@ -2681,7 +2681,7 @@ msgstr ""
 msgid "UVs"
 msgstr ""
 
-#: src/ui/BlenderLayout.cpp:35 src/ui/Guided.cpp:48 src/ui/ViewPie.cpp:297
+#: src/ui/BlenderLayout.cpp:35 src/ui/Guided.cpp:48 src/ui/ViewPie.cpp:299
 msgid "Texture & Bake"
 msgstr ""
 
@@ -2699,15 +2699,15 @@ msgid "Export"
 msgstr ""
 
 #: src/ui/BlenderLayout.cpp:252 src/ui/BrushPanel.cpp:85
-#: src/ui/ContextMenus.cpp:229 src/ui/Guided.cpp:711 src/ui/Palette.cpp:194
+#: src/ui/ContextMenus.cpp:229 src/ui/Guided.cpp:712 src/ui/Palette.cpp:194
 msgid "Brush"
 msgstr ""
 
-#: src/ui/BlenderLayout.cpp:252 src/ui/Guided.cpp:714 src/ui/Toolbars.cpp:273
+#: src/ui/BlenderLayout.cpp:252 src/ui/Guided.cpp:715 src/ui/Toolbars.cpp:273
 msgid "Scene"
 msgstr ""
 
-#: src/ui/BlenderLayout.cpp:252 src/ui/Guided.cpp:385 src/ui/Guided.cpp:1099
+#: src/ui/BlenderLayout.cpp:252 src/ui/Guided.cpp:385 src/ui/Guided.cpp:1100
 #: src/ui/Panels.cpp:312 src/ui/Prefs.cpp:169 src/ui/Prefs.cpp:751
 #: src/ui/Tools04.cpp:808 src/ui/Tools04.cpp:825
 msgid "Blender"
@@ -2777,7 +2777,7 @@ msgid "Set %d"
 msgstr ""
 
 #: src/ui/BlenderLayout.cpp:440 src/ui/BrushPanel.cpp:31
-#: src/ui/Guided.cpp:1126 src/ui/Panels.cpp:1811
+#: src/ui/Guided.cpp:1127 src/ui/Panels.cpp:1811
 msgid "Texture set"
 msgstr ""
 
@@ -2815,7 +2815,7 @@ msgstr ""
 msgid "Face Sets"
 msgstr ""
 
-#: src/ui/BlenderLayout.cpp:483 src/ui/Guided.cpp:713
+#: src/ui/BlenderLayout.cpp:483 src/ui/Guided.cpp:714
 #: src/ui/LayersPanel.cpp:1353
 msgid "History"
 msgstr ""
@@ -2908,7 +2908,7 @@ msgid "This model"
 msgstr ""
 
 #: src/ui/BlenderLayout.cpp:713 src/ui/BlenderLayout.cpp:724
-#: src/ui/BrushPanel.cpp:458 src/ui/Toolbars.cpp:300 src/ui/UVEditor.cpp:641
+#: src/ui/BrushPanel.cpp:464 src/ui/Toolbars.cpp:300 src/ui/UVEditor.cpp:641
 msgid "All"
 msgstr ""
 
@@ -3054,12 +3054,12 @@ msgstr ""
 msgid "Size and strength"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:230 src/ui/Guided.cpp:1126 src/ui/MaskStackUI.cpp:271
+#: src/ui/BrushPanel.cpp:230 src/ui/Guided.cpp:1127 src/ui/MaskStackUI.cpp:271
 #: src/ui/Panels.cpp:1811 src/ui/StencilUI.cpp:112 src/ui/Tools04.cpp:408
 msgid "Size"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:230 src/ui/BrushPanel.cpp:485
+#: src/ui/BrushPanel.cpp:230 src/ui/BrushPanel.cpp:491
 #: src/ui/StencilUI.cpp:112 src/ui/StencilUI.cpp:117 src/ui/UVToolkit.cpp:727
 #, c-format
 msgid "%.0f px"
@@ -3173,7 +3173,7 @@ msgstr ""
 msgid "UV"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:302 src/ui/BrushPanel.cpp:381
+#: src/ui/BrushPanel.cpp:302 src/ui/BrushPanel.cpp:387
 #: src/ui/ContextMenus.cpp:237 src/ui/LayersPanel.cpp:1271
 #: src/ui/MaskStackUI.cpp:186 src/ui/Panels.cpp:574
 msgid "From the view"
@@ -3193,142 +3193,153 @@ msgstr ""
 msgid "Scale"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:317
+#: src/ui/BrushPanel.cpp:314 src/ui/StencilUI.cpp:65
+msgid "Position"
+msgstr ""
+
+#: src/ui/BrushPanel.cpp:316
+msgid ""
+"Slides the material's pattern on the model, across and up, in repeats of the pattern:\n"
+"0.5 moves it half a repeat. With the Fill tool you can also do this by hand: start a\n"
+"drag on the model, then hold Alt and move the pattern where you want it."
+msgstr ""
+
+#: src/ui/BrushPanel.cpp:323
 msgid "This material is neutral gray, made to be colored. The color you pick here is the color it comes out, on average: the weave, fibers and shading stay as they are."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:320
+#: src/ui/BrushPanel.cpp:326
 msgid "Adjust"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:321 src/ui/LayersPanel.cpp:1191
+#: src/ui/BrushPanel.cpp:327 src/ui/LayersPanel.cpp:1191
 #: src/ui/LayersPanel.cpp:1278 src/ui/UVToolkit.cpp:404
 msgid "Tint"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:322 src/ui/LayersPanel.cpp:1282
+#: src/ui/BrushPanel.cpp:328 src/ui/LayersPanel.cpp:1282
 msgid "Rough scale"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:323 src/ui/LayersPanel.cpp:1283
+#: src/ui/BrushPanel.cpp:329 src/ui/LayersPanel.cpp:1283
 msgid "Rough offset"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:324
+#: src/ui/BrushPanel.cpp:330
 msgid "Metal override"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:324 src/ui/BrushPanel.cpp:430
-#: src/ui/BrushPanel.cpp:449 src/ui/BrushPanel.cpp:485 src/ui/Panels.cpp:1661
+#: src/ui/BrushPanel.cpp:330 src/ui/BrushPanel.cpp:436
+#: src/ui/BrushPanel.cpp:455 src/ui/BrushPanel.cpp:491 src/ui/Panels.cpp:1661
 #: src/ui/Prefs.cpp:762 src/ui/Tools04.cpp:441
 msgid "off"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:325 src/ui/LayersPanel.cpp:1284
+#: src/ui/BrushPanel.cpp:331 src/ui/LayersPanel.cpp:1284
 msgid "Height scale"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:326 src/ui/LayersPanel.cpp:1223
+#: src/ui/BrushPanel.cpp:332 src/ui/LayersPanel.cpp:1223
 msgid "Height offset"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:327 src/ui/LayersPanel.cpp:1285
+#: src/ui/BrushPanel.cpp:333 src/ui/LayersPanel.cpp:1285
 #: src/ui/Panels.cpp:1301
 msgid "Normal strength"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:328
+#: src/ui/BrushPanel.cpp:334
 msgid "Emissive strength"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:329
+#: src/ui/BrushPanel.cpp:335
 msgid "Tri-planar blend"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:331
+#: src/ui/BrushPanel.cpp:337
 msgid "Smooth cross-fade"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:331
+#: src/ui/BrushPanel.cpp:337
 msgid "By height (crisp)"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:333
+#: src/ui/BrushPanel.cpp:339
 msgid "Tri-planar seams"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:335
+#: src/ui/BrushPanel.cpp:341
 msgid ""
 "Where the three projections meet on curved surfaces.\n"
 "By height: the raised parts of one projection win, so patterns don't show through\n"
 "each other (no ghosting). Smooth: a soft cross-fade, which can show a double pattern."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:344 src/ui/LayersPanel.cpp:1274
+#: src/ui/BrushPanel.cpp:350 src/ui/LayersPanel.cpp:1274
 #: src/ui/MaskStackUI.cpp:189 src/ui/ObjectsUI.cpp:283
 #: src/ui/ObjectsUI.cpp:286 src/ui/Panels.cpp:1602 src/ui/StencilUI.cpp:67
 msgid "Rotation"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:348 src/ui/ViewPie.cpp:85
+#: src/ui/BrushPanel.cpp:354 src/ui/ViewPie.cpp:85
 msgid "Brush angle"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:350 src/ui/BrushPanel.cpp:357 src/ui/UVEditor.cpp:959
+#: src/ui/BrushPanel.cpp:356 src/ui/BrushPanel.cpp:363 src/ui/UVEditor.cpp:959
 #, c-format
 msgid "%.0f deg"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:353
+#: src/ui/BrushPanel.cpp:359
 msgid ""
 "Turns the brush tip. It changes the shape the brush prints,\n"
 "not the material's pattern."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:355
+#: src/ui/BrushPanel.cpp:361
 msgid "Material angle"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:360
+#: src/ui/BrushPanel.cpp:366
 msgid "Turns the material's pattern on the model. The brush tip doesn't turn."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:362
+#: src/ui/BrushPanel.cpp:368
 msgid "Brush rotation"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:364
+#: src/ui/BrushPanel.cpp:370
 msgid ""
 "Turns the brush tip to point the way your stroke is moving, on top of the\n"
 "Brush angle. The material's pattern does not turn. Useful for tips that\n"
 "aren't round, such as a flat marker or a leaf."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:368
+#: src/ui/BrushPanel.cpp:374
 msgid "Material rotation"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:370
+#: src/ui/BrushPanel.cpp:376
 msgid ""
 "Turns the material's pattern to run along your stroke, like stripes that\n"
 "follow a curve, on top of the Material angle. The brush tip does not turn.\n"
 "Smoothing (Pen and smoothing) makes the turns smoother."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:378
+#: src/ui/BrushPanel.cpp:384
 msgid "Where it paints"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:381 src/ui/ContextMenus.cpp:236
+#: src/ui/BrushPanel.cpp:387 src/ui/ContextMenus.cpp:236
 #: src/ui/Tools010.cpp:142
 msgid "Projection"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:381 src/ui/ContextMenus.cpp:237
+#: src/ui/BrushPanel.cpp:387 src/ui/ContextMenus.cpp:237
 msgid "On the surface"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:384
+#: src/ui/BrushPanel.cpp:390
 msgid ""
 "How the brush is placed on the model in the 3D view.\n"
 "From the view: the brush paints the model as the camera sees it, onto the UVs.\n"
@@ -3337,45 +3348,45 @@ msgid ""
 "Strokes in the UV editor always paint the UV layout directly."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:391
+#: src/ui/BrushPanel.cpp:397
 msgid "The Island tool takes"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:393
+#: src/ui/BrushPanel.cpp:399
 msgid "The faces you see in the circle"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:395
+#: src/ui/BrushPanel.cpp:401
 msgid "Every face you see inside the brush circle: a surface seen edge-on gives a long strip"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:396
+#: src/ui/BrushPanel.cpp:402
 msgid "The faces along the surface"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:398
+#: src/ui/BrushPanel.cpp:404
 msgid ""
 "The faces within the brush's size along the surface from the cursor, whatever the\n"
 "angle; never a layer behind (a cloth with thickness) or a part only near in space"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:403
+#: src/ui/BrushPanel.cpp:409
 msgid "Paint hidden surfaces"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:403
+#: src/ui/BrushPanel.cpp:409
 msgid "No"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:403
+#: src/ui/BrushPanel.cpp:409
 msgid "Behind folds"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:403
+#: src/ui/BrushPanel.cpp:409
 msgid "All the way through"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:406
+#: src/ui/BrushPanel.cpp:412
 msgid ""
 "Whether the brush paints surfaces it passes over that the camera can't see.\n"
 "No: only what the camera sees, turned toward it.\n"
@@ -3384,121 +3395,121 @@ msgid ""
 "All the way through: everything under the brush, front and back."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:412
+#: src/ui/BrushPanel.cpp:418
 msgid "Fold depth"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:412
+#: src/ui/BrushPanel.cpp:418
 #, c-format
 msgid "%.2f brush widths"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:414
+#: src/ui/BrushPanel.cpp:420
 msgid ""
 "How far behind the surface in front the brush still paints, in brush widths.\n"
 "Too much reaches the far side of the model."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:420 src/ui/ContextMenus.cpp:231
+#: src/ui/BrushPanel.cpp:426 src/ui/ContextMenus.cpp:231
 msgid "Keep the stroke inside"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:426
+#: src/ui/BrushPanel.cpp:432
 msgid ""
 "A stroke only paints the part of the model it starts on: the connected part, the\n"
 "UV island, the texture set or the face set. That part is then all the brush sees:\n"
 "other mesh in front of it doesn't hide it and takes no paint."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:430
+#: src/ui/BrushPanel.cpp:436
 msgid "Edge fade"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:432
+#: src/ui/BrushPanel.cpp:438
 msgid ""
 "Fades the paint on surfaces the camera sees nearly edge-on, so strokes don't end\n"
 "in a hard line where the surface turns away. 0 is off."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:437 src/ui/ContextMenus.cpp:218
+#: src/ui/BrushPanel.cpp:443 src/ui/ContextMenus.cpp:218
 #: src/ui/RetopoUI.cpp:992 src/ui/Viewport3D.cpp:22
 msgid "Symmetry"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:442 src/ui/RetopoUI.cpp:998
+#: src/ui/BrushPanel.cpp:448 src/ui/RetopoUI.cpp:998
 #, c-format
 msgid "Mirror %s"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:446
+#: src/ui/BrushPanel.cpp:452
 #, c-format
 msgid "Mirror painting across the object's %s axis (combine axes freely)"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:449 src/ui/ContextMenus.cpp:224
+#: src/ui/BrushPanel.cpp:455 src/ui/ContextMenus.cpp:224
 msgid "Radial copies"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:450
+#: src/ui/BrushPanel.cpp:456
 msgid ""
 "Repeats every stroke around an axis through the object's origin. 1 is off.\n"
 "Works together with the mirrors."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:452 src/ui/ContextMenus.cpp:226
+#: src/ui/BrushPanel.cpp:458 src/ui/ContextMenus.cpp:226
 msgid "Radial axis"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:456 src/ui/LayersPanel.cpp:1139 src/ui/ViewPie.cpp:46
+#: src/ui/BrushPanel.cpp:462 src/ui/LayersPanel.cpp:1139 src/ui/ViewPie.cpp:46
 msgid "Channels"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:460
+#: src/ui/BrushPanel.cpp:466
 msgid "Color only"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:462
+#: src/ui/BrushPanel.cpp:468
 msgid "Height only"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:464
+#: src/ui/BrushPanel.cpp:470
 msgid "Rough+Metal"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:476
+#: src/ui/BrushPanel.cpp:482
 msgid "Height mode"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:476
+#: src/ui/BrushPanel.cpp:482
 msgid "Replace"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:476 src/ui/LayersPanel.cpp:991
+#: src/ui/BrushPanel.cpp:482 src/ui/LayersPanel.cpp:991
 #: src/ui/LayersPanel.cpp:1136 src/ui/MaskStackUI.cpp:259
 msgid "Add"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:476
+#: src/ui/BrushPanel.cpp:482
 msgid "Max"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:478
+#: src/ui/BrushPanel.cpp:484
 msgid "Map value"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:480
+#: src/ui/BrushPanel.cpp:486
 msgid "Mask value"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:484
+#: src/ui/BrushPanel.cpp:490
 msgid "Pen and smoothing"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:485
+#: src/ui/BrushPanel.cpp:491
 msgid "Smoothing"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:487
+#: src/ui/BrushPanel.cpp:493
 msgid ""
 "The stroke trails the cursor by this many pixels, so lines come out smooth even\n"
 "with a mouse. Material rotation turns more smoothly with more of it.\n"
@@ -3506,51 +3517,51 @@ msgid ""
 "circle sits where the paint lands, on a line to the cursor."
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:491
+#: src/ui/BrushPanel.cpp:497
 msgid "Angle jitter"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:492
+#: src/ui/BrushPanel.cpp:498
 msgid "Turns each print of the tip by a random amount: 1 is any angle"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:493
+#: src/ui/BrushPanel.cpp:499
 msgid "Size jitter"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:494
+#: src/ui/BrushPanel.cpp:500
 msgid "Flow jitter"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:495
+#: src/ui/BrushPanel.cpp:501
 msgid "Scatter"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:496
+#: src/ui/BrushPanel.cpp:502
 msgid "Moves each print sideways by a random amount, in brush widths"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:497
+#: src/ui/BrushPanel.cpp:503
 msgid "Pressure: size"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:499
+#: src/ui/BrushPanel.cpp:505
 msgid "flow"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:501
+#: src/ui/BrushPanel.cpp:507
 msgid "opacity"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:502
+#: src/ui/BrushPanel.cpp:508
 msgid "Pen tilt turns the tip"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:503
+#: src/ui/BrushPanel.cpp:509
 msgid "The tip points the way the pen leans (pens with tilt: Wacom Pro Pen, most Huion and XP-Pen pens)"
 msgstr ""
 
-#: src/ui/BrushPanel.cpp:504
+#: src/ui/BrushPanel.cpp:510
 msgid "Pen tablet settings..."
 msgstr ""
 
@@ -3652,7 +3663,7 @@ msgstr ""
 msgid "Alt+right-click"
 msgstr ""
 
-#: src/ui/ContextMenus.cpp:79 src/ui/Viewport3D.cpp:543
+#: src/ui/ContextMenus.cpp:79 src/ui/Viewport3D.cpp:628
 msgid "Picked color - the brush now paints these flat values"
 msgstr ""
 
@@ -3703,7 +3714,7 @@ msgstr ""
 msgid "Fill with the Paint Material"
 msgstr ""
 
-#: src/ui/ContextMenus.cpp:110 src/ui/Viewport3D.cpp:296
+#: src/ui/ContextMenus.cpp:110 src/ui/Viewport3D.cpp:378
 #, c-format
 msgid "Filled %zu faces"
 msgstr ""
@@ -3716,7 +3727,7 @@ msgstr ""
 msgid "Erase This UV Island"
 msgstr ""
 
-#: src/ui/ContextMenus.cpp:119 src/ui/Viewport3D.cpp:806
+#: src/ui/ContextMenus.cpp:119 src/ui/Viewport3D.cpp:886
 #, c-format
 msgid "Erased %zu faces"
 msgstr ""
@@ -3806,7 +3817,7 @@ msgid "Ctrl+Alt+click (Select)"
 msgstr ""
 
 #: src/ui/ContextMenus.cpp:176 src/ui/UVEditor.cpp:1096
-#: src/ui/Viewport3D.cpp:717
+#: src/ui/Viewport3D.cpp:803
 msgid "Loops and rings run through quads: this face isn't one"
 msgstr ""
 
@@ -3879,7 +3890,7 @@ msgstr ""
 msgid "Swap the Colors"
 msgstr ""
 
-#: src/ui/ContextMenus.cpp:248 src/ui/Guided.cpp:1011 src/ui/Guided.cpp:1015
+#: src/ui/ContextMenus.cpp:248 src/ui/Guided.cpp:1012 src/ui/Guided.cpp:1016
 #: src/ui/Palette.cpp:158 src/ui/Palette.cpp:162 src/ui/Panels.cpp:235
 #: src/ui/Prefs.cpp:141 src/ui/Prefs.cpp:142 src/ui/Prefs.cpp:143
 #: src/ui/Prefs.cpp:144 src/ui/Prefs.cpp:145 src/ui/Prefs.cpp:150
@@ -4513,512 +4524,512 @@ msgstr ""
 msgid "Retopology is in the Full layout: its tools, the Retopology panel. Guided brings back the steps."
 msgstr ""
 
-#: src/ui/Guided.cpp:763
+#: src/ui/Guided.cpp:764
 msgid "1  Model"
 msgstr ""
 
-#: src/ui/Guided.cpp:763
+#: src/ui/Guided.cpp:764
 msgid "The model you texture. Open its file, or send it from Blender with the Patina add-on."
 msgstr ""
 
-#: src/ui/Guided.cpp:766 src/ui/Tools04.cpp:784
+#: src/ui/Guided.cpp:767 src/ui/Tools04.cpp:784
 msgid "Open a model or project..."
 msgstr ""
 
-#: src/ui/Guided.cpp:770 src/ui/Tools04.cpp:788
+#: src/ui/Guided.cpp:771 src/ui/Tools04.cpp:788
 msgid "Open the sample (Suzanne)"
 msgstr ""
 
-#: src/ui/Guided.cpp:771 src/ui/Tools04.cpp:790
+#: src/ui/Guided.cpp:772 src/ui/Tools04.cpp:790
 msgid "open the sample"
 msgstr ""
 
-#: src/ui/Guided.cpp:773 src/ui/Tools04.cpp:792
+#: src/ui/Guided.cpp:774 src/ui/Tools04.cpp:792
 msgid "Could not open the sample"
 msgstr ""
 
-#: src/ui/Guided.cpp:775
+#: src/ui/Guided.cpp:776
 msgid "Or drop a file on the window: .obj .fbx .glb .gltf .stl .ply .3mf .patina"
 msgstr ""
 
-#: src/ui/Guided.cpp:776
+#: src/ui/Guided.cpp:777
 msgid "From Blender"
 msgstr ""
 
-#: src/ui/Guided.cpp:777
+#: src/ui/Guided.cpp:778
 msgid "Install the Patina Bridge add-on that comes with Patina. In Blender's 3D view, press N, open the Patina tab and press Send to Patina. The model opens here, and its textures go back with one click."
 msgstr ""
 
-#: src/ui/Guided.cpp:780
+#: src/ui/Guided.cpp:781
 msgid "A shape to try things on"
 msgstr ""
 
-#: src/ui/Guided.cpp:781 src/ui/Panels.cpp:109 src/ui/UVEditor.cpp:930
+#: src/ui/Guided.cpp:782 src/ui/Panels.cpp:109 src/ui/UVEditor.cpp:930
 #: src/ui/UVToolkit.cpp:564
 msgid "Sphere"
 msgstr ""
 
-#: src/ui/Guided.cpp:781 src/ui/Panels.cpp:110
+#: src/ui/Guided.cpp:782 src/ui/Panels.cpp:110
 msgid "Cube"
 msgstr ""
 
-#: src/ui/Guided.cpp:781 src/ui/Panels.cpp:111
+#: src/ui/Guided.cpp:782 src/ui/Panels.cpp:111
 msgid "Plane"
 msgstr ""
 
-#: src/ui/Guided.cpp:781 src/ui/Panels.cpp:112
+#: src/ui/Guided.cpp:782 src/ui/Panels.cpp:112
 msgid "Torus"
 msgstr ""
 
-#: src/ui/Guided.cpp:787 src/ui/Panels.cpp:107 src/ui/Tools04.cpp:796
+#: src/ui/Guided.cpp:788 src/ui/Panels.cpp:107 src/ui/Tools04.cpp:796
 #: src/ui/Tools04.cpp:803
 msgid "start a new project"
 msgstr ""
 
-#: src/ui/Guided.cpp:794 src/ui/LayersPanel.cpp:1440 src/ui/Tools04.cpp:848
+#: src/ui/Guided.cpp:795 src/ui/LayersPanel.cpp:1440 src/ui/Tools04.cpp:848
 msgid "Recent"
 msgstr ""
 
-#: src/ui/Guided.cpp:810
+#: src/ui/Guided.cpp:811
 #, c-format
 msgid "From Blender: %s"
 msgstr ""
 
-#: src/ui/Guided.cpp:813
+#: src/ui/Guided.cpp:814
 msgid "Made in Patina, not saved yet"
 msgstr ""
 
-#: src/ui/Guided.cpp:817
+#: src/ui/Guided.cpp:818
 #, c-format
 msgid "%zu vertices, %u faces, %u UV islands"
 msgstr ""
 
-#: src/ui/Guided.cpp:818
+#: src/ui/Guided.cpp:819
 #, c-format
 msgid "%zu material slot"
 msgid_plural "%zu material slots"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/Guided.cpp:820
+#: src/ui/Guided.cpp:821
 msgid "Open another..."
 msgstr ""
 
-#: src/ui/Guided.cpp:825
+#: src/ui/Guided.cpp:826
 msgid "Add a model to the scene..."
 msgstr ""
 
-#: src/ui/Guided.cpp:830
+#: src/ui/Guided.cpp:831
 msgid "A character's clothes, eyes or hair from their own files: each an object with its own layers, where its file puts it. The Object tool moves, turns and scales them."
 msgstr ""
 
-#: src/ui/Guided.cpp:833 src/ui/ObjectsUI.cpp:103
+#: src/ui/Guided.cpp:834 src/ui/ObjectsUI.cpp:103
 msgid "Objects"
 msgstr ""
 
-#: src/ui/Guided.cpp:837
+#: src/ui/Guided.cpp:838
 #, c-format
 msgid "(%u faces)"
 msgstr ""
 
-#: src/ui/Guided.cpp:841
+#: src/ui/Guided.cpp:842
 msgid "The one chosen is the one the other steps work on."
 msgstr ""
 
-#: src/ui/Guided.cpp:845 src/ui/Guided.cpp:849
+#: src/ui/Guided.cpp:846 src/ui/Guided.cpp:850
 msgid "Reload from its file"
 msgstr ""
 
-#: src/ui/Guided.cpp:851 src/ui/Panels.cpp:188
+#: src/ui/Guided.cpp:852 src/ui/Panels.cpp:188
 #, c-format
 msgid "Reloaded %s"
 msgstr ""
 
-#: src/ui/Guided.cpp:853
+#: src/ui/Guided.cpp:854
 msgid "The model's file changed (you edited it elsewhere): load it again and keep the layers"
 msgstr ""
 
-#: src/ui/Guided.cpp:857
+#: src/ui/Guided.cpp:858
 msgid "Mesh Health"
 msgstr ""
 
-#: src/ui/Guided.cpp:862
+#: src/ui/Guided.cpp:863
 msgid "No problems found. Ready for UVs"
 msgstr ""
 
-#: src/ui/Guided.cpp:868
+#: src/ui/Guided.cpp:869
 #, c-format
 msgid "%s: %zu"
 msgstr ""
 
-#: src/ui/Guided.cpp:872
+#: src/ui/Guided.cpp:873
 msgid "Highlight issues on 3D model"
 msgstr ""
 
-#: src/ui/Guided.cpp:876
+#: src/ui/Guided.cpp:877
 msgid "Fix everything automatically"
 msgstr ""
 
-#: src/ui/Guided.cpp:880
+#: src/ui/Guided.cpp:881
 msgid "Closes open seams, removes empty and doubled faces and stray specks, and turns inside-out faces the right way."
 msgstr ""
 
-#: src/ui/Guided.cpp:882
+#: src/ui/Guided.cpp:883
 msgid "Details..."
 msgstr ""
 
-#: src/ui/Guided.cpp:887
+#: src/ui/Guided.cpp:888
 msgid "Scale, Orientation & Prep"
 msgstr ""
 
-#: src/ui/Guided.cpp:889
+#: src/ui/Guided.cpp:890
 #, c-format
 msgid "Dimensions: %.2f × %.2f × %.2f units"
 msgstr ""
 
-#: src/ui/Guided.cpp:892
+#: src/ui/Guided.cpp:893
 msgid "Scale & Transform..."
 msgstr ""
 
-#: src/ui/Guided.cpp:894
+#: src/ui/Guided.cpp:895
 msgid "Adjust units, physical dimensions, rotation, origin, or snap the model onto the ground plane"
 msgstr ""
 
-#: src/ui/Guided.cpp:897 src/ui/Panels.cpp:261
+#: src/ui/Guided.cpp:898 src/ui/Panels.cpp:261
 msgid "Reduce Polygons..."
 msgstr ""
 
-#: src/ui/Guided.cpp:898
+#: src/ui/Guided.cpp:899
 msgid "Fewer faces for a dense sculpt, keeping its outline and UV seams"
 msgstr ""
 
-#: src/ui/Guided.cpp:902
+#: src/ui/Guided.cpp:903
 msgid "Retopology Tools..."
 msgstr ""
 
-#: src/ui/Guided.cpp:904
+#: src/ui/Guided.cpp:905
 msgid "Retopology (Full)..."
 msgstr ""
 
-#: src/ui/Guided.cpp:912
+#: src/ui/Guided.cpp:913
 msgid "Collision & Lightmap..."
 msgstr ""
 
-#: src/ui/Guided.cpp:918
+#: src/ui/Guided.cpp:919
 #, c-format
 msgid "The texture is %d × %d px (%s). You can change this in step 3, after the UVs."
 msgstr ""
 
-#: src/ui/Guided.cpp:920
+#: src/ui/Guided.cpp:921
 #, c-format
 msgid "%d sets"
 msgstr ""
 
-#: src/ui/Guided.cpp:920
+#: src/ui/Guided.cpp:921
 msgid "1 set"
 msgstr ""
 
-#: src/ui/Guided.cpp:935
+#: src/ui/Guided.cpp:936
 msgid "3  Texture Space & Bake"
 msgstr ""
 
-#: src/ui/Guided.cpp:936
+#: src/ui/Guided.cpp:937
 msgid "Choose the texture size and whether each material slot or UDIM tile gets its own texture. Then bake the surface maps, so smart materials and masks follow every crease, edge and thin part of the model."
 msgstr ""
 
-#: src/ui/Guided.cpp:940
+#: src/ui/Guided.cpp:941
 msgid "Open a model first (Step 1)."
 msgstr ""
 
-#: src/ui/Guided.cpp:945
+#: src/ui/Guided.cpp:946
 msgid "1. Texture Space"
 msgstr ""
 
-#: src/ui/Guided.cpp:950
+#: src/ui/Guided.cpp:951
 msgid "2. Surface Map Baker"
 msgstr ""
 
-#: src/ui/Guided.cpp:961 src/ui/Panels.cpp:284
+#: src/ui/Guided.cpp:962 src/ui/Panels.cpp:284
 msgid "Ambient Occlusion"
 msgstr ""
 
-#: src/ui/Guided.cpp:961
+#: src/ui/Guided.cpp:962
 msgid "Crease & contact shadows"
 msgstr ""
 
-#: src/ui/Guided.cpp:962
+#: src/ui/Guided.cpp:963
 msgid "How much ambient light reaches each spot: drives dirt in recesses and contact shadows"
 msgstr ""
 
-#: src/ui/Guided.cpp:963
+#: src/ui/Guided.cpp:964
 msgid "Convex edges & cavities"
 msgstr ""
 
-#: src/ui/Guided.cpp:964
+#: src/ui/Guided.cpp:965
 msgid "Bright on exposed edges, dark in cavities: drives edge wear, highlights, and grime"
 msgstr ""
 
-#: src/ui/Guided.cpp:966
+#: src/ui/Guided.cpp:967
 msgid "Thin vs thick volume"
 msgstr ""
 
-#: src/ui/Guided.cpp:967
+#: src/ui/Guided.cpp:968
 msgid "How thick the model is under each texel: thin parts such as ears, cloth and leaves let light through"
 msgstr ""
 
-#: src/ui/Guided.cpp:1004
+#: src/ui/Guided.cpp:1005
 msgid "· out of date"
 msgstr ""
 
-#: src/ui/Guided.cpp:1005
+#: src/ui/Guided.cpp:1006
 msgid "· baked"
 msgstr ""
 
-#: src/ui/Guided.cpp:1006
+#: src/ui/Guided.cpp:1007
 msgid "· unbaked"
 msgstr ""
 
-#: src/ui/Guided.cpp:1011 src/ui/Guided.cpp:1015
+#: src/ui/Guided.cpp:1012 src/ui/Guided.cpp:1016
 msgid "Viewing"
 msgstr ""
 
-#: src/ui/Guided.cpp:1019
+#: src/ui/Guided.cpp:1020
 msgid "Preview this baked surface map directly on the 3D model"
 msgstr ""
 
-#: src/ui/Guided.cpp:1025
+#: src/ui/Guided.cpp:1026
 msgid "AO Quality"
 msgstr ""
 
-#: src/ui/Guided.cpp:1025
+#: src/ui/Guided.cpp:1026
 #, c-format
 msgid "%d rays"
 msgstr ""
 
-#: src/ui/Guided.cpp:1026
+#: src/ui/Guided.cpp:1027
 msgid "How many rays each texel sends out for the occlusion map: 64 is quick, 128 to 256 is smoother"
 msgstr ""
 
-#: src/ui/Guided.cpp:1031
+#: src/ui/Guided.cpp:1032
 msgid "Re-Bake Surface Maps"
 msgstr ""
 
-#: src/ui/Guided.cpp:1031
+#: src/ui/Guided.cpp:1032
 msgid "Bake Surface Maps"
 msgstr ""
 
-#: src/ui/Guided.cpp:1033
+#: src/ui/Guided.cpp:1034
 msgid "Baked surface maps"
 msgstr ""
 
-#: src/ui/Guided.cpp:1040
+#: src/ui/Guided.cpp:1041
 msgid "The UVs changed since the last bake. Bake again so the masks match the new layout."
 msgstr ""
 
-#: src/ui/Guided.cpp:1047
+#: src/ui/Guided.cpp:1048
 msgid "High-Poly Normal..."
 msgstr ""
 
-#: src/ui/Guided.cpp:1048
+#: src/ui/Guided.cpp:1049
 msgid "Transfer sculpted surface detail from a high-poly mesh into this model's normal & AO maps"
 msgstr ""
 
-#: src/ui/Guided.cpp:1051
+#: src/ui/Guided.cpp:1052
 msgid "Bake Down to Low-Poly..."
 msgstr ""
 
-#: src/ui/Guided.cpp:1056
+#: src/ui/Guided.cpp:1057
 msgid "Transfer all painted layers from a high-poly sculpt onto a low-poly game mesh"
 msgstr ""
 
-#: src/ui/Guided.cpp:1058
+#: src/ui/Guided.cpp:1059
 msgid "Using the detail baked from the high-poly model"
 msgstr ""
 
-#: src/ui/Guided.cpp:1063
+#: src/ui/Guided.cpp:1064
 msgid "3. Base Surface & Lighting"
 msgstr ""
 
-#: src/ui/Guided.cpp:1080
+#: src/ui/Guided.cpp:1081
 msgid "Ready to paint"
 msgstr ""
 
-#: src/ui/Guided.cpp:1081
+#: src/ui/Guided.cpp:1082
 msgid "Pick a brush on the left, hover a material below for +Fill and +Mask, and arrange the layers here."
 msgstr ""
 
-#: src/ui/Guided.cpp:1093
+#: src/ui/Guided.cpp:1094
 msgid "5  Export"
 msgstr ""
 
-#: src/ui/Guided.cpp:1093
+#: src/ui/Guided.cpp:1094
 msgid "Send the textures back to Blender, or write them as image files for your engine. Save the project too: the exported images are flat, the project keeps every layer."
 msgstr ""
 
-#: src/ui/Guided.cpp:1096
+#: src/ui/Guided.cpp:1097
 msgid "Open a model first (step 1)."
 msgstr ""
 
-#: src/ui/Guided.cpp:1101
+#: src/ui/Guided.cpp:1102
 msgid "Send the textures to Blender"
 msgstr ""
 
-#: src/ui/Guided.cpp:1103 src/ui/Panels.cpp:369 src/ui/Panels.cpp:434
+#: src/ui/Guided.cpp:1104 src/ui/Panels.cpp:369 src/ui/Panels.cpp:434
 #: src/ui/Panels.cpp:1673
 msgid "Sent textures to Blender"
 msgstr ""
 
-#: src/ui/Guided.cpp:1104
+#: src/ui/Guided.cpp:1105
 msgid "The textures were NOT sent"
 msgstr ""
 
-#: src/ui/Guided.cpp:1106
+#: src/ui/Guided.cpp:1107
 msgid "Send them after every change"
 msgstr ""
 
-#: src/ui/Guided.cpp:1107
+#: src/ui/Guided.cpp:1108
 #, c-format
 msgid "Linked to %s"
 msgstr ""
 
-#: src/ui/Guided.cpp:1109
+#: src/ui/Guided.cpp:1110
 msgid "Not linked. To texture a Blender object, send it from Blender (N panel > Patina > Send to Patina): its textures then come back with one click."
 msgstr ""
 
-#: src/ui/Guided.cpp:1111
+#: src/ui/Guided.cpp:1112
 msgid "Send this model to Blender as a new object"
 msgstr ""
 
-#: src/ui/Guided.cpp:1114 src/ui/Panels.cpp:319
+#: src/ui/Guided.cpp:1115 src/ui/Panels.cpp:319
 #, c-format
 msgid "Sent the model to Blender as %s: Patina is linked to it now"
 msgstr ""
 
-#: src/ui/Guided.cpp:1116
+#: src/ui/Guided.cpp:1117
 msgid "Blender must be running with the Patina Bridge add-on"
 msgstr ""
 
-#: src/ui/Guided.cpp:1118
+#: src/ui/Guided.cpp:1119
 msgid "Texture files"
 msgstr ""
 
-#: src/ui/Guided.cpp:1122
+#: src/ui/Guided.cpp:1123
 msgid "For"
 msgstr ""
 
-#: src/ui/Guided.cpp:1122 src/ui/Panels.cpp:1804
+#: src/ui/Guided.cpp:1123 src/ui/Panels.cpp:1804
 msgid "Blender (Principled BSDF)"
 msgstr ""
 
-#: src/ui/Guided.cpp:1122 src/ui/Panels.cpp:1804
+#: src/ui/Guided.cpp:1123 src/ui/Panels.cpp:1804
 msgid "glTF (metallicRoughness)"
 msgstr ""
 
-#: src/ui/Guided.cpp:1122 src/ui/Panels.cpp:1804
+#: src/ui/Guided.cpp:1123 src/ui/Panels.cpp:1804
 msgid "Unreal (ORM, DirectX normal)"
 msgstr ""
 
-#: src/ui/Guided.cpp:1122 src/ui/Panels.cpp:1804
+#: src/ui/Guided.cpp:1123 src/ui/Panels.cpp:1804
 msgid "Unity (MaskMap)"
 msgstr ""
 
-#: src/ui/Guided.cpp:1123
+#: src/ui/Guided.cpp:1124
 msgid "Which maps are written and how they are packed: each engine wants its own (Unreal packs occlusion, roughness and metallic in one image and wants DirectX normals)"
 msgstr ""
 
-#: src/ui/Guided.cpp:1126 src/ui/Panels.cpp:1811 src/ui/Tools027.cpp:217
+#: src/ui/Guided.cpp:1127 src/ui/Panels.cpp:1811 src/ui/Tools027.cpp:217
 msgid "512"
 msgstr ""
 
-#: src/ui/Guided.cpp:1126 src/ui/Panels.cpp:1811 src/ui/Tools027.cpp:217
+#: src/ui/Guided.cpp:1127 src/ui/Panels.cpp:1811 src/ui/Tools027.cpp:217
 msgid "1024"
 msgstr ""
 
-#: src/ui/Guided.cpp:1126 src/ui/Panels.cpp:1811 src/ui/Tools027.cpp:217
+#: src/ui/Guided.cpp:1127 src/ui/Panels.cpp:1811 src/ui/Tools027.cpp:217
 msgid "2048"
 msgstr ""
 
-#: src/ui/Guided.cpp:1126 src/ui/Panels.cpp:1811 src/ui/Tools027.cpp:217
+#: src/ui/Guided.cpp:1127 src/ui/Panels.cpp:1811 src/ui/Tools027.cpp:217
 msgid "4096"
 msgstr ""
 
-#: src/ui/Guided.cpp:1126 src/ui/Panels.cpp:1811
+#: src/ui/Guided.cpp:1127 src/ui/Panels.cpp:1811
 msgid "8192"
 msgstr ""
 
-#: src/ui/Guided.cpp:1126 src/ui/Panels.cpp:1811
+#: src/ui/Guided.cpp:1127 src/ui/Panels.cpp:1811
 msgid "16384"
 msgstr ""
 
-#: src/ui/Guided.cpp:1126 src/ui/Panels.cpp:1811
+#: src/ui/Guided.cpp:1127 src/ui/Panels.cpp:1811
 msgid "32768"
 msgstr ""
 
-#: src/ui/Guided.cpp:1128 src/ui/LayersPanel.cpp:82 src/ui/LayersPanel.cpp:918
+#: src/ui/Guided.cpp:1129 src/ui/LayersPanel.cpp:82 src/ui/LayersPanel.cpp:918
 #: src/ui/LayersPanel.cpp:923 src/ui/LayersPanel.cpp:1166
 #: src/ui/Panels.cpp:1795 src/ui/Tools027.cpp:205
 msgid "Folder"
 msgstr ""
 
-#: src/ui/Guided.cpp:1132
+#: src/ui/Guided.cpp:1133
 msgid "Export the textures"
 msgstr ""
 
-#: src/ui/Guided.cpp:1137
+#: src/ui/Guided.cpp:1138
 msgid "Every export option..."
 msgstr ""
 
-#: src/ui/Guided.cpp:1138
+#: src/ui/Guided.cpp:1139
 msgid "File names, layered PSD files, one layer or its mask, the baked maps"
 msgstr ""
 
-#: src/ui/Guided.cpp:1141 src/ui/ViewPie.cpp:60
+#: src/ui/Guided.cpp:1142 src/ui/ViewPie.cpp:60
 msgid "Export again"
 msgstr ""
 
-#: src/ui/Guided.cpp:1142
+#: src/ui/Guided.cpp:1143
 #, c-format
 msgid "Last: %s (%s)"
 msgstr ""
 
-#: src/ui/Guided.cpp:1144
+#: src/ui/Guided.cpp:1145
 msgid "The project"
 msgstr ""
 
-#: src/ui/Guided.cpp:1145
+#: src/ui/Guided.cpp:1146
 msgid "Save the project..."
 msgstr ""
 
-#: src/ui/Guided.cpp:1145 src/ui/Tools030.cpp:28
+#: src/ui/Guided.cpp:1146 src/ui/Tools030.cpp:28
 msgid "Save the project"
 msgstr ""
 
-#: src/ui/Guided.cpp:1147
+#: src/ui/Guided.cpp:1148
 msgid "Save as..."
 msgstr ""
 
-#: src/ui/Guided.cpp:1148 src/ui/UVEditor.cpp:973
+#: src/ui/Guided.cpp:1149 src/ui/UVEditor.cpp:973
 msgid "More"
 msgstr ""
 
-#: src/ui/Guided.cpp:1149
+#: src/ui/Guided.cpp:1150
 msgid "The model with its textures (.glb, .obj...)..."
 msgstr ""
 
-#: src/ui/Guided.cpp:1150
+#: src/ui/Guided.cpp:1151
 msgid "Render an image..."
 msgstr ""
 
-#: src/ui/Guided.cpp:1176
+#: src/ui/Guided.cpp:1177
 #, c-format
 msgid "Save the changes to %s before you %s?"
 msgstr ""
 
-#: src/ui/Guided.cpp:1177
+#: src/ui/Guided.cpp:1178
 msgid "Without saving, they are lost."
 msgstr ""
 
-#: src/ui/Guided.cpp:1198
+#: src/ui/Guided.cpp:1199
 msgid "Don't save"
 msgstr ""
 
@@ -5234,12 +5245,12 @@ msgid "Yours"
 msgstr ""
 
 #: src/ui/LayersPanel.cpp:113 src/ui/LayersPanel.cpp:827
-#: src/ui/Panels.cpp:1079 src/ui/Viewport3D.cpp:446
+#: src/ui/Panels.cpp:1079 src/ui/Viewport3D.cpp:529
 msgid "Could not apply the smart material"
 msgstr ""
 
 #: src/ui/LayersPanel.cpp:114 src/ui/LayersPanel.cpp:828
-#: src/ui/Panels.cpp:1080 src/ui/Viewport3D.cpp:447
+#: src/ui/Panels.cpp:1080 src/ui/Viewport3D.cpp:530
 #, c-format
 msgid "Added the smart material %s"
 msgstr ""
@@ -6591,7 +6602,7 @@ msgstr ""
 msgid " (as it does now)"
 msgstr ""
 
-#: src/ui/NotesUI.cpp:26 src/ui/NotesUI.cpp:123 src/ui/ViewPie.cpp:700
+#: src/ui/NotesUI.cpp:26 src/ui/NotesUI.cpp:123 src/ui/ViewPie.cpp:721
 msgid "(empty)"
 msgstr ""
 
@@ -8692,7 +8703,7 @@ msgid "Ctrl+click: where to copy from  ·  Drag to paint the copy  ·  Ctrl+whee
 msgstr ""
 
 #: src/ui/Panels.cpp:2162
-msgid "Click: fill  ·  Drag: fill with the pattern running along the drag  ·  Alt+click: erase the fill"
+msgid "Click: fill  ·  Drag: turn the pattern, then fill  ·  Shift: size  ·  Alt mid-drag: position  ·  Alt+click: erase the fill"
 msgstr ""
 
 #: src/ui/Panels.cpp:2165
@@ -10345,7 +10356,7 @@ msgstr ""
 msgid "No live preview for about %.0f quads: Make quads makes them"
 msgstr ""
 
-#: src/ui/SoloUI.cpp:13 src/ui/Toolbars.cpp:398 src/ui/ViewPie.cpp:317
+#: src/ui/SoloUI.cpp:13 src/ui/Toolbars.cpp:398 src/ui/ViewPie.cpp:324
 msgid "UV Island"
 msgstr ""
 
@@ -10488,10 +10499,6 @@ msgstr ""
 msgid "Tile"
 msgstr ""
 
-#: src/ui/StencilUI.cpp:65
-msgid "Position"
-msgstr ""
-
 #: src/ui/StencilUI.cpp:67
 #, c-format
 msgid "%.1f deg"
@@ -10598,16 +10605,16 @@ msgstr ""
 msgid "Stencil  %.0f%%  %.0f deg"
 msgstr ""
 
-#: src/ui/Toolbars.cpp:107 src/ui/ViewPie.cpp:597
+#: src/ui/Toolbars.cpp:107 src/ui/ViewPie.cpp:618
 #, c-format
 msgid "Shortcut: %s"
 msgstr ""
 
-#: src/ui/Toolbars.cpp:107 src/ui/ViewPie.cpp:597
+#: src/ui/Toolbars.cpp:107 src/ui/ViewPie.cpp:618
 msgid "No Shortcut"
 msgstr ""
 
-#: src/ui/Toolbars.cpp:108 src/ui/ViewPie.cpp:598
+#: src/ui/Toolbars.cpp:108 src/ui/ViewPie.cpp:619
 msgid "Change Shortcut..."
 msgstr ""
 
@@ -13378,12 +13385,12 @@ msgstr ""
 msgid "Close the UV editor while painting (the UVs step, or UV > Keep the UV Editor While Painting, brings it back)"
 msgstr ""
 
-#: src/ui/UVEditor.cpp:1097 src/ui/Viewport3D.cpp:718
+#: src/ui/UVEditor.cpp:1097 src/ui/Viewport3D.cpp:804
 #, c-format
 msgid "Selected a ring of %d faces"
 msgstr ""
 
-#: src/ui/UVEditor.cpp:1098 src/ui/Viewport3D.cpp:719
+#: src/ui/UVEditor.cpp:1098 src/ui/Viewport3D.cpp:805
 #, c-format
 msgid "Selected a loop of %d faces"
 msgstr ""
@@ -14402,9 +14409,9 @@ msgstr ""
 msgid "Unwrap the painted / selected faces as one upright UV island"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:286 src/ui/ViewPie.cpp:292 src/ui/ViewPie.cpp:297
-#: src/ui/ViewPie.cpp:303 src/ui/ViewPie.cpp:305 src/ui/ViewPie.cpp:307
-#: src/ui/ViewPie.cpp:312 src/ui/ViewPie.cpp:317
+#: src/ui/ViewPie.cpp:286 src/ui/ViewPie.cpp:293 src/ui/ViewPie.cpp:299
+#: src/ui/ViewPie.cpp:306 src/ui/ViewPie.cpp:309 src/ui/ViewPie.cpp:312
+#: src/ui/ViewPie.cpp:317 src/ui/ViewPie.cpp:324
 msgid "Modes"
 msgstr ""
 
@@ -14416,134 +14423,134 @@ msgstr ""
 msgid "The Object tool: pick, move, turn and scale the scene's objects (Guided and Blender layouts: the Model step)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:292
+#: src/ui/ViewPie.cpp:293
 msgid "UV Edit"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:292
+#: src/ui/ViewPie.cpp:293
 msgid "Select faces on the model and work on their UVs (the UV step)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:298
+#: src/ui/ViewPie.cpp:300
 msgid "The texture size, texture sets and the surface map bakes (the Bake step; Full layout: the Texture Set panel)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:303
+#: src/ui/ViewPie.cpp:306
 msgid "Texture Paint"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:303
+#: src/ui/ViewPie.cpp:306
 msgid "The Paint tool (the Paint step)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:305
+#: src/ui/ViewPie.cpp:309
 msgid "Polygon Fill"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:305
+#: src/ui/ViewPie.cpp:309
 msgid "Fill a face, an island or a part with the material (the Paint step)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:307
+#: src/ui/ViewPie.cpp:312
 msgid "UV Seams"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:307
+#: src/ui/ViewPie.cpp:312
 msgid "Mark and clear UV seams on the model, the seams shown (the UV step)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:313
+#: src/ui/ViewPie.cpp:318
 msgid "Rebuild the model's mesh in clean quads: the zone lines tool and the Retopology panel"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:317
+#: src/ui/ViewPie.cpp:324
 msgid "The Island brush: paint a part, then make it one UV island (the UV step)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:364
+#: src/ui/ViewPie.cpp:372
 msgid "Add a favorite"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:364
+#: src/ui/ViewPie.cpp:372
 msgid "Choose what goes here (right-click any toolbar button to add it)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:403 src/ui/ViewPie.cpp:586
+#: src/ui/ViewPie.cpp:411 src/ui/ViewPie.cpp:607
 msgid "Remove from Quick Favorites"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:410
+#: src/ui/ViewPie.cpp:418
 msgid "Add to Quick Favorites"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:410
+#: src/ui/ViewPie.cpp:418
 msgid "Quick Favorites Are Full (Remove One First)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:412
+#: src/ui/ViewPie.cpp:420
 #, c-format
 msgid "Added to Quick Favorites (%s)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:418
+#: src/ui/ViewPie.cpp:426
 #, c-format
 msgid "Quick Favorites: place %d of 8"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:422
+#: src/ui/ViewPie.cpp:430
 msgid "Search: a tool, a view, a shortcut..."
 msgstr ""
 
-#: src/ui/ViewPie.cpp:438
+#: src/ui/ViewPie.cpp:446
 #, c-format
 msgid "Quick Favorites: %s"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:472
+#: src/ui/ViewPie.cpp:480
 msgid "Empty this place"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:531
+#: src/ui/ViewPie.cpp:539
 #, c-format
 msgid "%s pie: %s"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:585
+#: src/ui/ViewPie.cpp:606
 msgid "Replace..."
 msgstr ""
 
-#: src/ui/ViewPie.cpp:658
+#: src/ui/ViewPie.cpp:679
 msgid "Click an item (Esc: close)"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:669
+#: src/ui/ViewPie.cpp:690
 msgid "Pie menus"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:677
+#: src/ui/ViewPie.cpp:698
 msgid "no key"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:682
+#: src/ui/ViewPie.cpp:703
 #, c-format
 msgid "Hold the key over the 3D view, point at an item and let go (or tap the key, then click). %s: the view. %s: the channels. %s: the edit modes. %s: Quick Favorites, the eight below. %s: the modes (object, UV edit, paint, retopology, bake...), over any panel. Right-click a toolbar button or a pie item to add it."
 msgstr ""
 
-#: src/ui/ViewPie.cpp:689
+#: src/ui/ViewPie.cpp:710
 #, c-format
 msgid "Hold %s over the 3D view, point at an item and let go (or tap it, then click)."
 msgstr ""
 
-#: src/ui/ViewPie.cpp:700
+#: src/ui/ViewPie.cpp:721
 #, c-format
 msgid "%d. %s"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:704
+#: src/ui/ViewPie.cpp:725
 msgid "Choose what goes here"
 msgstr ""
 
-#: src/ui/ViewPie.cpp:712
+#: src/ui/ViewPie.cpp:733
 msgid "Reset Quick Favorites"
 msgstr ""
 
@@ -14579,136 +14586,150 @@ msgstr ""
 msgid "PBR Range"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:253
+#: src/ui/Viewport3D.cpp:264
 msgid "Fill canceled"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:285
+#: src/ui/Viewport3D.cpp:293
 #, c-format
 msgid "Rotation %.0f°"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:295
+#: src/ui/Viewport3D.cpp:302
 #, c-format
-msgid "Filled %zu faces, the material at %.0f°"
+msgid "Scale %.3g"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:310
+#: src/ui/Viewport3D.cpp:313
+#, c-format
+msgid "Position %.2f, %.2f"
+msgstr ""
+
+#: src/ui/Viewport3D.cpp:359
+msgid "Shift: Scale   Alt: Position   Ctrl: steps"
+msgstr ""
+
+#: src/ui/Viewport3D.cpp:376
+#, c-format
+msgid "Filled %zu faces: Rotation %.0f°, Scale %.3g, Position %.2f, %.2f"
+msgstr ""
+
+#: src/ui/Viewport3D.cpp:393
 msgid "Viewport"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:433
+#: src/ui/Viewport3D.cpp:516
 msgid "A new fill layer above the selected layer"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:443
+#: src/ui/Viewport3D.cpp:526
 msgid "Added above the selected layer"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:599
+#: src/ui/Viewport3D.cpp:684
 #, c-format
 msgid "Size %.0f px"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:616
+#: src/ui/Viewport3D.cpp:701
 #, c-format
 msgid "Angle %.0f deg"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:631
+#: src/ui/Viewport3D.cpp:716
 #, c-format
 msgid "Hardness %.2f"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:635 src/ui/Viewport3D.cpp:638
+#: src/ui/Viewport3D.cpp:720 src/ui/Viewport3D.cpp:723
 #, c-format
 msgid "Opacity %.2f"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:638
+#: src/ui/Viewport3D.cpp:723
 #, c-format
 msgid "Flow %.2f"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:702
+#: src/ui/Viewport3D.cpp:788
 #, c-format
 msgid "That is %s: double-click it to paint it"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:705
+#: src/ui/Viewport3D.cpp:791
 #, c-format
 msgid "%s - double-click to paint it"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:742
+#: src/ui/Viewport3D.cpp:828
 #, c-format
 msgid "Clone source set at UV %.3f, %.3f"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:776
+#: src/ui/Viewport3D.cpp:862
 msgid "Clone: Ctrl+click on the model to set a source first"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:777
+#: src/ui/Viewport3D.cpp:863
 msgid "Nothing to paint: select a layer and enable at least one channel"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1057
+#: src/ui/Viewport3D.cpp:1137
 #, c-format
 msgid "[fixes: paint %.2f]"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1059
+#: src/ui/Viewport3D.cpp:1139
 msgid "(no layer)"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1059
+#: src/ui/Viewport3D.cpp:1139
 msgid "[mask]"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1060
+#: src/ui/Viewport3D.cpp:1140
 msgid "flat color"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1091
+#: src/ui/Viewport3D.cpp:1171
 msgid "No layer is selected: pick one in Layers, or add a paint layer"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1092
+#: src/ui/Viewport3D.cpp:1172
 msgid "A folder is selected: strokes paint its mask"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1093
+#: src/ui/Viewport3D.cpp:1173
 msgid "The selected layer is hidden: strokes on it don't show"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1094
+#: src/ui/Viewport3D.cpp:1174
 msgid "The selected layer's folder is hidden: strokes don't show"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1095
+#: src/ui/Viewport3D.cpp:1175
 msgid "The selected layer's opacity is 0: strokes don't show"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1096
+#: src/ui/Viewport3D.cpp:1176
 msgid "No channel is on: switch some on in Paint channels (Properties)"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1116
+#: src/ui/Viewport3D.cpp:1196
 #, c-format
 msgid "Path traced: %d samples"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1116
+#: src/ui/Viewport3D.cpp:1196
 #, c-format
 msgid "Path traced: %d / %d samples"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1122
+#: src/ui/Viewport3D.cpp:1202
 #, c-format
 msgid "Panels hidden - press %s to bring them back"
 msgstr ""
 
-#: src/ui/Viewport3D.cpp:1129
+#: src/ui/Viewport3D.cpp:1209
 msgid "Drop a mesh (.obj .gltf .glb .fbx .stl .3mf .ply) or a .patina project here, or File > Open"
 msgstr ""

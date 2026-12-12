@@ -8,6 +8,12 @@ letting go fills.
 - a drag across and a drag up give Rotations a quarter turn apart;
 - Ctrl while dragging: steps of 15 degrees;
 - Esc mid-drag: no fill, the Rotation back as it was.
+(1.2.28) Shift and Alt:
+- Shift held from the press: the drag sets the Scale (to the right the pattern grows, a smaller Scale), not the Rotation;
+  Ctrl with it: round numbers;
+- Alt pressed mid-drag: the drag slides the pattern instead (the pattern under the pointer moves with it), keeping the
+  Rotation the drag set; the view doesn't orbit; letting go fills once;
+- Esc: the Scale and Position back too.
 
     python3 tests/gui/test_fill_drag.py [path/to/patina]
 """
@@ -71,6 +77,16 @@ def stripe_run(im, box):
     dx = sum(abs(p[x + 1, y] - p[x, y]) for y in range(g.height) for x in range(g.width - 1))
     dy = sum(abs(p[x, y + 1] - p[x, y]) for y in range(g.height - 1) for x in range(g.width))
     return dx, dy
+
+
+def material_of(s):
+    return s("get_state")["material"]
+
+
+def shift_match(a, b, box, d):
+    """the average change between box in a and box moved by d in b, 0-255: small when b is a moved by d"""
+    return mean_diff(a.crop(box), b.crop((box[0] + d[0], box[1] + d[1], box[2] + d[0], box[3] + d[1])),
+                     (0, 0, box[2] - box[0], box[3] - box[1]))
 
 
 def press_drag(s, a, b, n=10):
@@ -172,6 +188,85 @@ def main():
         check(abs(rotation(s) - 10) < 0.01, "and the Rotation is back (%.1f)" % rotation(s))
         gone = s.shot("3_after_esc")
         check(diff(before, gone, box) < 0.05, "and the preview is gone (%.1f%% differ)" % (100 * diff(before, gone, box)))
+
+        print("-- Shift: the Scale")
+        s("set_paint_material", rotation=0, scale=4, offset=[0, 0])
+        n2 = steps(s)
+        s.x.key("Shift_L", True)
+        press_drag(s, c, (c[0] + 120, c[1]))
+        s.shot("5_shift_scale")
+        grown = material_of(s)
+        release(s)
+        s.x.key("Shift_L", False)
+        check(steps(s) == n2 + 1, "a Shift drag fills once (undo steps %d)" % steps(s))
+        check(grown["scale"] < 3.5 and abs(grown["rotation"]) < 0.01,
+              "a Shift drag to the right: a smaller Scale (a bigger pattern), the Rotation as it was (Scale %.2f, Rotation %.1f)"
+              % (grown["scale"], grown["rotation"]))
+        s("undo")
+        s("set_paint_material", scale=4)
+        s.x.key("Shift_L", True)
+        press_drag(s, c, (c[0] - 120, c[1]))
+        shrunk = material_of(s)["scale"]
+        release(s)
+        s("undo")
+        s("set_paint_material", scale=4)
+        s.x.key("Control_L", True)
+        press_drag(s, c, (c[0] + 77, c[1]))
+        snapped_scale = material_of(s)["scale"]
+        release(s)
+        s.x.key("Control_L", False)
+        s.x.key("Shift_L", False)
+        s("undo")
+        check(shrunk > 4.5, "to the left: a bigger Scale (%.2f)" % shrunk)
+        check(abs(snapped_scale * 4 - round(snapped_scale * 4)) < 1e-3, "Ctrl+Shift: a round Scale (%.3f)" % snapped_scale)
+
+        print("-- Alt mid-drag: the Position")
+        s("set_paint_material", rotation=0, scale=4, offset=[0, 0])
+        n3 = steps(s)
+        press_drag(s, c, (c[0] + 60, c[1]))
+        turned = rotation(s)
+        before_alt = s.shot("6_before_alt")
+        s.x.key("Alt_L", True)
+        s.x.pause(0.1)
+        for i in range(1, 7):
+            s.x.move(c[0] + 60, c[1] + i * 5)
+            s.x.pause(0.05, 1)
+        s.settle(4, 0.5)
+        slid = s.shot("7_alt_slid")
+        m = material_of(s)
+        check(abs(m["rotation"] - turned) < 0.01, "Alt keeps the Rotation the drag set (%.1f, was %.1f)" % (m["rotation"], turned))
+        check(abs(m["offset"][0]) + abs(m["offset"][1]) > 0.01, "and slides the pattern (Position %.3f, %.3f)" % tuple(m["offset"]))
+        side = (c[0] - 70, c[1] - 60, c[0] - 10, c[1] - 10)  # (on the face, clear of the arrows and the label)
+        moved = shift_match(before_alt, slid, side, (0, 30))
+        still = shift_match(before_alt, slid, side, (0, 0))
+        check(moved < 8 and moved < still * 0.5,
+              "the pattern follows the pointer, 30 px down (%.1f against itself moved, %.1f unmoved)" % (moved, still))
+        release(s, away)
+        s.x.key("Alt_L", False)
+        s.settle(3, 0.4)
+        check(steps(s) == n3 + 1, "letting go fills once (undo steps %d)" % steps(s))
+        s("undo")
+
+        print("-- Esc puts the Scale and Position back")
+        s("set_paint_material", rotation=10, scale=4, offset=[0.1, 0.2])
+        s.x.key("Shift_L", True)
+        press_drag(s, c, (c[0] + 90, c[1]))
+        s.x.key("Shift_L", False)
+        s.x.key("Alt_L", True)
+        press_drag_more = [(c[0] + 90, c[1] + 20 + 5 * i) for i in range(5)]
+        for q in press_drag_more:
+            s.x.move(*q)
+            s.x.pause(0.05, 1)
+        s.settle(3, 0.4)
+        s.x.key("Escape")
+        s.settle(3, 0.4)
+        release(s, away)
+        s.x.key("Alt_L", False)
+        m = material_of(s)
+        check(abs(m["scale"] - 4) < 1e-3 and abs(m["offset"][0] - 0.1) < 1e-3 and abs(m["offset"][1] - 0.2) < 1e-3
+              and abs(m["rotation"] - 10) < 0.01, "after Esc: Scale %.2f, Position %.2f, %.2f, Rotation %.1f"
+              % (m["scale"], m["offset"][0], m["offset"][1], m["rotation"]))
+        s("set_paint_material", offset=[0, 0])
 
         print("-- a click fills as before")
         press_drag(s, c, c, n=1)

@@ -209,6 +209,15 @@ class Engine {
     return painter.fillFaces(doc, materials, faces);
   }
   float fillDragRotation(const RayHit& hit, vec2 from, vec2 to, const MaterialRef& ref) const;
+  // (1.2.28) The Fill tool's drag with Shift (Scale) and Alt (Position). Where `ref` lays its pattern at the view
+  // point `at` (pixels): the material texture's coordinate there, on the plane of the triangle `hit` is on (a point
+  // off that triangle is read on its plane). Comparing two of these gives how far the pattern moves under a point.
+  vec2 fillDragPattern(const RayHit& hit, vec2 at, const MaterialRef& ref);
+  // `to` with its Position moved so the pattern under the view point `pivot` stays where it was in `from` (Rotation
+  // and Scale turn and grow the pattern about the press, not about the pattern's origin)
+  void fillDragKeepPivot(const RayHit& hit, vec2 pivot, const MaterialRef& from, MaterialRef& to);
+  // `ref` slid so the pattern under the view point `a` comes to `b` (wrapped to within half a repeat)
+  void fillDragSlide(const RayHit& hit, vec2 a, vec2 b, MaterialRef& ref);
   // 0 none, 1 in the brush circle, 2 the whole model
   int materialPreviewMode() const;
   void materialPreviewOptions(ViewportOptions& o);

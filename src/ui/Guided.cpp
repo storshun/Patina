@@ -1171,7 +1171,12 @@ void App::drawReplacePrompt() {
   if (replaceAsked) ImGui::OpenPopup("###replace_prompt"), replaceAsked = false;
   std::string title = std::string(T_("Unsaved changes")) + "###replace_prompt";
   ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-  if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+  if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    engine.uiRects.erase("replace.save");
+    engine.uiRects.erase("replace.discard");
+    engine.uiRects.erase("replace.cancel");
+    return;
+  }
   Document& d = engine.doc;
   std::string name = d.projectPath.empty() ? std::string(T_("untitled")) : fs::path(d.projectPath).filename().string();
   ImGui::Text(T_("Save the changes to %s before you %s?"), name.c_str(), pendingReplaceWhat.c_str());
@@ -1181,9 +1186,22 @@ void App::drawReplacePrompt() {
     ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     engine.uiRects[key] = {a.x, a.y, b.x - a.x, b.y - a.y};
   };
-  bool save = ImGui::Button(L_("Save"), ImVec2(110 * uiScale, 0));
+  const bool ready = !ImGui::IsWindowAppearing();
+  const ImGuiKeyChord mods = ImGui::GetIO().KeyMods;
+  const bool plainOrAlt = mods == 0 || mods == ImGuiMod_Alt;
+  auto hit = [&](ImGuiKey k) { return ready && plainOrAlt && ImGui::IsKeyPressed(k, false); };
+  const bool enterDefault = ready && mods == 0 && !ImGui::IsAnyItemFocused() &&
+                            (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
+  bool save = ImGui::Button(L_("Save (S)"), ImVec2(120 * uiScale, 0));
+  ImGui::SetItemDefaultFocus();
   rectOf("replace.save");
-  if (save) {
+  ImGui::SameLine();
+  bool discard = ImGui::Button(L_("Don't Save (D)"), ImVec2(130 * uiScale, 0));
+  rectOf("replace.discard");
+  ImGui::SameLine();
+  bool cancel = ImGui::Button(L_("Cancel (Esc)"), ImVec2(120 * uiScale, 0));
+  rectOf("replace.cancel");
+  if (save || enterDefault || hit(ImGuiKey_S) || (ready && mods == ImGuiMod_Ctrl && ImGui::IsKeyPressed(ImGuiKey_S, false))) {
     auto act = std::move(pendingReplace);
     pendingReplace = nullptr;
     ImGui::CloseCurrentPopup();
@@ -1194,20 +1212,12 @@ void App::drawReplacePrompt() {
       saveProject(false);
       if (!d.dirty && act) act();
     }
-  }
-  ImGui::SameLine();
-  bool discard = ImGui::Button(L_("Don't save"), ImVec2(110 * uiScale, 0));
-  rectOf("replace.discard");
-  if (discard) {
+  } else if (discard || hit(ImGuiKey_D) || hit(ImGuiKey_N)) {
     auto act = std::move(pendingReplace);
     pendingReplace = nullptr;
     ImGui::CloseCurrentPopup();
     if (act) act();
-  }
-  ImGui::SameLine();
-  bool cancel = ImGui::Button(L_("Cancel"), ImVec2(110 * uiScale, 0));
-  rectOf("replace.cancel");
-  if (cancel || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+  } else if (cancel || (ready && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) || hit(ImGuiKey_C)) {
     pendingReplace = nullptr;
     ImGui::CloseCurrentPopup();
   }

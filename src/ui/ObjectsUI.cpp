@@ -203,18 +203,29 @@ void App::objectPopups() {
       objectRemove = -1;
       ImGui::CloseCurrentPopup();
     } else {
+      const bool ready = !ImGui::IsWindowAppearing();
+      const ImGuiKeyChord mods = ImGui::GetIO().KeyMods;
+      const bool plainOrAlt = mods == 0 || mods == ImGuiMod_Alt;
+      auto hit = [&](ImGuiKey k) { return ready && plainOrAlt && ImGui::IsKeyPressed(k, false); };
+      const bool enterDefault = ready && mods == 0 && !ImGui::IsAnyItemFocused() &&
+                                (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
       ImGui::TextUnformatted(F_("Remove %s from the scene?", engine.object(i).displayName().c_str()).c_str());
       ImGui::TextDisabled("%s", T_("Its layers and its history go with it. This can't be undone."));
-      if (ImGui::Button(L_("Remove"))) {
+      bool remove = ImGui::Button(L_("Remove"));
+      ImGui::SetItemDefaultFocus();
+      ImGui::SameLine();
+      bool cancel = ImGui::Button(L_("Cancel"));
+      if (remove || enterDefault || hit(ImGuiKey_R)) {
         queueSceneAction([this, i] {
           std::string name = engine.object(i).displayName();
           if (engine.removeObject(i)) setStatus(F_("Removed %s", name.c_str()));
         });
         objectRemove = -1;
         ImGui::CloseCurrentPopup();
+      } else if (cancel || (ready && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) || hit(ImGuiKey_C)) {
+        objectRemove = -1;
+        ImGui::CloseCurrentPopup();
       }
-      ImGui::SameLine();
-      if (ImGui::Button(L_("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape)) objectRemove = -1, ImGui::CloseCurrentPopup();
     }
     ImGui::EndPopup();
   }
@@ -247,14 +258,25 @@ void App::drawDropModelPrompt() {
     ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     engine.uiRects[key] = {a.x, a.y, b.x - a.x, b.y - a.y};
   };
-  if (ImGui::Button(L_("Add to the scene"), ImVec2(150 * uiScale, 0))) {
+  const bool ready = !ImGui::IsWindowAppearing();
+  const ImGuiKeyChord mods = ImGui::GetIO().KeyMods;
+  const bool plainOrAlt = mods == 0 || mods == ImGuiMod_Alt;
+  auto hit = [&](ImGuiKey k) { return ready && plainOrAlt && ImGui::IsKeyPressed(k, false); };
+  const bool enterDefault = ready && mods == 0 && !ImGui::IsAnyItemFocused() &&
+                            (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
+  bool add = ImGui::Button(L_("Add to the scene"), ImVec2(150 * uiScale, 0));
+  ImGui::SetItemDefaultFocus();
+  rectOf("dropmodel.add");
+  ImGui::SameLine();
+  bool open = ImGui::Button(L_("Open instead"), ImVec2(150 * uiScale, 0));
+  rectOf("dropmodel.open");
+  ImGui::SameLine();
+  bool cancel = ImGui::Button(L_("Cancel"));
+  if (add || enterDefault || hit(ImGuiKey_A)) {
     std::string p = droppedModel;
     queueSceneAction([this, p] { addModelToScene(p); });
     ImGui::CloseCurrentPopup();
-  }
-  rectOf("dropmodel.add");
-  ImGui::SameLine();
-  if (ImGui::Button(L_("Open instead"), ImVec2(150 * uiScale, 0))) {
+  } else if (open || hit(ImGuiKey_O)) {
     std::string p = droppedModel;
     ImGui::CloseCurrentPopup();
     replaceProject(T_("open another file"), [this, p] {
@@ -262,10 +284,9 @@ void App::drawDropModelPrompt() {
       if (engine.openFile(p, &err)) setStatus(F_("Opened %s", p.c_str()));
       else showError(F_("Could not open %s", fs::path(p).filename().string().c_str()), err);
     });
+  } else if (cancel || (ready && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) || hit(ImGuiKey_C)) {
+    ImGui::CloseCurrentPopup();
   }
-  rectOf("dropmodel.open");
-  ImGui::SameLine();
-  if (ImGui::Button(L_("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
   ImGui::EndPopup();
 }
 

@@ -1074,13 +1074,23 @@ void App::retopoPanel() {
                                             "baked onto them. The layers start afresh - save the project first if you want to keep this one.")
                                        : T_("The quads are saved as an .obj next to the high-poly and opened with new UVs; the high-poly is "
                                             "baked onto them. The layers start afresh."));
-    if (down && retopoKeepLayers && ImGui::Button(L_("Use them"))) {
+    const bool ready = !ImGui::IsWindowAppearing();
+    const ImGuiKeyChord mods = ImGui::GetIO().KeyMods;
+    const bool plainOrAlt = mods == 0 || mods == ImGuiMod_Alt;
+    auto hit = [&](ImGuiKey k) { return ready && plainOrAlt && ImGui::IsKeyPressed(k, false); };
+    const bool enterDefault = ready && mods == 0 && !ImGui::IsAnyItemFocused() &&
+                              (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
+    bool useThem = ImGui::Button(L_("Use them"));
+    ImGui::SetItemDefaultFocus();
+    ImGui::SameLine();
+    bool cancel = ImGui::Button(L_("Cancel"));
+    if (down && retopoKeepLayers && (useThem || enterDefault || hit(ImGuiKey_U))) {
       ImGui::CloseCurrentPopup();
       replaceProject(T_("bake the layers down"), [this] {
         bakeDownSource = 1;
         bakeDownNow();
       });
-    } else if (!(down && retopoKeepLayers) && ImGui::Button(L_("Use them"))) {
+    } else if (!(down && retopoKeepLayers) && (useThem || enterDefault || hit(ImGuiKey_U))) {
       json r;
       if (runCommand("retopo_use_as_model", {{"keep_layers", false}}, &r)) {
         std::string file = fs::path(r.value("path", std::string())).filename().string();
@@ -1092,9 +1102,9 @@ void App::retopoPanel() {
         showRetopo = false;
       }
       ImGui::CloseCurrentPopup();
+    } else if (cancel || (ready && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) || hit(ImGuiKey_C)) {
+      ImGui::CloseCurrentPopup();
     }
-    ImGui::SameLine();
-    if (ImGui::Button(L_("Cancel"))) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
   }
   ImGui::EndChild();

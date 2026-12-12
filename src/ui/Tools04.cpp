@@ -949,24 +949,32 @@ void App::endRecoveryCheck() {
 void App::drawFilePrompts() {
   if (meshChangedPending) ImGui::OpenPopup("Mesh changed on disk");
   if (ImGui::BeginPopupModal(L_("Mesh changed on disk"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    const bool ready = !ImGui::IsWindowAppearing();
+    const ImGuiKeyChord mods = ImGui::GetIO().KeyMods;
+    const bool plainOrAlt = mods == 0 || mods == ImGuiMod_Alt;
+    auto hit = [&](ImGuiKey k) { return ready && plainOrAlt && ImGui::IsKeyPressed(k, false); };
+    const bool enterDefault = ready && mods == 0 && !ImGui::IsAnyItemFocused() &&
+                              (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
     ImGui::Text(T_("%s was changed by another program."), fs::path(engine.doc.meshPath).filename().string().c_str());
     ImGui::TextDisabled("%s", T_("Updating keeps your layers: paint follows changed UVs, and is transferred\n"
                                  "through 3D when the topology changed."));
-    if (ImGui::Button(L_("Update the mesh"))) {
+    bool update = ImGui::Button(L_("Update the mesh"));
+    ImGui::SetItemDefaultFocus();
+    ImGui::SameLine();
+    bool notNow = ImGui::Button(L_("Not now"));
+    ImGui::SameLine();
+    bool always = ImGui::Button(L_("Always update"));
+    if (update || enterDefault || hit(ImGuiKey_U)) {
       json r;
       if (runCommand("reload_mesh", json::object(), &r)) setStatus(T_("Mesh updated (layers kept)"));
       engine.doc.meshFileTime = Document::fileTime(engine.doc.meshPath);
       meshChangedPending = false;
       ImGui::CloseCurrentPopup();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button(L_("Not now"))) {
+    } else if (notNow || (ready && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) || hit(ImGuiKey_N)) {
       engine.doc.meshFileTime = Document::fileTime(engine.doc.meshPath);
       meshChangedPending = false;
       ImGui::CloseCurrentPopup();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button(L_("Always update"))) {
+    } else if (always || hit(ImGuiKey_A)) {
       autoReloadMesh = true;
       json r;
       runCommand("reload_mesh", json::object(), &r);
@@ -978,6 +986,12 @@ void App::drawFilePrompts() {
   }
   if (recoveryPending && !meshChangedPending) ImGui::OpenPopup("Recover your work?");
   if (ImGui::BeginPopupModal(L_("Recover your work?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    const bool ready = !ImGui::IsWindowAppearing();
+    const ImGuiKeyChord mods = ImGui::GetIO().KeyMods;
+    const bool plainOrAlt = mods == 0 || mods == ImGuiMod_Alt;
+    auto hit = [&](ImGuiKey k) { return ready && plainOrAlt && ImGui::IsKeyPressed(k, false); };
+    const bool enterDefault = ready && mods == 0 && !ImGui::IsAnyItemFocused() &&
+                              (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
     std::error_code ec;
     auto t = fs::last_write_time(recoveryPath, ec);
     auto sys = std::chrono::time_point_cast<std::chrono::system_clock::duration>(t - fs::file_time_type::clock::now() +
@@ -987,7 +1001,11 @@ void App::drawFilePrompts() {
     std::strftime(when, sizeof when, "%Y-%m-%d %H:%M", std::localtime(&tt));
     ImGui::TextUnformatted(T_("Patina did not close properly last time."));
     ImGui::Text(T_("An autosave from %s is available."), when);
-    if (ImGui::Button(L_("Restore it"))) {
+    bool restore = ImGui::Button(L_("Restore it"));
+    ImGui::SetItemDefaultFocus();
+    ImGui::SameLine();
+    bool fresh = ImGui::Button(L_("Start fresh"));
+    if (restore || enterDefault || hit(ImGuiKey_R)) {
       std::string err;
       if (engine.openFile(recoveryPath, &err)) {
         engine.doc.projectPath.clear();
@@ -999,9 +1017,7 @@ void App::drawFilePrompts() {
       }
       recoveryPending = false;
       ImGui::CloseCurrentPopup();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button(L_("Start fresh"))) {
+    } else if (fresh || (ready && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) || hit(ImGuiKey_S) || hit(ImGuiKey_D)) {
       recoveryPending = false;
       ImGui::CloseCurrentPopup();
     }

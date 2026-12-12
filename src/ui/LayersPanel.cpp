@@ -1091,21 +1091,27 @@ void App::layersTree(float height) {
 
   // ---- save-as-smart-material dialog
   if (ImGui::BeginPopupModal(L_("Save smart material"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    const bool ready = !ImGui::IsWindowAppearing();
     ImGui::SetNextItemWidth(260 * uiScale);
-    ImGui::InputText(L_("Name"), &smartSaveName);
+    bool submit = ImGui::InputText(L_("Name"), &smartSaveName, ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::Checkbox(L_("Include painted textures and masks"), &smartSaveIncludePaint);
     ImGui::TextDisabled("%s", T_("Without paint the smart material works on any mesh (fill layers, smart masks, adjustments).\n"
                                  "Painted textures only fit meshes with the same UV layout."));
-    if (ImGui::Button(L_("Save"), ImVec2(110 * uiScale, 0))) {
+    bool save = ImGui::Button(L_("Save"), ImVec2(110 * uiScale, 0));
+    ImGui::SameLine();
+    bool cancel = ImGui::Button(L_("Cancel"));
+    if (save || submit ||
+        (ready && !ImGui::GetIO().WantTextInput && !ImGui::IsAnyItemFocused() &&
+         (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)))) {
       std::string path, err;
       if (saveSmartMaterial(d, d.selected, smartSaveName, "", smartSaveIncludePaint, &path, &err))
         setStatus(F_("Saved smart material %s", path.c_str()));
       else
         showError(T_("Could not save the smart material"), err);
       ImGui::CloseCurrentPopup();
+    } else if (cancel || (ready && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
+      ImGui::CloseCurrentPopup();
     }
-    ImGui::SameLine();
-    if (ImGui::Button(L_("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
   }
 

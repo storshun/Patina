@@ -3,6 +3,27 @@
 What changed in each version, newest first. The manual (Help › Manual, or `docs/manual`) explains how to use each
 feature, and [docs/ROADMAP.md](docs/ROADMAP.md) lists every feature with the version it came in.
 
+## 1.2.29 (2026-12-12)
+
+### Added
+
+- **Standard File menu shortcuts.** `Ctrl+N` starts a new project (with the primitive shapes under `File › New Shape`),
+  `Ctrl+Alt+E` opens `Export Model...`, and `Ctrl+R` reloads the mesh from disk while keeping your layers. Modifier-key
+  File shortcuts (`Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+Alt+S`, `Ctrl+E`, `Ctrl+Shift+E`, `Ctrl+Alt+E`,
+  `Ctrl+R`, `F12`, `Ctrl+Q`) now also work while a non-modal text box (such as a search field) has focus.
+- **Keyboard shortcuts in confirmation prompts.** In the unsaved-changes prompt (`New`, `Open`, `Quit`...), press `S`,
+  `Ctrl+S` or `Enter` to **Save**, `D` or `N` for **Don't Save**, and `C` or `Esc` to **Cancel**. Confirmation dialogs
+  across mesh reload (`U` / `N` / `A`), autosave recovery (`R` / `S` / `D`), removing an object (`R` / `C`), dropping a
+  model (`A` / `O` / `C`), retopology (`U` / `C`), errors (`Enter` / `Esc`) and saving a smart material (`Enter` / `Esc`)
+  all accept keyboard shortcuts too.
+
+### Fixed
+
+- Quitting with unsaved changes now uses the same centered prompt as `New` and `Open`, and finishes quitting after
+  `Save As` on an untitled project.
+- App shortcuts no longer fire behind an open modal dialog, duplicate native file dialogs cannot be opened on top of one
+  another, opening or starting a project closes the Welcome window, and `Esc` closes `Export Model` and `Batch Process`.
+
 ## 1.2.28 (2026-12-12)
 
 ### Added

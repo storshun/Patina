@@ -105,7 +105,8 @@ void App::buildPaletteEntries() {
         (!engine.features.on("command_palette") && (id == "app.palette" || id == "app.palette_alt")) ||
         ((!engine.features.on("retopology") || !engine.features.on("retopo_preview_toggle")) && id == "view.retopo_preview") ||
         (!engine.features.on("viewport_pins") && id == "uv.unpin") || (!engine.features.on("view_snapping") && id == "view.back") ||
-        (!engine.features.on("scene_objects") && (id == "file.add_model" || id == "tool.object" || id == "view.local")))
+        (!engine.features.on("scene_objects") && (id == "file.add_model" || id == "tool.object" || id == "view.local")) ||
+        (!engine.features.on("model_export") && id == "file.export_model"))
       continue;
     add(T_(a.group), T_(a.label), a.chord ? chordName(a.chord, true) : "", [this, id] { pendingAction = id; });
   }

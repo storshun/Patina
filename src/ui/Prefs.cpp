@@ -86,12 +86,15 @@ void App::initKeymap(KeymapPreset preset) {
       {"app.palette", N_("Command palette (search everything)"), N_("App"), C | S | ImGuiKey_P, ImGuiKey_F3, 0, 0},
       // (0.46) the keys other programs search with: F3 (Blender), Ctrl+K
       {"app.palette_alt", N_("Command palette (another key)"), N_("App"), ImGuiKey_F3, C | ImGuiKey_K, 0, 0},
+      {"file.new", N_("New project"), N_("File"), C | ImGuiKey_N, C | ImGuiKey_N, 0, 0},
       {"file.open", N_("Open"), N_("File"), C | ImGuiKey_O, C | ImGuiKey_O, 0, 0},
       {"file.save", N_("Save"), N_("File"), C | ImGuiKey_S, C | ImGuiKey_S, 0, 0},
       {"file.save_as", N_("Save as"), N_("File"), C | S | ImGuiKey_S, C | S | ImGuiKey_S, 0, 0},
       {"file.export", N_("Export textures"), N_("File"), C | ImGuiKey_E, C | ImGuiKey_E, 0, 0},
       {"file.export_again", N_("Export again (last settings)"), N_("File"), C | S | ImGuiKey_E, C | S | ImGuiKey_E, 0, 0},
+      {"file.export_model", N_("Export model"), N_("File"), C | A | ImGuiKey_E, C | A | ImGuiKey_E, 0, 0},
       {"file.save_incremental", N_("Save incremental (name_v002)"), N_("File"), C | A | ImGuiKey_S, C | A | ImGuiKey_S, 0, 0},
+      {"file.reload_mesh", N_("Reload mesh (keep layers)"), N_("File"), C | ImGuiKey_R, C | ImGuiKey_R, 0, 0},
       {"file.render", N_("Render image"), N_("File"), ImGuiKey_F12, ImGuiKey_F12, 0, 0},
       {"file.quit", N_("Quit"), N_("File"), C | ImGuiKey_Q, C | ImGuiKey_Q, 0, 0},
       {"edit.undo", N_("Undo"), N_("Edit"), C | ImGuiKey_Z, C | ImGuiKey_Z, 0, 0},
@@ -823,9 +826,12 @@ void App::drawErrorPopup() {
     if (ImGui::Button(L_("Copy message"))) ImGui::SetClipboardText((errorTitle + ": " + errorText).c_str());
     ImGui::SameLine();
     bool ok = ImGui::Button(L_("OK"), ImVec2(100 * uiScale, 0));
+    ImGui::SetItemDefaultFocus();
     ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     engine.uiRects["error.ok"] = {a.x, a.y, b.x - a.x, b.y - a.y};  // (for tests)
-    if (ok || ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsKeyPressed(ImGuiKey_Enter)) {
+    if (ok || (!ImGui::IsWindowAppearing() &&
+               (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
+                ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)))) {
       ImGui::CloseCurrentPopup();
       engine.uiRects.erase("error.ok");
     }

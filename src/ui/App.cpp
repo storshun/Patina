@@ -88,6 +88,7 @@ static bool pfdAvailable() {
 }
 
 void App::openFileDialog(DialogPurpose purpose) {
+  if (openDialog || saveDialog || folderDialog) return;
   if (!pfdAvailable()) {
     setStatus(T_("No file dialog helper found (install zenity or kdialog) - drag & drop files onto the window instead"));
     return;
@@ -190,7 +191,7 @@ void App::pollDialogs() {
     openDialog.reset();
     if (!r.empty()) {
       if (dialogPurpose == DialogPurpose::OpenFile) {
-        if (engine.openFile(r[0], &err)) setStatus(F_("Opened %s", r[0].c_str()));
+        if (engine.openFile(r[0], &err)) setStatus(F_("Opened %s", r[0].c_str())), showWelcome = false;
         else showError(F_("Could not open %s", fs::path(r[0]).filename().string().c_str()), err);
       } else if (dialogPurpose == DialogPurpose::LoadHDR) {
         if (engine.env.loadHDR(r[0])) setStatus(F_("Environment: %s", r[0].c_str()));
@@ -918,6 +919,10 @@ int App::run(const Args& args) {
     drawFilePrompts();
     checkMeshFile();
     drawErrorPopup();
+    if (quitRequested) {
+      quitRequested = false;
+      replaceProject(T_("quit"), [&quit] { quit = true; });
+    }
     drawReplacePrompt();
     drawDropModelPrompt();  // (1.2)
     drawStatusBar();
@@ -948,29 +953,6 @@ int App::run(const Args& args) {
                            ImGui::IsMouseDown(ImGuiMouseButton_Right) || ImGui::IsMouseDown(ImGuiMouseButton_Middle);
     saveSession(false);
     if (showDemo) ImGui::ShowDemoWindow(&showDemo);
-
-    if (quitRequested) {
-      if (!engine.sceneDirty()) quit = true;
-      else ImGui::OpenPopup("Unsaved changes");
-      quitRequested = false;
-    }
-    if (ImGui::BeginPopupModal(L_("Unsaved changes"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-      ImGui::TextUnformatted(T_("The project has unsaved changes."));
-      if (ImGui::Button(L_("Save"))) {
-        if (!engine.doc.projectPath.empty()) {
-          saveProject(false);
-          quit = true;
-        } else {
-          saveProject(true);
-        }
-        ImGui::CloseCurrentPopup();
-      }
-      ImGui::SameLine();
-      if (ImGui::Button(L_("Quit without saving"))) quit = true;
-      ImGui::SameLine();
-      if (ImGui::Button(L_("Cancel"))) ImGui::CloseCurrentPopup();
-      ImGui::EndPopup();
-    }
 
     frameStats.mark("rest");
     ImGui::Render();

@@ -101,10 +101,18 @@ void App::drawMenuBar() {
   if (!ImGui::BeginMainMenuBar()) return;
   Document& d = engine.doc;
   if (menuHeader(engine, "file", L_("File"))) {
-    if (ImGui::BeginMenu(L_("New"))) {
+    if (ImGui::MenuItem(L_("New"), keyLabel("file.new")))
+      replaceProject(T_("start a new project"), [this] {
+        engine.execute("new_project", {{"primitive", "sphere"}});
+        showWelcome = false;
+      });
+    if (ImGui::BeginMenu(L_("New Shape"))) {
       auto make = [&](const char* p) {
         std::string prim = p;
-        replaceProject(T_("start a new project"), [this, prim] { engine.execute("new_project", {{"primitive", prim}}); });
+        replaceProject(T_("start a new project"), [this, prim] {
+          engine.execute("new_project", {{"primitive", prim}});
+          showWelcome = false;
+        });
       };
       if (ImGui::MenuItem(L_("Sphere"))) make("sphere");
       if (ImGui::MenuItem(L_("Cube"))) make("cube");
@@ -174,7 +182,7 @@ void App::drawMenuBar() {
     if (ImGui::IsItemHovered() && d.hasLastExport)
       ImGui::SetTooltip("%s (%s)", d.lastExport.directory.c_str(), exportPresetName(d.lastExport.preset));
     if (engine.features.on("model_export")) {
-      if (ImGui::MenuItem(L_("Export Model..."), nullptr, false, d.hasMesh())) showModelExport = true;
+      if (ImGui::MenuItem(L_("Export Model..."), keyLabel("file.export_model"), false, d.hasMesh())) showModelExport = true;
       if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T_("The model with its textures: .glb, .gltf, .obj or .stl"));
     }
     if (engine.features.on("recipes")) {
@@ -183,7 +191,7 @@ void App::drawMenuBar() {
     }
     if (ImGui::MenuItem(L_("Render Image..."), keyLabel("file.render"))) showRender = true;
     ImGui::Separator();
-    if (ImGui::MenuItem(L_("Reload Mesh (Keep Layers)"), nullptr, false, !d.meshPath.empty())) {
+    if (ImGui::MenuItem(L_("Reload Mesh (Keep Layers)"), keyLabel("file.reload_mesh"), false, !d.meshPath.empty())) {
       json r;
       if (runCommand("reload_mesh", json::object(), &r)) setStatus(F_("Reloaded %s", d.meshPath.c_str()));
     }
@@ -396,25 +404,53 @@ void App::menuBarBlenderButtons() {
 
 void App::handleShortcuts() {
   ImGuiIO& io = ImGui::GetIO();
-  if (io.WantTextInput || !keymapCapture.empty() || pie.open) return;
+  if (!keymapCapture.empty() || pie.open || ImGui::GetTopMostAndVisiblePopupModal()) return;
   Document& d = engine.doc;
+  // Standard File shortcuts (Ctrl+N/O/S/E/R/Q, F12) work even while a non-modal text box has focus,
+  // unless the user rebound them to a bare letter without modifiers.
+  auto fileKey = [&](const char* id) {
+    if (!io.WantTextInput || forcedAction == id) return keyPressed(id);
+    for (auto& a : keymap)
+      if (!std::strcmp(a.id, id)) {
+        ImGuiKey k = (ImGuiKey)(a.chord & ~ImGuiMod_Mask_);
+        bool safeInText = (a.chord & (ImGuiMod_Ctrl | ImGuiMod_Alt)) != 0 || (k >= ImGuiKey_F1 && k <= ImGuiKey_F12);
+        return safeInText && keyPressed(id);
+      }
+    return false;
+  };
+  if (fileKey("file.new"))
+    replaceProject(T_("start a new project"), [this] {
+      engine.execute("new_project", {{"primitive", "sphere"}});
+      showWelcome = false;
+    });
+  if (fileKey("file.save")) saveProject(false);
+  if (fileKey("file.save_as")) saveProject(true);
+  if (fileKey("file.open")) replaceProject(T_("open another file"), [this] { openFileDialog(DialogPurpose::OpenFile); });
+  if (fileKey("file.add_model") && engine.features.on("scene_objects") && engine.doc.hasMesh()) openFileDialog(DialogPurpose::AddObject);
+  if (fileKey("file.export")) exportWhat = 0, showExport = true;
+  if (fileKey("file.export_again")) exportAgain();
+  if (fileKey("file.export_model") && engine.features.on("model_export") && d.hasMesh()) showModelExport = true;
+  if (fileKey("file.save_incremental")) saveIncremental();
+  if (fileKey("file.reload_mesh") && !d.meshPath.empty()) {
+    json r;
+    if (runCommand("reload_mesh", json::object(), &r)) setStatus(F_("Reloaded %s", d.meshPath.c_str()));
+  }
+  if (fileKey("file.render")) showRender = true;
+  if (fileKey("file.quit")) {
+    SDL_Event q;
+    q.type = SDL_EVENT_QUIT;
+    SDL_PushEvent(&q);
+  }
+  if (io.WantTextInput) return;
   if (keyPressed("app.palette") || keyPressed("app.palette_alt")) openCommandPalette();
   if (keyPressed("edit.undo", true)) doUndo();
   if (keyPressed("edit.redo", true) || keyPressed("edit.redo_alt", true)) doRedo();
-  if (keyPressed("file.save")) saveProject(false);
-  if (keyPressed("file.save_as")) saveProject(true);
-  if (keyPressed("file.open")) replaceProject(T_("open another file"), [this] { openFileDialog(DialogPurpose::OpenFile); });
-  if (keyPressed("file.add_model") && engine.features.on("scene_objects") && engine.doc.hasMesh()) openFileDialog(DialogPurpose::AddObject);
   if (keyPressed("view.local") && engine.features.on("scene_objects") && engine.objectCount() > 1) {
     engine.isolateActive = !engine.isolateActive;
     setStatus(engine.isolateActive ? F_("Only %s is shown (%s: all of them again)", engine.doc.displayName().c_str(), keyLabel("view.local"))
                                    : std::string(T_("Every object is shown")));
   }
   soloKeys();  // (1.2.19)
-  if (keyPressed("file.export")) exportWhat = 0, showExport = true;
-  if (keyPressed("file.export_again")) exportAgain();
-  if (keyPressed("file.save_incremental")) saveIncremental();
-  if (keyPressed("file.render")) showRender = true;
   if (keyPressed("layer.new_paint")) d.addPaintLayer();
   if (keyPressed("layer.add_menu")) openAddLayerMenu = true;
   if (keyPressed("layer.group")) groupSelectedIntoFolder();
@@ -423,11 +459,6 @@ void App::handleShortcuts() {
   if (keyPressed("layer.solo") && d.selectedLayer()) {
     d.soloUid = d.soloUid == d.selectedLayer()->uid ? 0 : d.selectedLayer()->uid;
     d.compositeDirty = true;
-  }
-  if (keyPressed("file.quit")) {
-    SDL_Event q;
-    q.type = SDL_EVENT_QUIT;
-    SDL_PushEvent(&q);
   }
   if (keyPressed("blender.send") && d.bridge.active) {
     std::string err;
@@ -441,9 +472,10 @@ void App::handleShortcuts() {
     if (keyPressed(id)) runPieItem(id);
   // Escape closes the floating windows (help, about, export) unless a text field has focus
   if (ImGui::IsKeyPressed(ImGuiKey_Escape) && !uvXform.active && objectModal < 0 && objectModalEndFrame != ImGui::GetFrameCount() &&
-      (showHelp || showAbout || showExport || showKeymap || showMaterialEditor || showPreferences || showDensity || showSymmetry || showAutoTexture || showMacros ||
-       showRender || showHighPoly || showWelcome || showPenTest || showBakeDown) && !radialEdit) {
-    showHelp = showAbout = showExport = showKeymap = showMaterialEditor = showPreferences = false;
+      (showHelp || showAbout || showExport || showModelExport || showBatch || showKeymap || showMaterialEditor || showPreferences ||
+       showDensity || showSymmetry || showAutoTexture || showMacros || showRender || showHighPoly || showWelcome || showPenTest ||
+       showBakeDown) && !radialEdit) {
+    showHelp = showAbout = showExport = showModelExport = showBatch = showKeymap = showMaterialEditor = showPreferences = false;
     showDensity = showSymmetry = showAutoTexture = showMacros = showRender = showHighPoly = showWelcome = showPenTest = false;
     showBakeDown = false;
   }
